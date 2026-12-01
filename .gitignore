@@ -3,3 +3,4 @@ test-results/
 playwright-report/
 .cache/
 work/
+preview/
