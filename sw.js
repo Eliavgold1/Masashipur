@@ -1,10 +1,16 @@
 /* Voyage Log service worker: offline app shell, cache-first assets. Bump VERSION on every release. */
-const VERSION='v5-deck-2-polish';
+const VERSION='v6-captains-deck-scene';
 const CACHE='voyage-log-'+VERSION;
 const CORE=[
   './',
   'index.html',
   'app.js','crew.js','deck.js','deck.css',
+  'assets/deck/seascape.webp','assets/deck/seascape-compact.webp',
+  'assets/deck/captain-tricorn.webp','assets/deck/captain-bandana.webp',
+  'assets/deck/captain-bicorne.webp','assets/deck/captain-kelp.webp',
+  'assets/deck/weekly-workout.webp','assets/deck/weekly-protein.webp','assets/deck/weekly-water.webp',
+  'assets/deck/weekly-arabic.webp','assets/deck/weekly-studio.webp','assets/deck/weekly-family.webp',
+  'assets/deck/weekly-kids.webp','assets/deck/weekly-goal.webp',
   'assets/crew/luffy.webp','assets/crew/zoro.webp','assets/crew/nami.webp','assets/crew/sanji.webp','assets/crew/chopper.webp','assets/crew/usopp.webp','assets/crew/robin.webp','assets/crew/vivi.webp',
   'manifest.webmanifest',
   'assets/boss-doomscroll-poster.jpg',

@@ -3,6 +3,13 @@ test.beforeEach(async({page})=>{await page.clock.install({time:new Date('2026-12
 test.afterEach(async({page})=>{await expect(page.locator('.status')).not.toContainText('הנתונים השמורים לא נטענו');});
 test('deck uses real stats, five RTL tabs and accessible mobile layout',async({page})=>{
   await expect(page.locator('#captainsDeck')).toContainText('סיפון הקפטן');await expect(page.locator('.weekly-stat')).toHaveCount(8);await expect(page.locator('.bottom-nav button')).toHaveCount(5);
+  await expect(page.locator('.deck-captain')).toHaveAttribute('src','assets/deck/captain-tricorn.webp');
+  await expect(page.locator('.deck-boss-hp progress')).toHaveAttribute('value','100');
+  expect(await page.locator('.captains-deck + .deck-console > .next-quest').count()).toBe(1);
+  expect(await page.locator('#captainsDeck img').evaluateAll(async images=>{
+    await Promise.all(images.map(image=>image.decode()));
+    return images.every(image=>image.naturalWidth>0);
+  })).toBe(true);
   expect(await page.locator('html').getAttribute('dir')).toBe('rtl');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   for(const id of ['tasks','kitchen','voyages','shipyard','settings','deck']){await page.locator(`header [data-act=screen][data-v=${id}],.bottom-nav [data-act=screen][data-v=${id}]`).first().click();await expect(page.locator(`#screen-${id}`)).toBeVisible()}
   await page.screenshot({path:`test-results/deck-${test.info().project.name}.png`,fullPage:true});
@@ -12,12 +19,14 @@ test('quest, kitchen, undo, day closure, recruitment and reload preserve data',a
   await page.locator('header [data-act=screen][data-v=kitchen],.bottom-nav [data-act=screen][data-v=kitchen]').first().click();await page.locator('#f-text').fill('1,5 כוסות חלב');await page.locator('#foodForm button[type=submit]').click();await expect(page.locator('.foods li')).toHaveCount(1);await expect(page.locator('.foods')).toContainText('216');await page.locator('[data-act=water][data-v="500"]').click();
   await page.locator('header [data-act=screen][data-v=deck],.bottom-nav [data-act=screen][data-v=deck]').first().click();await page.locator('#m-debrief').click();await page.locator('[data-act=close][data-v="1"]').click();
   await page.locator('header [data-act=screen][data-v=shipyard],.bottom-nav [data-act=screen][data-v=shipyard]').first().click();await page.locator('[data-act=recruit][data-v=luffy]').click();await expect(page.locator('#recruitEvent')).toBeVisible();await page.locator('[data-act=closerecruit]').click();
-  await page.locator('[data-act=selectmate][data-v=legacy]').click();await page.locator('[data-act=selectmate][data-v=luffy]').click();await page.reload();await expect(page.locator('.first-mate')).toHaveAttribute('data-mate','luffy');
+  await page.locator('[data-act=selectmate][data-v=legacy]').click();await page.locator('[data-act=selectmate][data-v=luffy]').click();await page.reload();await expect(page.locator('.first-mate')).toHaveAttribute('data-mate','luffy');await expect(page.locator('.first-mate')).toHaveAttribute('src','assets/crew/luffy.webp');
   const state=await page.evaluate(()=>JSON.parse(localStorage.getItem('voyage-log-v1')));expect(state.S.crew.recruited.luffy).toBe(true);expect(state.DD['2026-12-01'].water).toBe(500);expect(state.DD['2026-12-01'].food[0].k).toBe(216);
 });
 test('future closing is unavailable and equipment avatar refreshes',async({page})=>{
   await page.locator('header [data-act=screen][data-v=tasks],.bottom-nav [data-act=screen][data-v=tasks]').first().click();await page.locator('[data-act=nav][data-v="1"]').click();await page.locator('header [data-act=screen][data-v=deck],.bottom-nav [data-act=screen][data-v=deck]').first().click();await page.locator('#m-debrief').click();await expect(page.locator('[data-act=close]')).toHaveCount(0);
   await page.evaluate(()=>{S.owned.bandana='2026-01-01';save();render()});await page.locator('header [data-act=screen][data-v=shipyard],.bottom-nav [data-act=screen][data-v=shipyard]').first().click();await page.locator('[data-act=tab][data-v=hat]').click();await page.locator('[data-act=equip][data-v=bandana]').click();await expect(page.locator('#avatarImg')).toHaveAttribute('src','assets/img/captain-bandana.webp');
+  await page.locator('.bottom-nav [data-v=deck]').click();
+  await expect(page.locator('.deck-captain')).toHaveAttribute('src','assets/deck/captain-bandana.webp');
 });
 test('invalid import leaves storage unchanged and hostile IDs cannot inject markup',async({page})=>{
   const old=await page.evaluate(()=>localStorage.getItem('voyage-log-v1'));await page.locator('header [data-act=screen][data-v=settings],.bottom-nav [data-act=screen][data-v=settings]').click();
@@ -29,11 +38,20 @@ test('overnight rollover follows today and respects browsing history',async({pag
   await page.clock.fastForward(8*60*60*1000);await expect(page.locator('#today')).toContainText('2 בדצמבר');await page.locator('header [data-act=screen][data-v=tasks],.bottom-nav [data-act=screen][data-v=tasks]').first().click();await expect(page.locator('#dayLabel')).toContainText('2 בדצמבר');await page.locator('[data-act=nav][data-v="-1"]').click();await page.clock.fastForward(24*60*60*1000);await expect(page.locator('#dayLabel')).toContainText('1 בדצמבר');
 });
 test('offline PWA reloads a cached subpath and all tabs',async({page,context})=>{
-  await page.evaluate(()=>navigator.serviceWorker.ready);await page.reload();await page.waitForFunction(()=>!!navigator.serviceWorker.controller);await context.setOffline(true);await page.reload();await expect(page.locator('#captainsDeck')).toContainText('סיפון הקפטן');await page.locator('header [data-act=screen][data-v=shipyard],.bottom-nav [data-act=screen][data-v=shipyard]').first().click();await expect(page.locator('.crew-card')).toHaveCount(9);await context.setOffline(false);
+  await page.evaluate(()=>navigator.serviceWorker.ready);await page.reload();await page.waitForFunction(()=>!!navigator.serviceWorker.controller);await context.setOffline(true);await page.reload();await expect(page.locator('#captainsDeck')).toContainText('סיפון הקפטן');
+  expect(await page.locator('.captains-deck').evaluate(async hero=>{
+    const src=getComputedStyle(hero).backgroundImage.slice(5,-2);
+    const image=new Image();
+    image.src=src;
+    await image.decode();
+    return image.naturalWidth;
+  })).toBeGreaterThan(0);
+  await page.locator('header [data-act=screen][data-v=shipyard],.bottom-nav [data-act=screen][data-v=shipyard]').first().click();await expect(page.locator('.crew-card')).toHaveCount(9);await context.setOffline(false);
 });
 test('keyboard, reduced motion and contrast audit across screens',async({page})=>{
   await page.emulateMedia({reducedMotion:'reduce'});await page.reload();await page.keyboard.press('Tab');await expect(page.locator('.skip-link')).toBeFocused();await page.keyboard.press('Enter');await expect(page.locator('#appMain')).toBeFocused();
   for(const id of ['deck','tasks','kitchen','voyages','shipyard','settings']){await page.locator(`header [data-act=screen][data-v=${id}],.bottom-nav [data-act=screen][data-v=${id}]`).first().click();const results=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();expect(results.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}))).toEqual([])}
+  expect(await page.locator('.deck-boss-art img').evaluate(el=>getComputedStyle(el).animationName)).toBe('none');
   expect(await page.locator('video').evaluateAll(vs=>vs.every(v=>v.paused))).toBe(true);
 });
 test('AI timeout restores local food fallback without duplicate writes',async({page})=>{
