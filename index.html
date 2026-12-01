@@ -1,0 +1,754 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Voyage Log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&family=Noto+Naskh+Arabic:wght@600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, playful: a game you keep every day
+   IDEA a plasticine pirate voyage chart: the week is a sea route and finished quests push your boat
+   PICTURE full-width clay sea with harbour, seven day-islands, the boss lair and your customised boat
+   COLOUR warm sand ground, sea teal, coral red, sun yellow, chocolate ink; night sea in dark mode
+   TYPE Baloo 2 (rounded, squishy) + Nunito
+   LAYOUT laptop: stats bar, map band, quests left / food + boss right, shipwright below. Phone: same order stacked */
+:root{color-scheme:light dark;
+--bg:light-dark(#fdf0d8,#0f242c);
+--ink:light-dark(#3b2417,#fbeedd);
+--mut:light-dark(#7d5c46,#a9c0c2);
+--card:light-dark(#fffaf0,#19343e);
+--card2:light-dark(#fbe9cb,#21434e);
+--edge:light-dark(#e5c99c,#081619);
+--hi:light-dark(rgba(255,255,255,.85),rgba(255,255,255,.07));
+--line:light-dark(#efdcbc,#2a515c);
+--coral:#ef5a3c;--coral-d:#bf3a20;
+--sea:#1fa3b6;--sea-d:#13788c;
+--sun:#ffc63a;--sun-d:#d99a12;
+--leaf:#4fae55;--leaf-d:#2f7d38;
+--plum:#7b5ea7;
+--ok:light-dark(#2c8a43,#86dd95);
+--warn:light-dark(#a84b06,#ffbf6e);
+--sea-top:light-dark(#5fd0dc,#1d6f80);
+--sea-bot:light-dark(#1a98b0,#0c3f52);
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;margin:0}
+h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;letter-spacing:-.01em;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+.band{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.clay{background:var(--card);border-radius:26px;box-shadow:inset 0 3px 0 var(--hi),inset 0 -5px 0 rgba(0,0,0,.05),0 6px 0 var(--edge)}
+.top{padding-block:22px 18px}
+.top .wrap{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between}
+.brand h1{font-size:clamp(32px,4.4vw,46px);font-weight:800}
+.brand p{margin:2px 0 0;color:var(--mut);font-weight:700}
+.stats{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.pill{display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:999px;background:var(--card);box-shadow:inset 0 2px 0 var(--hi),0 4px 0 var(--edge);font-weight:800;white-space:nowrap}
+.lv{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe08a,var(--sun) 55%,var(--sun-d));color:#4a2a0c;font:800 17px "Baloo 2",sans-serif;box-shadow:inset 0 -3px 0 rgba(0,0,0,.12)}
+.xpw{display:grid;gap:3px;min-width:150px}
+.xpw small{font-size:13px;color:var(--mut);font-weight:700}
+.track{height:12px;border-radius:99px;background:var(--card2);box-shadow:inset 0 2px 3px rgba(0,0,0,.12);overflow:hidden;position:relative}
+.track>i{display:block;height:100%;border-radius:99px;background:linear-gradient(180deg,#ff8a6a,var(--coral));box-shadow:inset 0 2px 0 rgba(255,255,255,.35);transition:width .6s}
+.seg{display:flex;padding:4px;border-radius:999px;background:var(--card2);box-shadow:inset 0 2px 4px rgba(0,0,0,.1)}
+.seg button{border:0;background:none;padding:8px 14px;border-radius:999px;font-weight:800;color:var(--mut);min-height:40px}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:inset 0 2px 0 var(--hi),0 3px 0 var(--edge)}
+.status{font-size:13px;color:var(--mut);font-weight:700}
+.mapband{padding-block:4px 26px}
+.fig{position:relative;height:clamp(250px,30vw,340px);border-radius:30px;overflow:hidden;box-shadow:inset 0 3px 0 rgba(255,255,255,.4),0 7px 0 var(--sea-d)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.chip{position:absolute;left:14px;top:12px;z-index:2;background:rgba(255,250,240,.93);color:#3b2417;border-radius:999px;padding:7px 14px;font-weight:800;font-size:14px;box-shadow:0 3px 0 rgba(0,0,0,.12)}
+.chip b{color:var(--coral-d)}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:start;padding-bottom:30px}
+.col{display:grid;gap:24px}
+.card{padding:20px}
+.card h2{font-size:26px;font-weight:800}
+.hd{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.sub{color:var(--mut);font-weight:700;font-size:14px}
+.nav{display:flex;gap:6px;align-items:center}
+.round{width:40px;height:40px;border-radius:50%;border:0;background:var(--card2);box-shadow:inset 0 2px 0 var(--hi),0 3px 0 var(--edge);font-weight:800}
+.round:active,.btn:active,.mini:active{transform:translateY(3px);box-shadow:none}
+.btn{border:0;border-radius:999px;padding:11px 20px;min-height:44px;background:var(--coral);color:#fff;font:800 16px "Baloo 2",sans-serif;box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 4px 0 var(--coral-d)}
+.btn.sea{background:var(--sea);box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 4px 0 var(--sea-d)}
+.btn.soft{background:var(--card2);color:var(--ink);box-shadow:inset 0 2px 0 var(--hi),0 4px 0 var(--edge)}
+.btn:disabled{opacity:.5;cursor:default}
+.mini{border:0;border-radius:999px;padding:7px 14px;min-height:40px;background:var(--leaf);color:#fff;font-weight:800;box-shadow:inset 0 2px 0 rgba(255,255,255,.3),0 3px 0 var(--leaf-d);white-space:nowrap}
+.mini.alt{background:var(--sea);box-shadow:inset 0 2px 0 rgba(255,255,255,.3),0 3px 0 var(--sea-d)}
+.mini.ghost{background:transparent;color:var(--mut);box-shadow:none;text-decoration:underline;padding:7px 6px}
+.banner{border-radius:16px;padding:10px 14px;margin-bottom:12px;background:light-dark(#ffe3d6,#4a2a22);color:var(--warn);font-size:14px;font-weight:700}
+.qlist{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.q{display:grid;grid-template-columns:max-content minmax(0,1fr) auto;gap:12px 14px;align-items:center;padding:12px 14px;border-radius:20px;background:var(--card2);box-shadow:inset 0 2px 0 var(--hi);border-left:7px solid var(--c,var(--sea))}
+.q.k-mind{--c:var(--plum)}.q.k-body{--c:var(--coral)}.q.k-work{--c:#8a6a52}.q.k-studio{--c:var(--sun-d)}.q.k-family{--c:var(--leaf)}.q.k-food{--c:var(--sea)}
+.q.is-now{outline:3px solid var(--coral);outline-offset:2px}
+.q.is-done .qn{text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:color-mix(in srgb,var(--ink) 40%,transparent)}
+.qt{font:800 21px/1 "Baloo 2",sans-serif;display:grid;gap:2px;white-space:nowrap}
+.qt small{font:700 13px Nunito,sans-serif;color:var(--mut)}
+.qn{font-weight:800}
+.qs{font-size:14px;color:var(--mut)}
+.qa{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end}
+.tag{display:inline-block;font-size:12px;font-weight:800;padding:1px 8px;border-radius:99px;background:var(--card);color:var(--mut);vertical-align:2px}
+.tag.now{background:var(--coral);color:#fff}
+.got{font-weight:800;color:var(--ok);white-space:nowrap}
+.lock{font-size:14px;font-weight:700;color:var(--mut);white-space:nowrap}
+.auto{font-size:14px;font-weight:800;white-space:nowrap}
+details{margin-top:14px}
+summary{cursor:pointer;font-weight:800;color:var(--mut)}
+.rules{font-size:14px;color:var(--mut);display:grid;gap:10px;margin-top:10px}
+select,input,textarea{font:16px Nunito,sans-serif;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:14px;padding:9px 12px;width:100%}
+textarea{resize:vertical;min-height:64px}
+label{font-weight:800;font-size:14px;display:grid;gap:5px}
+.deck{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px}
+.quote{font:700 22px/1.25 "Baloo 2",sans-serif;margin:6px 0}
+.who{color:var(--mut);font-size:14px;font-weight:700}
+.ar{border-radius:20px;background:var(--card2);padding:14px;text-align:center;box-shadow:inset 0 2px 0 var(--hi)}
+.ar .w{font:600 40px/1.3 "Noto Naskh Arabic",serif;direction:rtl}
+.ar .t{font-weight:800}
+.ar .m{color:var(--mut);font-size:14px}
+.first{margin-top:14px;padding:12px 14px;border-radius:16px;background:light-dark(#e3f6f2,#173f45);font-weight:700}
+.meters{display:grid;gap:16px}
+.mt{display:grid;gap:6px}
+.mt .row{display:flex;justify-content:space-between;gap:10px;font-weight:800}
+.mt .row span:last-child{white-space:nowrap}
+.mbar{height:22px;border-radius:99px;background:var(--card2);position:relative;overflow:hidden;box-shadow:inset 0 3px 4px rgba(0,0,0,.12)}
+.mbar .z{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(135deg,rgba(79,174,85,.35) 0 6px,rgba(79,174,85,.18) 6px 12px)}
+.mbar .f{position:absolute;left:0;top:3px;bottom:3px;border-radius:99px;box-shadow:inset 0 3px 0 rgba(255,255,255,.4);transition:width .5s}
+.mt .note{font-size:13px;font-weight:700}
+.water{display:flex;flex-wrap:wrap;gap:8px}
+.foods{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:6px}
+.foods li{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:10px;align-items:center;padding:6px 6px 6px 12px;border-radius:14px;background:var(--card2);font-size:15px}
+.foods li span{white-space:nowrap;color:var(--mut);font-weight:700}
+.foods .x{border:0;background:none;width:36px;height:36px;border-radius:50%;color:var(--mut);font-weight:800}
+.empty{color:var(--mut);font-size:14px;margin:10px 0 0}
+.ff{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end;margin-top:12px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.presets button{border:2px solid var(--line);background:var(--card);border-radius:99px;padding:6px 12px;font-size:14px;font-weight:700;min-height:36px}
+.boss{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:center}
+.boss p{margin:4px 0 8px;color:var(--mut);font-size:14px}
+.hp{height:16px}
+.hp>i{background:linear-gradient(180deg,#b38bea,var(--plum))}
+.ms{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+.ms li{display:grid;grid-template-columns:minmax(0,1fr) 70px 44px;gap:10px;align-items:center;font-size:14px;font-weight:700}
+.ms li b{text-align:right;white-space:nowrap}
+.ms .track{height:10px}
+.ms .track>i{background:linear-gradient(180deg,#7fd88f,var(--leaf))}
+.haul{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline;margin:4px 0 12px}
+.haul strong{font:800 44px/1 "Baloo 2",sans-serif;color:var(--coral)}
+.miss{margin:0 0 12px;padding-left:20px;font-size:15px}
+.refl{display:grid;gap:10px;margin-bottom:14px}
+.shop{padding-bottom:28px}
+.shop .card{padding:22px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px;margin-top:16px}
+.item{border-radius:22px;background:var(--card2);padding:12px;display:grid;gap:6px;align-content:start;box-shadow:inset 0 2px 0 var(--hi)}
+.item svg{width:100%;height:120px;border-radius:16px;background:linear-gradient(var(--sea-top),var(--sea-bot))}
+.item h3{font-size:19px}
+.item p{margin:0;font-size:14px;color:var(--mut);min-height:2.6em}
+.item .btn{padding:8px 14px;min-height:40px;font-size:15px}
+.foot{color:var(--mut);font-size:13px;padding-bottom:36px}
+.bob{animation:bob 3.2s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes bob{50%{transform:translateY(-3px) rotate(-2.5deg)}}
+@media(prefers-reduced-motion:reduce){.bob{animation:none}.track>i,.mbar .f{transition:none}}
+.plan{grid-column:1/-1;margin:2px 0 0;border-radius:16px;background:var(--card);padding:10px 12px}
+.plan summary{color:var(--ink)}
+.plan h4{margin:10px 0 4px;font:800 15px Nunito,sans-serif}
+.plan ul{margin:0;padding-left:20px;font-size:15px}
+.scroll{overflow-x:auto}
+.ex{width:100%;border-collapse:collapse;font-size:15px;margin-top:4px}
+.ex th{text-align:left;font-size:13px;color:var(--mut);padding:4px 8px 4px 0;border-bottom:2px solid var(--line)}
+.ex td{padding:6px 8px 6px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.ex td.n{white-space:nowrap;font-weight:800}
+.ex .nt{display:block;font-size:13px;color:var(--mut)}
+.row-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.small{min-height:38px;padding:6px 14px;font-size:14px}
+.src{font-size:12px;font-weight:800;color:var(--mut);border-radius:99px;background:var(--card2);padding:1px 8px;margin-left:6px}
+.msg{font-size:14px;font-weight:700;margin-top:8px}
+.msg.err{color:var(--warn)}
+.acts{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.act{border-radius:18px;background:var(--card2);padding:12px 14px;box-shadow:inset 0 2px 0 var(--hi);border-left:7px solid var(--leaf)}
+.act.done{border-left-color:var(--ok)}.act.skipped{border-left-color:#b9a28c;opacity:.85}
+.act h3{font-size:19px}
+.act .meta{font-size:14px;color:var(--mut);font-weight:700}
+.act p{margin:4px 0 0;font-size:15px}
+.act .why{color:var(--mut)}
+.ideas{display:grid;gap:10px;margin-top:12px}
+.wk-h{font:800 16px Nunito,sans-serif;margin:16px 0 8px}
+.tally{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px;font-weight:800;color:var(--mut);margin-top:12px}
+.settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px 20px}
+.settings .full{grid-column:1/-1}
+.hint{font-size:13px;color:var(--mut);font-weight:600}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){
+.deck{grid-template-columns:minmax(0,1fr)}
+.q{grid-template-columns:max-content minmax(0,1fr);padding:12px}
+.qa{grid-column:1/-1;justify-content:flex-start}
+.ff{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.ff label:first-child{grid-column:1/-1}
+.boss{grid-template-columns:84px minmax(0,1fr)}
+.items{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.item svg{height:96px}
+.xpw{min-width:120px}
+.card{padding:16px}
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<radialGradient id="sand" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffecb8"/><stop offset="1" stop-color="#e2ad5c"/></radialGradient>
+<radialGradient id="grass" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#9be884"/><stop offset="1" stop-color="#3a9446"/></radialGradient>
+<radialGradient id="rock" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#7a6c8f"/><stop offset="1" stop-color="#352b47"/></radialGradient>
+<radialGradient id="skin" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffd2ad"/><stop offset="1" stop-color="#d98d5c"/></radialGradient>
+<linearGradient id="hull-drift" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d4945c"/><stop offset="1" stop-color="#8a5533"/></linearGradient>
+<linearGradient id="hull-coralhull" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8463"/><stop offset="1" stop-color="#c03a1f"/></linearGradient>
+<linearGradient id="hull-midnight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6276b3"/><stop offset="1" stop-color="#252e58"/></linearGradient>
+<radialGradient id="gold" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff0a6"/><stop offset="1" stop-color="#e0a116"/></radialGradient>
+<filter id="clay" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="7" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .16 0" result="a"/><feComposite in="a" in2="SourceGraphic" operator="in" result="t"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="t"/></feMerge></filter>
+<pattern id="waves" width="64" height="26" patternUnits="userSpaceOnUse"><path d="M4 14q8-7 16 0" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="2.5" stroke-linecap="round"/><path d="M36 4q8-7 16 0" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="2" stroke-linecap="round"/></pattern>
+</defs></svg>
+
+<header class="band top"><div class="wrap">
+  <div class="brand"><h1>Voyage Log</h1><p id="today"></p></div>
+  <div class="stats">
+    <div class="pill"><span class="lv" id="lv">1</span><div class="xpw"><span id="rank">Deckhand</span><div class="track"><i id="xpbar" style="width:0"></i></div><small id="xptxt"></small></div></div>
+    <div class="pill" title="Gold"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="10" fill="url(#gold)"/><circle cx="11" cy="11" r="6" fill="none" stroke="#b47a0a" stroke-width="2"/></svg><span id="gold">0</span></div>
+    <div class="pill" id="streak">0-day streak</div>
+    <div class="seg" role="group" aria-label="Mode"><button id="m-brief" data-act="mode" data-v="brief">Day briefing</button><button id="m-debrief" data-act="mode" data-v="debrief">Evening debrief</button></div>
+  </div>
+  <div class="status" id="status" style="flex-basis:100%">Connecting to your log…</div>
+</div></header>
+
+<section class="band mapband"><div class="wrap"><div class="fig" id="mapfig"><div class="chip" id="chip"></div><svg id="map" role="img" aria-label="Weekly voyage map"></svg></div></div></section>
+
+<main class="band"><div class="wrap grid">
+  <div class="col">
+    <section class="clay card" id="modecard"></section>
+    <section class="clay card">
+      <div class="hd"><div><h2>Quests</h2><div class="sub" id="dayLabel"></div></div>
+        <div class="nav"><button class="round" data-act="nav" data-v="-1" aria-label="Previous day">‹</button><button class="btn soft" data-act="nav" data-v="0" style="min-height:40px;padding:6px 14px">Today</button><button class="round" data-act="nav" data-v="1" aria-label="Next day">›</button></div></div>
+      <div id="quests"></div>
+      <details><summary>Schedule rules</summary><div class="rules">
+        <label for="conflict">Sun and Tue: your gym slot (8:00–9:00) sits inside work hours (8:00–18:00). How should the engine resolve it?
+          <select id="conflict"><option value="asis">Leave as written and flag the clash</option><option value="early">Gym 7:00–8:00, morning routine moves to 6:30</option><option value="late">Gym 8:00–9:00, work starts at 9:00 on those days</option></select></label>
+        <div>Quests open 30 minutes before their slot; work closes out from 17:00. Future days stay locked. Past days can still be filled in.</div>
+        <div>Times I filled in because the brief did not give them: morning routine 7:00 (8:00 on Fri and Sat), Studio blocks Mon, Wed and Thu 19:00–20:30, family time Fri 16:00–21:00 and Sat 10:00–20:00.</div>
+        <div><button class="btn soft" data-act="reset" id="resetBtn">Reset all progress</button></div>
+      </div></details>
+    </section>
+  </div>
+  <div class="col">
+    <section class="clay card" id="food"></section>
+    <section class="clay card" id="weekend"></section>
+    <section class="clay card" id="bosscard"></section>
+  </div>
+</div></main>
+
+<section class="band shop"><div class="wrap"><div class="clay card">
+  <div class="hd"><div><h2>Shipwright</h2><div class="sub">Spend gold on gear, looks and abilities. Every 2 XP earns 1 gold; each boss drops 100.</div></div><div class="tabs" id="tabs"></div></div>
+  <div class="items" id="items"></div>
+</div></div></section>
+
+<section class="band shop" id="settings-band"><div class="wrap"><div class="clay card">
+  <div class="hd"><div><h2>Settings and backup</h2><div class="sub">Everything here stays in this browser. Nothing personal is stored in the app's code.</div></div></div>
+  <form class="settings" id="cfgForm">
+    <label for="c-key">Gemini API key<input id="c-key" type="password" autocomplete="off" placeholder="Paste a key from Google AI Studio"><span class="hint" id="keyState"></span></label>
+    <label for="c-model">Gemini model<input id="c-model" autocomplete="off"><span class="hint">If Google retires this model, put the current name from AI Studio here.</span></label>
+    <label for="c-partner">Friday workout partner's name<input id="c-partner" maxlength="40" placeholder="Partner"></label>
+    <label for="c-kids">Your kids (ages, interests)<input id="c-kids" maxlength="160"></label>
+    <label for="c-place">Where you live (city or area)<input id="c-place" maxlength="80" placeholder="e.g. Haifa"></label>
+    <label for="c-goal">Training goal<input id="c-goal" maxlength="160"></label>
+    <label class="full" for="c-equip">Equipment<input id="c-equip" maxlength="200"></label>
+    <div class="full row-btns"><button class="btn" type="submit">Save settings</button><button class="btn soft" type="button" data-act="forgetkey">Remove key from this device</button></div>
+  </form>
+  <div class="msg" id="cfgMsg" role="status"></div>
+  <h3 class="wk-h">Backup</h3>
+  <div class="hint">Progress lives only in this browser. Export a backup now and then, and import it on another device. The API key is never included.</div>
+  <div class="row-btns"><button class="btn sea" data-act="export">Export backup</button><label class="btn soft" for="importFile" style="display:inline-flex;align-items:center;font-size:16px">Import backup<input id="importFile" type="file" accept="application/json,.json" hidden></label><span id="importAsk"></span></div>
+</div></div></section>
+
+<footer class="band foot"><div class="wrap">Food values in quick-add are approximate. Targets: 1,500–1,600 kcal, 110–120 g protein, 2.5 L water. Workout plans are general guidance: adjust weights to your level and stop if something hurts.</div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const keyOf=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(d,n)=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()+n);return x};
+const weekStart=d=>addDays(d,-d.getDay());
+const hm=m=>pad(Math.floor(m/60))+':'+pad(m%60);
+const minsNow=()=>{const n=new Date();return n.getHours()*60+n.getMinutes()};
+const fmt=n=>Math.round(n).toLocaleString('en-US');
+const DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fmtDay=d=>DN[d.getDay()]+' '+d.getDate()+' '+MN[d.getMonth()];
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const LS='voyage-log-v1';
+const T={kMin:1500,kMax:1600,pMin:110,pMax:120,w:2500};
+
+const ITEMS=[
+{id:'tricorn',slot:'hat',name:'Tricorn',cost:0,desc:'Standard issue for every new deckhand.'},
+{id:'bandana',slot:'hat',name:'Red bandana',cost:80,desc:'Tied tight for gym mornings.'},
+{id:'bicorne',slot:'hat',name:"Captain's bicorne",cost:220,desc:'Black felt with gold trim.'},
+{id:'kelp',slot:'hat',name:'Kelp crown',cost:420,desc:'For whoever rules the tides of habit.'},
+{id:'plain',slot:'flag',name:'Red pennant',cost:0,desc:'A plain sail and a bright pennant.'},
+{id:'spoons',slot:'flag',name:'Crossed spoons',cost:100,desc:'Flag of the well-fed crew.'},
+{id:'compass',slot:'flag',name:'Golden compass',cost:260,desc:'Always points at the next quest.'},
+{id:'drift',slot:'hull',name:'Driftwood hull',cost:0,desc:'Honest planks, freshly tarred.'},
+{id:'coralhull',slot:'hull',name:'Coral hull',cost:120,desc:'Seen from three islands away.'},
+{id:'midnight',slot:'hull',name:'Midnight hull',cost:240,desc:'For late Studio sessions.'},
+{id:'none',slot:'pet',name:'No pet',cost:0,desc:'Just you and the wind.'},
+{id:'crab',slot:'pet',name:'Deck crab',cost:120,desc:'Guards the snacks. Mostly.'},
+{id:'parrot',slot:'pet',name:'Parrot',cost:180,desc:'Repeats your Arabic word back.'},
+{id:'second-wind',slot:'ability',name:'Second Wind',cost:250,desc:'Home backup workouts earn full gym XP: 40, not 30.'},
+{id:'iron-belly',slot:'ability',name:'Iron Belly',cost:200,desc:'+15 XP each day you reach 110 g protein.'},
+{id:'tailwind',slot:'ability',name:'Tailwind',cost:300,desc:'+15 XP on every Studio block you finish.'}];
+const TABS=[['hat','Hats'],['flag','Flags'],['hull','Hulls'],['pet','Pets'],['ability','Abilities']];
+const item=id=>ITEMS.find(i=>i.id===id);
+
+const RANKS=['Deckhand','Lookout','Navigator','Quartermaster','First Mate','Captain','Commodore','Admiral','Legend of the Seas'];
+const BOSSES=[
+{name:'Captain Snooze',line:'Lives in the snooze button. Weak to 7:00 alarms.',col:'#8a68c4'},
+{name:'The Sugar Kraken',line:'Eight arms, all reaching for snacks.',col:'#e0457b'},
+{name:'Admiral Doomscroll',line:'Steals evenings one swipe at a time.',col:'#3d6fd1'},
+{name:'Hydra of Later',line:'Cut one "later" and two more grow back.',col:'#2f9e6b'}];
+const MS=[
+{id:'workout',label:'Workouts, gym or home',t:3},
+{id:'protein',label:'Days at 110 g+ protein',t:5},
+{id:'water',label:'Days at 2.5 L water',t:5},
+{id:'arabic',label:'Arabic mornings',t:5},
+{id:'studio',label:'Studio blocks',t:3},
+{id:'family',label:'Family time kept',t:2},
+{id:'kids',label:'Weekend activities done',t:1}];
+const KEYLS='voyage-gemini-key';
+const DEF_CFG={model:'gemini-2.5-flash',partner:'',kids:'Kids of mixed ages',place:'',goal:'Lose fat while keeping and building muscle; general fitness',equip:'Commercial gym; at home: bodyweight and a pair of dumbbells'};
+/* built-in workouts: used when no Gemini plan is saved for the day */
+const WORKOUTS={
+gymA:{title:'Full body A',focus:'Squat, push, pull',warmup:['5 min easy bike or rower','Leg swings and arm circles, 10 each','2 light warm-up sets of the first exercise'],
+ main:[{name:'Goblet squat',sets:3,reps:'10',rest:'90s'},{name:'Dumbbell bench press',sets:3,reps:'10',rest:'90s'},{name:'Lat pulldown',sets:3,reps:'12',rest:'75s'},{name:'Romanian deadlift (dumbbells)',sets:3,reps:'10',rest:'90s'},{name:'Seated cable row',sets:3,reps:'12',rest:'75s'},{name:'Plank',sets:3,reps:'40s',rest:'45s'}],
+ finisher:'8 min incline treadmill walk, brisk pace',cooldown:'5 min stretching: hips, chest, hamstrings'},
+gymB:{title:'Full body B',focus:'Hinge, press, carry',warmup:['5 min easy bike or rower','Hip openers and band pull-aparts, 10 each','2 light warm-up sets of the first exercise'],
+ main:[{name:'Leg press',sets:3,reps:'12',rest:'90s'},{name:'Incline dumbbell press',sets:3,reps:'10',rest:'90s'},{name:'One-arm dumbbell row',sets:3,reps:'10 each side',rest:'60s'},{name:'Hip thrust',sets:3,reps:'12',rest:'75s'},{name:'Seated dumbbell shoulder press',sets:3,reps:'10',rest:'75s'},{name:'Farmer carry',sets:3,reps:'40 m',rest:'60s'}],
+ finisher:'Rower: 6 rounds of 30s hard, 30s easy',cooldown:'5 min stretching: quads, back, shoulders'},
+partner:{title:'Partner circuit',focus:'Full body, conditioning',warmup:['5 min brisk walk or light jog together','Bodyweight squats and arm circles, 10 each'],
+ main:[{name:'Wall sit / push-ups swap',sets:4,reps:'one holds the wall sit while the other does 10 push-ups, then swap',rest:'30s'},{name:'Dumbbell reverse lunge',sets:3,reps:'10 each leg',rest:'60s'},{name:'Plank with partner high-fives',sets:3,reps:'30s',rest:'30s'},{name:'Dumbbell row',sets:3,reps:'12',rest:'60s'},{name:'Medicine ball or partner squat-to-press',sets:3,reps:'12',rest:'60s'}],
+ finisher:'10 min easy jog or walk side by side',cooldown:'Partner-assisted hamstring and chest stretch, 5 min'},
+home:{title:'Home backup, 30 min',focus:'Bodyweight and dumbbell circuit',warmup:['3 min marching in place and arm circles'],
+ main:[{name:'Squat (hold dumbbells if you have them)',sets:3,reps:'12',rest:'0s'},{name:'Push-up (knees are fine)',sets:3,reps:'10',rest:'0s'},{name:'Glute bridge',sets:3,reps:'15',rest:'0s'},{name:'Reverse lunge',sets:3,reps:'10 each leg',rest:'0s'},{name:'Dumbbell or backpack row',sets:3,reps:'12',rest:'0s'},{name:'Plank',sets:3,reps:'30s',rest:'60s after each round'}],
+ finisher:'2 min jumping jacks or fast steps',cooldown:'3 min stretching'}};
+/* built-in weekend ideas for mixed ages */
+const KID_IDEAS=[
+{title:'Park picnic with a scavenger hunt',where:'Nearest big park',duration:'2–3 hours',cost:'Free',why:'Little ones hunt for colours and shapes, older kids get riddles.',prep:['Picnic blanket and food','A printed list of 10 things to find']},
+{title:'Make-your-own pizza night',where:'Home',duration:'1.5 hours',cost:'Low',why:'Every child decorates their own; everyone eats together.',prep:['Dough or pitas','Sauce, cheese, 5 toppings']},
+{title:'Family bike or scooter ride',where:'A promenade or park path',duration:'1.5–2 hours',cost:'Free',why:'Fresh air; older kids ride ahead, younger ones on scooters.',prep:['Helmets','Water and a snack']},
+{title:'Board game tournament',where:'Home',duration:'2 hours',cost:'Free',why:'Mix of easy games for the youngest and strategy for the oldest; small prize for the winner.',prep:['3 games of different levels','A silly trophy']},
+{title:'Beach morning with a sandcastle contest',where:'Nearest beach',duration:'3 hours',cost:'Free',why:'Teams of big and small kids together; judges pick the funniest castle.',prep:['Buckets and spades','Sunscreen, hats, water']},
+{title:'Nature walk and leaf collage',where:'A trail or a green area nearby',duration:'2 hours',cost:'Free',why:'Collect on the walk, create at home; works for every age.',prep:['Bag for collecting','Glue and paper at home']},
+{title:'Living-room camping night',where:'Home',duration:'Evening',cost:'Free',why:'A blanket tent, torches and stories; perfect for Friday night.',prep:['Blankets and pillows','Torches, a story to tell']},
+{title:'Baking together',where:'Home',duration:'1.5 hours',cost:'Low',why:'Measuring for older kids, mixing and decorating for little ones.',prep:['Simple cookie or cake recipe','Ingredients bought ahead']},
+{title:'Kite flying',where:'An open field or the beach',duration:'2 hours',cost:'Low',why:'Build or buy simple kites; everyone gets a turn.',prep:['1–2 kites','Snacks and water']},
+{title:'Library or museum visit',where:'Local library or a children’s museum',duration:'2–3 hours',cost:'Free to medium',why:'Each child picks one thing to show the others afterwards.',prep:['Check opening hours','Library card or tickets']},
+{title:'Good deed day',where:'Neighbourhood',duration:'1.5 hours',cost:'Free',why:'Pick up litter in the park or bake for a neighbour; kids choose the deed.',prep:['Gloves and bags','A plan agreed with the kids']},
+{title:'Family talent show',where:'Home',duration:'1.5 hours',cost:'Free',why:'Songs, jokes, magic tricks; parents perform too.',prep:['A "stage" corner','Phone to film it']}];
+const QUOTES=[
+['The journey of a thousand miles begins with one step.','Lao Tzu, Tao Te Ching (common translation)'],
+['Whoever is patient will triumph. (من صبر ظفر)','Arabic proverb'],
+['Smooth seas do not make skilful sailors.','Proverb'],
+['Little by little fills the measure.','Swahili proverb (haba na haba hujaza kibaba)'],
+['Well begun is half done.','Greek proverb, quoted by Aristotle'],
+['We cannot direct the wind, but we can adjust the sails.','Sailors’ saying, origin uncertain'],
+['Seek knowledge from the cradle to the grave.','Popular Arabic saying']];
+const WORDS=[['بحر','baḥr','sea'],['سفينة','safīna','ship'],['جزيرة','jazīra','island'],['كنز','kanz','treasure'],['خريطة','kharīṭa','map'],['شجاعة','shajāʿa','courage'],['صبر','ṣabr','patience'],['هدف','hadaf','goal'],['رحلة','riḥla','journey'],['نجمة','najma','star'],['ريح','rīḥ','wind'],['عائلة','ʿāʾila','family'],['قوة','quwwa','strength'],['ماء','māʾ','water']];
+const PRESETS=[['Greek yogurt 0%, 200 g',120,20],['Chicken breast, cooked 150 g',250,46],['2 large eggs',145,13],['Tuna in water, 100 g',115,26],['Whey shake, 1 scoop',120,24],['Cottage cheese 5%, 250 g',240,28]];
+
+let S=fresh(), DD={}, viewDate=new Date(), mode=minsNow()>=17*60?'debrief':'brief', tab='hat', pendingBuy=null, pendingReset=false;
+let busy={}, msgs={}, importData=null, shuffleN=0;
+let anchors=[], routeEl=null, wakeEl=null, shipEl=null, routeLen=0, shipSc=.5, shipFrac=0, tween=null;
+
+function fresh(){return{v:2,owned:{},eq:{hat:'tricorn',flag:'plain',hull:'drift',pet:'none'},set:{conflict:'asis'},cfg:{...DEF_CFG},sugg:{}}}
+const str=(x,n)=>String(x??'').slice(0,n);
+const arr=(x,n,m)=>Array.isArray(x)?x.slice(0,n).map(s=>str(s,m)).filter(Boolean):[];
+function normPlan(p){if(!p||typeof p!=='object')return null;
+  const main=Array.isArray(p.main)?p.main.slice(0,9).map(e=>({name:str(e?.name,80),sets:str(e?.sets,12),reps:str(e?.reps,80),rest:str(e?.rest,30),note:str(e?.note,140)})).filter(e=>e.name):[];
+  if(!main.length)return null;
+  return{title:str(p.title,60)||'Workout',focus:str(p.focus,80),warmup:arr(p.warmup,6,140),main,finisher:str(p.finisher,160),cooldown:str(p.cooldown,160),src:p.src==='gemini'?'gemini':'library'}}
+function normIdea(i){if(!i||typeof i!=='object'||!i.title)return null;return{title:str(i.title,80),where:str(i.where,80),duration:str(i.duration,40),cost:str(i.cost,30),why:str(i.why,220),prep:arr(i.prep,5,100),src:i.src==='gemini'?'gemini':'library'}}
+function normProfile(v){const f=fresh();v=v||{};const sugg={};
+  for(const w in (v.sugg||{}))if(/^\d{4}-\d\d-\d\d$/.test(w)&&Array.isArray(v.sugg[w]))sugg[w]=v.sugg[w].map(normIdea).filter(Boolean).slice(0,6);
+  const cfg={...DEF_CFG};for(const k in DEF_CFG)if(typeof v.cfg?.[k]==='string')cfg[k]=v.cfg[k].slice(0,200);
+  return{v:2,owned:typeof v.owned==='object'&&v.owned?{...v.owned}:{},eq:{...f.eq,...(v.eq||{})},set:{...f.set,...(v.set||{})},cfg,sugg}}
+function normDay(v){v=v||{};const acts=Array.isArray(v.acts)?v.acts.map(a=>{const i=normIdea(a);return i&&{...i,status:['planned','done','skipped'].includes(a.status)?a.status:'planned'}}).filter(Boolean):[];
+  return{done:typeof v.done==='object'&&v.done?{...v.done}:{},food:Array.isArray(v.food)?v.food.map(f=>({n:String(f.n||'Food').slice(0,60),k:+f.k||0,p:+f.p||0})):[],water:+v.water||0,refl:{win:'',lesson:'',next:'',...(v.refl||{})},closed:!!v.closed,plan:normPlan(v.plan),acts}}
+const day=k=>DD[k]||(DD[k]=normDay());
+const has=(id,k)=>!!S.owned[id]&&S.owned[id]<=k;
+const owns=id=>(item(id)?.cost===0)||!!S.owned[id];
+
+function blocksFor(d){
+  const w=d.getDay(),mode=S.set.conflict,train=w===0||w===2,early=train&&mode==='early',wknd=w>=5,B=[];
+  const m0=early?390:wknd?480:420;
+  B.push({id:'arabic',t0:m0,t1:m0+20,title:'Arabic practice',sub:'15–20 minutes, start with the word of the day',kind:'mind',xp:20});
+  B.push({id:'quote',t0:m0+20,t1:m0+30,title:'Morning quote',sub:'Read it and write one line on how it applies today',kind:'mind',xp:10});
+  if(train)B.push({id:'workout',t0:early?420:480,t1:early?480:540,title:'Gym workout',sub:'Backup: 30-minute home session',kind:'body',xp:40,alt:['Gym','Home']});
+  if(w===5){const pn=S.cfg.partner.trim();B.push({id:'workout',t0:600,t1:660,title:pn?'Workout with '+pn:'Partner workout',sub:'Backup: 30-minute home session',kind:'body',xp:40,alt:[pn?'With '+pn:'Together','Home']})}
+  if(w<=4)B.push({id:'work',t0:train&&mode==='late'?540:480,t1:1080,title:'Work hours',sub:'Focus held: no Studio tasks inside these hours',kind:'work',xp:30,unlock:1020,protect:true});
+  if(w===1||w===3||w===4)B.push({id:'studio',t0:1140,t1:1230,title:'Studio business development',sub:'One concrete outcome: a lead, an offer or a post',kind:'studio',xp:50});
+  if(w===5)B.push({id:'family',t0:960,t1:1260,title:'Family time',sub:'Priority block, phone away',kind:'family',xp:50,unlock:960,protect:true});
+  if(w===6)B.push({id:'family',t0:600,t1:1200,title:'Family day',sub:'Priority: no work, no Studio',kind:'family',xp:50,unlock:600,protect:true});
+  return B.sort((a,b)=>a.t0-b.t0);
+}
+function conflicts(B){const c=[];for(let i=0;i<B.length;i++)for(let j=i+1;j<B.length;j++){const a=B[i],b=B[j];if(a.t0<b.t1&&b.t0<a.t1)c.push([a,b])}return c}
+function nut(d){return{k:d.food.reduce((a,f)=>a+f.k,0),p:d.food.reduce((a,f)=>a+f.p,0),w:d.water}}
+function goals(d){const n=nut(d);return{n,k:n.k>=T.kMin&&n.k<=T.kMax,p:n.p>=T.pMin,w:n.w>=T.w}}
+function blockXP(b,v,k){if(b.id==='workout')return v==='home'&&!has('second-wind',k)?30:40;if(b.id==='studio')return 50+(has('tailwind',k)?15:0);return b.xp}
+function dayXP(k){const d=DD[k];if(!d)return 0;let x=0;for(const b of blocksFor(parse(k))){const v=d.done[b.id];if(v)x+=blockXP(b,v,k)}
+  const g=goals(d);if(d.food.length)x+=10;if(g.k)x+=40;if(g.p)x+=40+(has('iron-belly',k)?15:0);if(g.w)x+=30;if(g.k&&g.p&&g.w)x+=30;if(d.closed)x+=20;x+=40*d.acts.filter(a=>a.status==='done').length;return x}
+function weekStats(ws){const c={workout:0,protein:0,water:0,arabic:0,studio:0,family:0,kids:0};let done=0,total=0;const per=[];
+  for(let i=0;i<7;i++){const dt=addDays(ws,i),k=keyOf(dt),d=DD[k],B=blocksFor(dt);let dn=0;
+    if(d){const g=goals(d);for(const b of B)if(d.done[b.id]){dn++;if(c[b.id]!=null)c[b.id]++}dn+=(g.k?1:0)+(g.p?1:0)+(g.w?1:0);if(g.p)c.protein++;if(g.w)c.water++;c.kids+=d.acts.filter(a=>a.status==='done').length}
+    per.push({k,dt,dn,tot:B.length+3});done+=dn;total+=B.length+3}
+  const frac=MS.reduce((a,m)=>a+Math.min(1,c[m.id]/m.t),0)/MS.length;return{c,frac,beaten:frac>=.999,per,done,total}}
+function totals(){let xp=0,bosses=0;const weeks=new Set();for(const k in DD){xp+=dayXP(k);weeks.add(keyOf(weekStart(parse(k))))}
+  for(const w of weeks)if(weekStats(parse(w)).beaten){xp+=300;bosses++}
+  const spent=Object.keys(S.owned).reduce((a,id)=>a+(item(id)?.cost||0),0);return{xp,gold:Math.floor(xp/2)+bosses*100-spent}}
+const need=n=>75*n*(n-1);
+function levelOf(xp){let n=1;while(xp>=need(n+1))n++;return n}
+function streak(){let n=0,d=new Date();if(!DD[keyOf(d)]?.closed)d=addDays(d,-1);while(DD[keyOf(d)]?.closed){n++;d=addDays(d,-1)}return n}
+function bossFor(ws){return BOSSES[((Math.round(ws.getTime()/6048e5)%4)+4)%4]}
+function lockAt(b,k){const t=keyOf(new Date());if(k>t)return 'future';if(k<t)return null;const u=b.unlock??(b.t0-30);return minsNow()<u?u:null}
+
+/* ---------- drawing ---------- */
+function hatSVG(h){
+  if(h==='bandana')return '<path d="M-43,-34 Q-28,-56 -13,-34 Z" fill="#e23d3d"/><circle cx="-33" cy="-41" r="1.8" fill="#fff"/><circle cx="-24" cy="-44" r="1.8" fill="#fff"/><circle cx="-21" cy="-38" r="1.6" fill="#fff"/><ellipse cx="-10" cy="-35" rx="5" ry="3" fill="#c52a2a"/><ellipse cx="-8" cy="-30" rx="3" ry="5" fill="#c52a2a"/>';
+  if(h==='bicorne')return '<path d="M-52,-36 Q-28,-70 -4,-36 Q-28,-44 -52,-36 Z" fill="#26201f"/><path d="M-50,-37 Q-28,-45 -6,-37" fill="none" stroke="#ffc63a" stroke-width="2.5"/><circle cx="-28" cy="-52" r="4" fill="#ef5a3c"/>';
+  if(h==='kelp')return '<path d="M-43,-36 L-42,-52 L-35,-43 L-28,-58 L-21,-43 L-14,-52 L-13,-36 Z" fill="#3fae5a"/><path d="M-43,-36 L-13,-36" stroke="#2a7d3e" stroke-width="3"/><circle cx="-28" cy="-41" r="3" fill="#5fd0dc"/><circle cx="-36" cy="-40" r="2" fill="#ffc63a"/><circle cx="-20" cy="-40" r="2" fill="#ffc63a"/>';
+  return '<path d="M-48,-37 Q-28,-64 -8,-37 Q-28,-45 -48,-37 Z" fill="#4a3226"/><path d="M-45,-38 Q-28,-44 -11,-38" fill="none" stroke="#ffc63a" stroke-width="2"/>';
+}
+function flagSVG(f){
+  if(f==='spoons')return {pen:'#ffc63a',em:'<g stroke="#7d5c46" stroke-width="3" stroke-linecap="round"><path d="M12,-66 L28,-48"/><path d="M28,-66 L12,-48"/></g><circle cx="11" cy="-67" r="4" fill="#7d5c46"/><circle cx="29" cy="-67" r="4" fill="#7d5c46"/>'};
+  if(f==='compass')return {pen:'#ffc63a',em:'<circle cx="20" cy="-58" r="11" fill="url(#gold)"/><path d="M20,-67 L23,-58 L20,-49 L17,-58 Z" fill="#ef5a3c"/><path d="M11,-58 L20,-55 L29,-58 L20,-61 Z" fill="#7d5c46"/>'};
+  return {pen:'#ef5a3c',em:''};
+}
+function petSVG(p){
+  if(p==='parrot')return '<g><path d="M48,-20 Q58,-6 52,4" stroke="#2f7d38" stroke-width="6" fill="none" stroke-linecap="round"/><ellipse cx="44" cy="-26" rx="8" ry="11" fill="#4fae55"/><circle cx="44" cy="-38" r="7" fill="#5fc163"/><path d="M38,-38 L32,-35 L38,-33 Z" fill="#ef5a3c"/><circle cx="42" cy="-40" r="1.8" fill="#222"/><ellipse cx="47" cy="-24" rx="4" ry="7" fill="#ffc63a" opacity=".9"/></g>';
+  if(p==='crab')return '<g><ellipse cx="40" cy="-22" rx="11" ry="7" fill="#e24a32"/><ellipse cx="37" cy="-25" rx="4" ry="2" fill="#fff" opacity=".4"/><path d="M35,-28 L34,-34 M45,-28 L46,-34" stroke="#c03a1f" stroke-width="2"/><circle cx="34" cy="-35" r="2.2" fill="#222"/><circle cx="46" cy="-35" r="2.2" fill="#222"/><circle cx="27" cy="-27" r="4" fill="#e24a32"/><circle cx="53" cy="-27" r="4" fill="#e24a32"/></g>';
+  return '';
+}
+function shipSVG(eq){
+  const fl=flagSVG(eq.flag);
+  return `<ellipse cx="0" cy="16" rx="54" ry="7" fill="#0b4f5e" opacity=".35"/>
+<rect x="-3" y="-96" width="7" height="86" rx="3" fill="#7a4b2a"/>
+<path d="M4,-104 L32,-98 L4,-91 Z" fill="${fl.pen}"/>
+<path d="M6,-88 C40,-82 48,-46 6,-30 Z" fill="#fff8ea"/><path d="M6,-88 C22,-80 26,-50 6,-30 Z" fill="#efe0c2"/>${fl.em}
+<rect x="-42" y="-30" width="28" height="18" rx="8" fill="#2e5c8a"/>
+<circle cx="-28" cy="-32" r="13" fill="url(#skin)"/><circle cx="-33" cy="-36" r="3" fill="#fff" opacity=".45"/>
+<ellipse cx="-32" cy="-32" rx="1.8" ry="2.4" fill="#2a1a12"/><ellipse cx="-23" cy="-32" rx="1.8" ry="2.4" fill="#2a1a12"/>
+<circle cx="-36" cy="-27" r="2.5" fill="#f08a7a" opacity=".6"/><circle cx="-19" cy="-27" r="2.5" fill="#f08a7a" opacity=".6"/>
+<path d="M-31,-26 Q-27.5,-22 -24,-26" stroke="#2a1a12" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+${hatSVG(eq.hat)}
+<path d="M-58,-16 L56,-16 Q52,10 32,15 L-36,15 Q-54,9 -58,-16 Z" fill="url(#hull-${eq.hull})"/>
+<rect x="-60" y="-20" width="118" height="8" rx="4" fill="#000" opacity=".22"/><rect x="-60" y="-21" width="118" height="5" rx="2.5" fill="#fff" opacity=".18"/>
+<circle cx="-22" cy="-1" r="4.5" fill="#ffe9b0" stroke="#000" stroke-opacity=".25" stroke-width="2"/><circle cx="-2" cy="-1" r="4.5" fill="#ffe9b0" stroke="#000" stroke-opacity=".25" stroke-width="2"/><circle cx="18" cy="-1" r="4.5" fill="#ffe9b0" stroke="#000" stroke-opacity=".25" stroke-width="2"/>
+<path d="M-48,8 Q-6,12 38,8" stroke="#fff" stroke-opacity=".28" stroke-width="3" fill="none" stroke-linecap="round"/>
+${petSVG(eq.pet)}`;
+}
+function monsterSVG(col,beaten){
+  return `<svg viewBox="0 0 120 100" width="100%" aria-hidden="true"><ellipse cx="60" cy="92" rx="46" ry="7" fill="#000" opacity=".15"/>
+<path d="M18,88 Q4,70 16,58" stroke="${col}" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M102,88 Q116,70 104,58" stroke="${col}" stroke-width="9" fill="none" stroke-linecap="round"/>
+<path d="M22,90 Q20,30 60,22 Q100,30 98,90 Z" fill="${col}"/><ellipse cx="44" cy="38" rx="12" ry="7" fill="#fff" opacity=".3"/>
+${beaten?'<path d="M38,50 l10,10 m0,-10 l-10,10 M72,50 l10,10 m0,-10 l-10,10" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M46,76 Q60,70 74,76" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>'
+:'<circle cx="45" cy="56" r="9" fill="#fff"/><circle cx="75" cy="56" r="9" fill="#fff"/><circle cx="47" cy="58" r="4.5" fill="#222"/><circle cx="73" cy="58" r="4.5" fill="#222"/><path d="M44,74 Q60,84 76,74 Z" fill="#3a1020"/><path d="M50,75 l3,5 l3,-5 M64,75 l3,5 l3,-5" fill="#fff"/>'}</svg>`;
+}
+function island(x,y,r,i){
+  const tx=x+r*.25,ty=y-r*.15;
+  return `<g filter="url(#clay)"><ellipse cx="${x}" cy="${y+r*.42}" rx="${r*1.3}" ry="${r*.48}" fill="#0b5f70" opacity=".4"/>
+<ellipse cx="${x}" cy="${y+r*.18}" rx="${r*1.18}" ry="${r*.62}" fill="url(#sand)"/>
+<ellipse cx="${x-r*.1}" cy="${y}" rx="${r*.78}" ry="${r*.42}" fill="url(#grass)"/>
+<ellipse cx="${x-r*.42}" cy="${y-r*.16}" rx="${r*.22}" ry="${r*.08}" fill="#fff" opacity=".4"/>
+<path d="M${tx},${ty} Q${tx+r*.05},${ty-r*.6} ${tx+r*.3},${ty-r*1.05}" stroke="#8a5a35" stroke-width="${r*.16}" fill="none" stroke-linecap="round"/>
+${[-40,20,80,150].map((a,j)=>`<ellipse cx="${tx+r*.3}" cy="${ty-r*1.05}" rx="${r*.42}" ry="${r*.13}" fill="${j%2?'#3a9446':'#5cc05a'}" transform="rotate(${a+i*9} ${tx+r*.3} ${ty-r*1.05}) translate(${r*.3} 0)"/>`).join('')}</g>`;
+}
+function drawMap(){
+  const fig=$('#mapfig'),svg=$('#map'),W=fig.clientWidth,H=fig.clientHeight;if(!W||!H)return;
+  const ws=weekStart(viewDate),st=weekStats(ws),boss=bossFor(ws),tk=keyOf(new Date()),n=9;
+  const mx=Math.max(34,W*.055),r=Math.max(14,Math.min(32,W/28));
+  const P=[...Array(n)].map((_,i)=>[+(mx+i*(W-2*mx)/(n-1)).toFixed(1),+(H*(.54+.15*Math.sin(i*1.35+.4))).toFixed(1)]);
+  const head=`M${P[0]}`,segs=[];
+  for(let i=0;i<n-1;i++){const p0=P[i-1]||P[i],p1=P[i],p2=P[i+1],p3=P[i+2]||p2;
+    segs.push(` C${(p1[0]+(p2[0]-p0[0])/6).toFixed(1)},${(p1[1]+(p2[1]-p0[1])/6).toFixed(1)} ${(p2[0]-(p3[0]-p1[0])/6).toFixed(1)},${(p2[1]-(p3[1]-p1[1])/6).toFixed(1)} ${p2}`)}
+  const dPath=head+segs.join(''),narrow=W<560;
+  let s=`<defs><linearGradient id="seaG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sea-top)"/><stop offset="1" style="stop-color:var(--sea-bot)"/></linearGradient></defs>
+<rect width="${W}" height="${H}" fill="url(#seaG)"/><rect width="${W}" height="${H}" fill="url(#waves)"/>
+<path d="${dPath}" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="3" stroke-dasharray="1 10" stroke-linecap="round"/>
+<path id="wake" d="${dPath}" fill="none" stroke="#fff4c9" stroke-width="5" stroke-linecap="round" opacity=".9"/>
+<path id="meas" d="" fill="none" stroke="none"/>`;
+  const [hx,hy]=P[0];
+  s+=`<g filter="url(#clay)"><rect x="${hx-r*1.6}" y="${hy+r*.1}" width="${r*1.5}" height="${r*.42}" rx="${r*.12}" fill="#a86c3e"/><rect x="${hx-r*1.5}" y="${hy+r*.45}" width="${r*.16}" height="${r*.5}" fill="#7a4b2a"/><rect x="${hx-r*.5}" y="${hy+r*.45}" width="${r*.16}" height="${r*.5}" fill="#7a4b2a"/></g>`;
+  st.per.forEach((p,i)=>{const[x,y]=P[i+1];
+    if(p.k===tk)s+=`<ellipse cx="${x}" cy="${y+r*.18}" rx="${r*1.6}" ry="${r*.95}" fill="none" stroke="#ef5a3c" stroke-width="3" stroke-dasharray="7 6"/>`;
+    s+=island(x,y,r,i);
+    if(p.dn>=p.tot)s+=`<path d="M${x-r*.55},${y+r*.1} v${-r*1.1}" stroke="#5a3a22" stroke-width="2.5"/><path d="M${x-r*.55},${y-r}l${r*.6},${r*.2}l${-r*.6},${r*.2}z" fill="#ffc63a"/>`;
+    const ly=y+r*.8+16;
+    s+=`<text x="${x}" y="${ly}" text-anchor="middle" font-family="Baloo 2,sans-serif" font-weight="800" font-size="15" fill="#fff" style="paint-order:stroke;stroke:#0d5868;stroke-width:4px">${narrow?DN[i].slice(0,2):DN[i]+' '+p.dt.getDate()}</text>`;
+    if(!narrow)s+=`<text x="${x}" y="${ly+16}" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="13" fill="#e8fbff" style="paint-order:stroke;stroke:#0d5868;stroke-width:4px">${p.dn}/${p.tot}</text>`;
+  });
+  const[bx,by]=P[8],br=r*1.15;
+  s+=`<g filter="url(#clay)"><ellipse cx="${bx}" cy="${by+br*.4}" rx="${br*1.3}" ry="${br*.5}" fill="#08323d" opacity=".5"/><path d="M${bx-br*1.1},${by+br*.4} Q${bx-br*.9},${by-br*1.1} ${bx},${by-br*1.2} Q${bx+br*.9},${by-br*1.1} ${bx+br*1.1},${by+br*.4} Z" fill="url(#rock)"/>
+<path d="M${bx-br*1.5},${by+br*.5} q${-br*.3},${-br*.8} ${br*.15},${-br*1.1}" stroke="${boss.col}" stroke-width="${br*.22}" fill="none" stroke-linecap="round"/><path d="M${bx+br*1.5},${by+br*.5} q${br*.3},${-br*.8} ${-br*.15},${-br*1.1}" stroke="${boss.col}" stroke-width="${br*.22}" fill="none" stroke-linecap="round"/></g>`;
+  s+=st.beaten?`<rect x="${bx-br*.45}" y="${by-br*.5}" width="${br*.9}" height="${br*.6}" rx="${br*.12}" fill="url(#gold)" stroke="#8a5a1a" stroke-width="2"/>`
+    :`<circle cx="${bx-br*.32}" cy="${by-br*.4}" r="${br*.16}" fill="${boss.col}"/><circle cx="${bx+br*.32}" cy="${by-br*.4}" r="${br*.16}" fill="${boss.col}"/><circle cx="${bx-br*.32}" cy="${by-br*.4}" r="${br*.06}" fill="#fff"/><circle cx="${bx+br*.32}" cy="${by-br*.4}" r="${br*.06}" fill="#fff"/>`;
+  s+=`<text x="${bx}" y="${by+br*.8+16}" text-anchor="middle" font-family="Baloo 2,sans-serif" font-weight="800" font-size="15" fill="#fff" style="paint-order:stroke;stroke:#0d5868;stroke-width:4px">Boss</text>`;
+  shipSc=Math.max(.36,Math.min(.75,W/1450));
+  s+=`<g id="ship"><g class="bob">${shipSVG(S.eq)}</g></g>`;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
+  routeEl=svg.querySelector('#wake');wakeEl=routeEl;shipEl=svg.querySelector('#ship');
+  const meas=svg.querySelector('#meas');anchors=[0];
+  for(let i=1;i<n;i++){meas.setAttribute('d',head+segs.slice(0,i).join(''));anchors.push(meas.getTotalLength())}
+  routeLen=anchors[n-1];
+  const target=voyageFrac(st);
+  svg.setAttribute('aria-label',`Voyage map: ${Math.round(target*100)}% of the week sailed, boss ${boss.name}`);
+  if(tween)cancelAnimationFrame(tween),tween=null;
+  placeShip(shipFrac);sailTo(target);
+}
+function voyageFrac(st){return st.per.reduce((a,p)=>a+p.dn/p.tot,0)/8+(st.beaten?1/8:0)}
+function placeShip(f){if(!routeEl)return;f=Math.max(0,Math.min(1,f));const seg=Math.min(7,Math.floor(f*8)),loc=f*8-seg;
+  const L=anchors[seg]+loc*(anchors[seg+1]-anchors[seg]),p=routeEl.getPointAtLength(L);
+  shipEl.setAttribute('transform',`translate(${p.x.toFixed(1)},${(p.y-4).toFixed(1)}) scale(${shipSc})`);
+  wakeEl.setAttribute('stroke-dasharray',`${L.toFixed(1)} ${routeLen+10}`)}
+function sailTo(t){const from=shipFrac;if(RM||Math.abs(t-from)<.001){shipFrac=t;placeShip(t);return}
+  const t0=performance.now(),dur=1500;const step=now=>{const u=Math.min(1,(now-t0)/dur),e=u<.5?2*u*u:1-((-2*u+2)**2)/2;shipFrac=from+(t-from)*e;placeShip(shipFrac);tween=u<1?requestAnimationFrame(step):null};tween=requestAnimationFrame(step)}
+
+/* ---------- panels ---------- */
+function renderTop(){
+  const t=totals(),lv=levelOf(t.xp),now=new Date();
+  $('#today').textContent=fmtDay(now)+' · '+(mode==='brief'?'Day briefing':'Evening debrief');
+  $('#lv').textContent=lv;$('#rank').textContent=RANKS[Math.min(RANKS.length-1,Math.floor((lv-1)/2))];
+  const a=need(lv),b=need(lv+1);$('#xpbar').style.width=((t.xp-a)/(b-a)*100).toFixed(1)+'%';
+  $('#xptxt').textContent=`${fmt(t.xp)} XP · ${fmt(b-t.xp)} to level ${lv+1}`;
+  $('#gold').textContent=fmt(t.gold)+' gold';
+  const sk=streak();$('#streak').textContent=sk+'-day log streak';
+  $('#m-brief').setAttribute('aria-pressed',mode==='brief');$('#m-debrief').setAttribute('aria-pressed',mode==='debrief');
+  const st=weekStats(weekStart(viewDate)),ws=weekStart(viewDate),we=addDays(ws,6);
+  $('#chip').innerHTML=`${ws.getDate()} ${MN[ws.getMonth()]}–${we.getDate()} ${MN[we.getMonth()]} · <b>${Math.round(voyageFrac(st)*100)}%</b> sailed · ${st.done}/${st.total} quests`;
+}
+function renderQuests(){
+  const k=keyOf(viewDate),d=DD[k],B=blocksFor(viewDate),tk=keyOf(new Date()),now=minsNow(),cf=conflicts(B);
+  $('#dayLabel').textContent=fmtDay(viewDate)+(k===tk?' · today':k<tk?' · past':' · upcoming');
+  let h=cf.length?`<div class="banner">Clash: ${cf.map(([a,b])=>`${esc(a.title)} ${hm(a.t0)}–${hm(a.t1)} overlaps ${esc(b.title)} ${hm(b.t0)}–${hm(b.t1)}`).join('; ')}. Choose a fix under Schedule rules.</div>`:'';
+  h+='<ol class="qlist">'+B.map(b=>{
+    const v=d?.done[b.id],lk=lockAt(b,k),isNow=k===tk&&now>=b.t0&&now<b.t1;let act;
+    if(v)act=`<span class="got">${b.alt?esc(v==='home'?b.alt[1]:b.alt[0]):'Done'} +${blockXP(b,v,k)} XP</span><button class="mini ghost" data-act="undo" data-id="${b.id}">Undo</button>`;
+    else if(lk==='future')act='<span class="lock">Locked until that day</span>';
+    else if(lk!=null)act=`<span class="lock">Opens ${hm(lk)}</span>`;
+    else if(b.alt)act=`<button class="mini" data-act="done" data-id="${b.id}" data-v="gym">${esc(b.alt[0])}</button><button class="mini alt" data-act="done" data-id="${b.id}" data-v="home">${esc(b.alt[1])}</button>`;
+    else act=`<button class="mini" data-act="done" data-id="${b.id}">Done · ${b.xp} XP</button>`;
+    return `<li class="q k-${b.kind}${v?' is-done':''}${isNow?' is-now':''}"><div class="qt"><span>${hm(b.t0)}</span><small>${hm(b.t1)}</small></div><div><div class="qn">${esc(b.title)}${b.protect?' <span class="tag">Protected</span>':''}${isNow?' <span class="tag now">Now</span>':''}</div><div class="qs">${esc(b.sub)}</div></div><div class="qa">${act}</div>${b.id==='workout'?planHTML(k,d):''}</li>`}).join('');
+  const g=d?goals(d):{n:{k:0,p:0,w:0}};
+  [['k','Calories in range',`${fmt(g.n.k)} of 1,500–1,600 kcal`,40],['p','Protein 110 g+',`${fmt(g.n.p)} g logged`,40],['w','Water 2.5 L',`${(g.n.w/1000).toFixed(2)} L so far`,30]].forEach(([id,t,sub,xp])=>{
+    h+=`<li class="q k-food${g[id]?' is-done':''}"><div class="qt"><span>All day</span><small>food log</small></div><div><div class="qn">${t}</div><div class="qs">${sub}</div></div><div class="qa"><span class="auto" style="color:${g[id]?'var(--ok)':'var(--mut)'}">${g[id]?'Hit +'+xp+' XP':'Auto-checks'}</span></div></li>`});
+  $('#quests').innerHTML=h+'</ol>';
+}
+function renderMode(){
+  const k=keyOf(viewDate),d=DD[k]||normDay(),el=$('#modecard'),idx=Math.floor(Date.UTC(viewDate.getFullYear(),viewDate.getMonth(),viewDate.getDate())/864e5);
+  if(mode==='brief'){
+    const q=QUOTES[idx%QUOTES.length],w=WORDS[idx%WORDS.length],prev=DD[keyOf(addDays(viewDate,-1))]?.refl.next;
+    el.innerHTML=`<div class="hd"><div><h2>Morning deck</h2><div class="sub">${esc(fmtDay(viewDate))}</div></div></div>
+<div class="deck"><div><div class="quote">“${esc(q[0])}”</div><div class="who">${esc(q[1])}</div>
+<div class="first">${prev?'First move, set last night: '+esc(prev):'No first move saved last night. Pick one quest below and start it.'}</div></div>
+<div class="ar"><div class="sub">Word of the day</div><div class="w" lang="ar">${w[0]}</div><div class="t">${w[1]}</div><div class="m">${w[2]}</div></div></div>`;
+    return;
+  }
+  const B=blocksFor(viewDate),miss=B.filter(b=>!d.done[b.id]),g=goals(d),x=dayXP(k);
+  const lines=[`${fmt(g.n.k)} kcal ${g.k?'(in range)':g.n.k>T.kMax?`(${fmt(g.n.k-T.kMax)} over)`:`(${fmt(T.kMin-g.n.k)} under)`}`,`${fmt(g.n.p)} g protein ${g.p?'(goal hit)':`(${fmt(T.pMin-g.n.p)} short)`}`,`${(g.n.w/1000).toFixed(2)} L water ${g.w?'(goal hit)':`(${((T.w-g.n.w)/1000).toFixed(2)} short)`}`];
+  el.innerHTML=`<div class="hd"><div><h2>Evening debrief</h2><div class="sub">${esc(fmtDay(viewDate))}</div></div></div>
+<div class="haul"><strong>+${x} XP</strong><span class="sub">${B.length-miss.length} of ${B.length} scheduled quests done</span></div>
+<p style="margin:0 0 8px;font-weight:700">${lines.join(' · ')}</p>
+${miss.length?`<ul class="miss">${miss.map(b=>`<li>Missed or open: ${esc(b.title)} (${hm(b.t0)})</li>`).join('')}</ul>`:'<p class="sub" style="margin:0 0 12px">Every scheduled quest is done.</p>'}
+<div class="refl"><label for="r-win">One win today<input id="r-win" data-refl="win" maxlength="140" value="${esc(d.refl.win)}"></label>
+<label for="r-lesson">One lesson<input id="r-lesson" data-refl="lesson" maxlength="140" value="${esc(d.refl.lesson)}"></label>
+<label for="r-next">First move tomorrow<input id="r-next" data-refl="next" maxlength="140" value="${esc(d.refl.next)}"></label></div>
+${d.closed?'<button class="btn soft" data-act="close" data-v="0">Log closed, +20 XP · Reopen</button>':'<button class="btn" data-act="close" data-v="1">Close today’s log · +20 XP</button>'}`;
+}
+function meter(label,val,max,lo,hi,unit,col,note,ok){
+  const pc=v=>Math.min(100,v/max*100).toFixed(1);
+  return `<div class="mt"><div class="row"><span>${label}</span><span>${val} ${unit}</span></div><div class="mbar"><div class="z" style="left:${pc(lo)}%;width:${(pc(hi)-pc(lo)).toFixed(1)}%"></div><div class="f" style="width:${pc(parseFloat(String(val).replace(/,/g,'')))}%;background:${col}"></div></div><div class="note" style="color:${ok?'var(--ok)':'var(--mut)'}">${note}</div></div>`;
+}
+function renderFood(){
+  const k=keyOf(viewDate),d=DD[k]||normDay(),g=goals(d),fut=k>keyOf(new Date());
+  const kn=g.k?'In range: +40 XP':g.n.k>T.kMax?`${fmt(g.n.k-T.kMax)} kcal over the range`:`${fmt(T.kMin-g.n.k)} kcal to the range`;
+  const pn=g.p?(g.n.p>T.pMax?'Goal hit, above the 120 g top':'Goal hit: +40 XP'):`${fmt(T.pMin-g.n.p)} g to go`;
+  const wn=g.w?'Goal hit: +30 XP':`${((T.w-g.n.w)/1000).toFixed(2)} L to go`;
+  $('#food').innerHTML=`<div class="hd"><div><h2>Galley log</h2><div class="sub">${esc(fmtDay(viewDate))} · all three goals add a 30 XP bonus</div></div></div>
+<div class="meters">${meter('Calories',fmt(g.n.k),2000,T.kMin,T.kMax,'kcal','linear-gradient(180deg,#ff9b7d,#ef5a3c)',kn,g.k)}
+${meter('Protein',fmt(g.n.p),150,T.pMin,T.pMax,'g','linear-gradient(180deg,#c3a2f0,#7b5ea7)',pn,g.p)}
+${meter('Water',(g.n.w/1000).toFixed(2),3,2.5,3,'L','linear-gradient(180deg,#7fe3ee,#1fa3b6)',wn,g.w)}</div>
+<div class="water" style="margin-top:12px">${fut?'':`<button class="btn sea" data-act="water" data-v="250">+250 ml</button><button class="btn sea" data-act="water" data-v="500">+500 ml</button><button class="btn soft" data-act="water" data-v="-250">−250 ml</button>`}</div>
+${d.food.length?`<ul class="foods">${d.food.map((f,i)=>`<li><b>${esc(f.n)}</b><span>${fmt(f.k)} kcal</span><span>${fmt(f.p)} g</span><button class="x" data-act="delfood" data-v="${i}" aria-label="Remove ${esc(f.n)}">✕</button></li>`).join('')}</ul>`:`<p class="empty">${fut?'This day has not come yet.':'Nothing logged yet. Your first entry earns 10 XP.'}</p>`}
+${fut?'':`<form class="ff" id="foodForm"><label for="f-n">Food<input id="f-n" required maxlength="60" placeholder="e.g. Lentil soup"></label><label for="f-k">kcal<input id="f-k" type="number" min="0" max="3000" required inputmode="numeric"></label><label for="f-p">Protein g<input id="f-p" type="number" min="0" max="300" required inputmode="numeric"></label><button class="btn" type="submit">Add</button></form>
+<div class="presets">${PRESETS.map((p,i)=>`<button data-act="preset" data-v="${i}">${esc(p[0])} · ${p[1]} kcal · ${p[2]} g</button>`).join('')}</div>`}`;
+}
+function renderBoss(){
+  const ws=weekStart(viewDate),st=weekStats(ws),b=bossFor(ws),hp=Math.round((1-st.frac)*100);
+  $('#bosscard').innerHTML=`<div class="boss">${monsterSVG(b.col,st.beaten)}<div><div class="sub">Boss of the week</div><h2>${esc(b.name)}</h2><p>${esc(b.line)}</p>
+<div class="track hp"><i style="width:${hp}%"></i></div><div class="sub" style="margin-top:4px">${st.beaten?'Defeated: +300 XP and 100 gold':`HP ${hp}/100 · hit every milestone to win +300 XP and 100 gold`}</div></div></div>
+<ul class="ms">${MS.map(m=>{const c=Math.min(st.c[m.id],m.t);return `<li><span>${m.label}</span><div class="track"><i style="width:${c/m.t*100}%"></i></div><b>${st.c[m.id]}/${m.t}</b></li>`}).join('')}</ul>`;
+}
+function renderShop(){
+  const g=totals().gold;
+  $('#tabs').innerHTML=TABS.map(([id,l])=>`<button class="btn ${tab===id?'':'soft'}" style="min-height:40px;padding:6px 14px;font-size:15px" data-act="tab" data-v="${id}">${l}</button>`).join('');
+  $('#items').innerHTML=ITEMS.filter(i=>i.slot===tab).map(i=>{
+    const own=owns(i.id),eqd=i.slot!=='ability'&&S.eq[i.slot]===i.id;let btn;
+    if(i.slot==='ability')btn=own?'<button class="btn soft" disabled>Active</button>':pendingBuy===i.id?`<button class="btn" data-act="buy" data-v="${i.id}">Confirm · ${i.cost} gold</button>`:g>=i.cost?`<button class="btn sea" data-act="buy" data-v="${i.id}">Buy · ${i.cost} gold</button>`:`<button class="btn soft" disabled>Need ${fmt(i.cost-g)} more gold</button>`;
+    else btn=eqd?'<button class="btn soft" disabled>Equipped</button>':own?`<button class="btn sea" data-act="equip" data-v="${i.id}">Equip</button>`:pendingBuy===i.id?`<button class="btn" data-act="buy" data-v="${i.id}">Confirm · ${i.cost} gold</button>`:g>=i.cost?`<button class="btn sea" data-act="buy" data-v="${i.id}">Buy · ${i.cost} gold</button>`:`<button class="btn soft" disabled>Need ${fmt(i.cost-g)} more gold</button>`;
+    const pv=i.slot==='ability'?abilityIcon(i.id):`<svg viewBox="-75 -112 150 140" aria-hidden="true"><rect x="-75" y="-112" width="150" height="140" fill="url(#waves)"/>${shipSVG({...S.eq,[i.slot]:i.id})}</svg>`;
+    return `<div class="item">${pv}<h3>${esc(i.name)}</h3><p>${esc(i.desc)}</p>${btn}</div>`}).join('');
+}
+function abilityIcon(id){
+  const sym=id==='second-wind'?'<path d="M-30,-8 q20,-14 40,0 t40,0" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M-30,10 q20,-14 40,0" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" opacity=".7"/>'
+   :id==='iron-belly'?'<rect x="-26" y="-10" width="52" height="16" rx="8" fill="#fff"/><circle cx="-28" cy="-12" r="10" fill="#fff"/><circle cx="-28" cy="8" r="10" fill="#fff"/><circle cx="28" cy="-12" r="10" fill="#fff"/><circle cx="28" cy="8" r="10" fill="#fff"/>'
+   :'<path d="M-20,22 L-20,-26 L24,-2 Z" fill="#fff"/><path d="M-34,26 L34,26" stroke="#fff" stroke-width="6" stroke-linecap="round"/>';
+  const col=id==='second-wind'?'#1fa3b6':id==='iron-belly'?'#7b5ea7':'#ef8a1c';
+  return `<svg viewBox="-75 -60 150 120" aria-hidden="true"><circle cx="0" cy="4" r="46" fill="#000" opacity=".15"/><circle cx="0" cy="0" r="46" fill="${col}"/><ellipse cx="-16" cy="-24" rx="14" ry="7" fill="#fff" opacity=".35"/>${sym}</svg>`;
+}
+/* ---------- recommendations ---------- */
+function libPlan(dt){const w=dt.getDay();if(w===5)return{...WORKOUTS.partner,src:'library'};
+  const odd=Math.round(weekStart(dt).getTime()/6048e5)%2;return{...(((w===0)!==!!odd)?WORKOUTS.gymA:WORKOUTS.gymB),src:'library'}}
+function planFor(k){return DD[k]?.plan||libPlan(parse(k))}
+function exTable(p){return `<div class="scroll"><table class="ex"><thead><tr><th>Exercise</th><th>Sets × reps</th><th>Rest</th></tr></thead><tbody>${p.main.map(e=>`<tr><td><b>${esc(e.name)}</b>${e.note?`<span class="nt">${esc(e.note)}</span>`:''}</td><td class="n">${esc(e.sets)} × ${esc(e.reps)}</td><td class="n">${esc(e.rest)}</td></tr>`).join('')}</tbody></table></div>`}
+function planBody(p){return `${p.focus?`<div class="sub">${esc(p.focus)}</div>`:''}${p.warmup.length?`<h4>Warm-up</h4><ul>${p.warmup.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`:''}<h4>Main work</h4>${exTable(p)}${p.finisher?`<h4>Finisher</h4><div>${esc(p.finisher)}</div>`:''}${p.cooldown?`<h4>Cool-down</h4><div>${esc(p.cooldown)}</div>`:''}`}
+function planHTML(k,d){const p=planFor(k),fut=k>keyOf(new Date());
+  return `<details class="plan"${d?.done?.workout?'':' open'}><summary>Workout plan: ${esc(p.title)}<span class="src">${p.src==='gemini'?'Gemini':'built-in'}</span></summary>${planBody(p)}
+<div class="row-btns"><button class="btn sea small" data-act="aiplan" ${busy.plan?'disabled':''}>${busy.plan?'Asking Gemini…':'New plan from Gemini'}</button>${p.src==='gemini'?'<button class="btn soft small" data-act="libplan">Use built-in plan</button>':''}</div>
+${msgs.plan?`<div class="msg${msgs.plan.err?' err':''}">${esc(msgs.plan.t)}</div>`:''}
+<details style="margin-top:10px"><summary>Home backup version (30 min)</summary>${planBody({...WORKOUTS.home,src:'library'})}</details>${fut?'<div class="hint" style="margin-top:6px">You can prepare this plan ahead; the quest itself opens on the day.</div>':''}</details>`}
+function weekendKeys(ws){return[keyOf(addDays(ws,5)),keyOf(addDays(ws,6))]}
+function libIdeas(ws){const used=new Set();for(const k in DD)for(const a of DD[k].acts)used.add(a.title);
+  const pool=KID_IDEAS.filter(i=>!used.has(i.title)),src=pool.length>=3?pool:KID_IDEAS,seed=Math.round(ws.getTime()/6048e5)+shuffleN;
+  const out=[];for(let i=0;out.length<3&&i<src.length;i++){const it=src[(seed*5+i*7)%src.length];if(!out.includes(it))out.push(it)}
+  return out.map(i=>({...i,src:'library'}))}
+function renderWeekend(){
+  const ws=weekStart(viewDate),wk=keyOf(ws),[fk,sk]=weekendKeys(ws),tk=keyOf(new Date());
+  const ideas=S.sugg[wk]||libIdeas(ws),planned=new Set([fk,sk].flatMap(k=>(DD[k]?.acts||[]).map(a=>a.title)));
+  const actHTML=(k,a,i)=>{const can=k<=tk;let ctl;
+    if(a.status==='done')ctl=`<span class="got">We did it +40 XP</span><button class="mini ghost" data-act="actset" data-k="${k}" data-i="${i}" data-v="planned">Undo</button>`;
+    else if(a.status==='skipped')ctl=`<span class="lock">Didn't happen</span><button class="mini ghost" data-act="actset" data-k="${k}" data-i="${i}" data-v="planned">Undo</button>`;
+    else ctl=can?`<button class="mini" data-act="actset" data-k="${k}" data-i="${i}" data-v="done">We did it</button><button class="mini alt" data-act="actset" data-k="${k}" data-i="${i}" data-v="skipped">Didn't happen</button>`:`<span class="lock">Planned · mark it on the day</span>`;
+    ctl+=`<button class="mini ghost" data-act="actdel" data-k="${k}" data-i="${i}">Remove</button>`;
+    return `<li class="act ${a.status}"><h3>${esc(a.title)}</h3><div class="meta">${[a.where,a.duration,a.cost].filter(Boolean).map(esc).join(' · ')}</div>${a.prep.length?`<p>Bring: ${a.prep.map(esc).join(', ')}</p>`:''}<div class="qa" style="justify-content:flex-start;margin-top:8px">${ctl}</div></li>`};
+  const day=(k,label)=>{const acts=DD[k]?.acts||[];return `<div class="wk-h">${label} ${parse(k).getDate()} ${MN[parse(k).getMonth()]}</div>${acts.length?`<ol class="acts">${acts.map((a,i)=>actHTML(k,a,i)).join('')}</ol>`:'<div class="hint">Nothing planned yet. Pick an idea below.</div>'}`};
+  let done=0,skipped=0;const m=viewDate.getMonth(),y=viewDate.getFullYear();
+  for(const k in DD){const d=parse(k);if(d.getMonth()===m&&d.getFullYear()===y)for(const a of DD[k].acts){if(a.status==='done')done++;if(a.status==='skipped')skipped++}}
+  $('#weekend').innerHTML=`<div class="hd"><div><h2>Weekend with the kids</h2><div class="sub">Pick an idea, then mark whether it happened</div></div></div>
+${day(fk,'Friday')}${day(sk,'Saturday')}
+<div class="wk-h">Ideas for this weekend${ideas[0]?.src==='gemini'?'<span class="src">Gemini</span>':'<span class="src">built-in</span>'}</div>
+<div class="ideas">${ideas.map((i,n)=>`<div class="act" style="border-left-color:var(--sun-d)"><h3>${esc(i.title)}</h3><div class="meta">${[i.where,i.duration,i.cost].filter(Boolean).map(esc).join(' · ')}</div>${i.why?`<p class="why">${esc(i.why)}</p>`:''}
+<div class="qa" style="justify-content:flex-start;margin-top:8px">${planned.has(i.title)?'<span class="got">Planned</span>':`<button class="mini" data-act="accept" data-i="${n}" data-k="${fk}">Plan for Friday</button><button class="mini alt" data-act="accept" data-i="${n}" data-k="${sk}">Plan for Saturday</button>`}</div></div>`).join('')}</div>
+<div class="row-btns"><button class="btn sea small" data-act="aiideas" ${busy.ideas?'disabled':''}>${busy.ideas?'Asking Gemini…':'New ideas from Gemini'}</button><button class="btn soft small" data-act="shuffle">Other built-in ideas</button></div>
+${msgs.ideas?`<div class="msg${msgs.ideas.err?' err':''}">${esc(msgs.ideas.t)}</div>`:''}
+<div class="tally"><span>${MN[m]}: ${done} done</span><span>${skipped} didn't happen</span></div>`;
+}
+function getKey(){try{return localStorage.getItem(KEYLS)||''}catch(e){return ''}}
+async function gemini(prompt){
+  const key=getKey();if(!key)throw new Error('Add your Gemini API key in Settings first (bottom of the page).');
+  const model=(S.cfg.model||DEF_CFG.model).trim();
+  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
+    body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json',temperature:.9}})});
+  if(!r.ok){let m='';try{m=(await r.json()).error?.message||''}catch(e){}throw new Error(`Gemini answered ${r.status}${m?': '+m.slice(0,180):''}`)}
+  const j=await r.json(),txt=(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('').replace(/^\s*```(json)?|```\s*$/g,'').trim();
+  try{return JSON.parse(txt)}catch(e){throw new Error('Gemini returned something that was not valid JSON. Try again.')}
+}
+async function askPlan(){
+  const k=keyOf(viewDate),w=viewDate.getDay(),kind=w===5?`60-minute partner workout for two people${S.cfg.partner?' (with '+S.cfg.partner+')':''}`:'60-minute gym workout';
+  const recent=Object.keys(DD).filter(x=>x<k&&DD[x].plan).sort().slice(-4).map(x=>DD[x].plan.title+' ('+DD[x].plan.focus+')').join('; ')||'none';
+  const prompt=`You are an experienced strength coach. Write one ${kind} for ${DN[w]}.
+Goal: ${S.cfg.goal}. Equipment: ${S.cfg.equip}.
+Context: the person eats about 1500-1600 kcal and 110-120 g protein a day, so favour strength work with moderate volume. Trains Sun, Tue (gym) and Fri (partner).
+Recent workouts, do not repeat the same focus: ${recent}.
+Return JSON only, in English, in this shape:
+{"title":"short name","focus":"one line","warmup":["..."],"main":[{"name":"exercise","sets":"3","reps":"10","rest":"60s","note":"optional short cue"}],"finisher":"one line","cooldown":"one line"}
+Use 5 to 7 main exercises.`;
+  busy.plan=true;msgs.plan=null;renderQuests();
+  try{const p=normPlan({...(await gemini(prompt)),src:'gemini'});if(!p)throw new Error('The plan from Gemini was missing exercises. Try again.');day(k).plan=p;save();msgs.plan={t:'New plan saved for this day.'}}
+  catch(e){msgs.plan={t:e.message,err:1}}finally{busy.plan=false;renderQuests()}
+}
+async function askIdeas(){
+  const ws=weekStart(viewDate),wk=keyOf(ws),past=[];for(const k in DD)for(const a of DD[k].acts)past.push(a.title+' ('+a.status+')');
+  const prompt=`Suggest 3 weekend family activities for a parent and their kids.
+Kids: ${S.cfg.kids}. Area: ${S.cfg.place||'Israel'}. Month: ${MN[ws.getMonth()]}.
+Time windows: Friday 16:00-21:00 and Saturday 10:00-20:00. Family time is the priority, phones away.
+Mix: at least one at home, at least one outdoors, at least one free. Fit every age in the family. Do not invent specific businesses or opening hours; describe the kind of place.
+Already done or tried (avoid repeats): ${past.slice(-12).join('; ')||'none'}.
+Return JSON only, in English: {"ideas":[{"title":"","where":"","duration":"","cost":"Free/Low/Medium","why":"one sentence","prep":["item"]}]}`;
+  busy.ideas=true;msgs.ideas=null;renderWeekend();
+  try{const r=await gemini(prompt),ideas=(Array.isArray(r?.ideas)?r.ideas:Array.isArray(r)?r:[]).map(i=>normIdea({...i,src:'gemini'})).filter(Boolean).slice(0,4);
+    if(!ideas.length)throw new Error('Gemini returned no usable ideas. Try again.');S.sugg[wk]=ideas;save();msgs.ideas={t:'Fresh ideas saved for this week.'}}
+  catch(e){msgs.ideas={t:e.message,err:1}}finally{busy.ideas=false;renderWeekend()}
+}
+function renderSettings(){const c=S.cfg;$('#c-model').value=c.model;$('#c-partner').value=c.partner;$('#c-kids').value=c.kids;$('#c-place').value=c.place;$('#c-goal').value=c.goal;$('#c-equip').value=c.equip;
+  $('#c-key').value='';$('#keyState').textContent=getKey()?'A key is saved on this device. Leave empty to keep it.':'No key saved yet. Get one at aistudio.google.com.'}
+function render(){renderTop();renderMode();renderQuests();renderFood();renderWeekend();renderBoss();renderShop();$('#conflict').value=S.set.conflict;drawMap()}
+
+/* ---------- storage ---------- */
+let saveWarned=false;
+function save(){try{localStorage.setItem(LS,JSON.stringify({S,DD}));$('#status').textContent='Saved on this device. Export a backup from Settings now and then.'}catch(e){if(!saveWarned){saveWarned=true;$('#status').textContent='This browser is not letting the app save (private mode or storage blocked). Export a backup before closing.'}}}
+const touch=()=>save();
+function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j)applyData(j)}catch(e){}}
+function applyData(j){S=normProfile(j.S);DD={};for(const k in j.DD||{})if(/^\d{4}-\d\d-\d\d$/.test(k))DD[k]=normDay(j.DD[k])}
+function exportData(){const blob=new Blob([JSON.stringify({app:'voyage-log',v:2,exported:new Date().toISOString(),S,DD},null,1)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='voyage-log-backup-'+keyOf(new Date())+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act,v=t.dataset.v,k=keyOf(viewDate);
+  if(a!=='buy')pendingBuy=null;if(a!=='reset'&&pendingReset){pendingReset=false;$('#resetBtn').textContent='Reset all progress'}
+  if(a==='mode'){mode=v;renderTop();renderMode();return}
+  if(a==='nav'){viewDate=v==='0'?new Date():addDays(viewDate,+v);msgs={};render();return}
+  if(a==='done'){const b=blocksFor(viewDate).find(x=>x.id===t.dataset.id);if(!b||lockAt(b,k)!=null)return;day(k).done[b.id]=v||true;if(b.id==='workout'&&!day(k).plan)day(k).plan=libPlan(viewDate);touch();render();return}
+  if(a==='undo'){delete day(k).done[t.dataset.id];touch();render();return}
+  if(a==='water'){const d=day(k);d.water=Math.max(0,d.water+(+v));touch();render();return}
+  if(a==='delfood'){day(k).food.splice(+v,1);touch();render();return}
+  if(a==='preset'){const p=PRESETS[+v];day(k).food.push({n:p[0],k:p[1],p:p[2]});touch();render();return}
+  if(a==='close'){const d=day(k);d.closed=v==='1';touch();render();return}
+  if(a==='aiplan'){askPlan();return}
+  if(a==='libplan'){day(k).plan=libPlan(viewDate);msgs.plan={t:'Back to the built-in plan.'};touch();renderQuests();return}
+  if(a==='aiideas'){askIdeas();return}
+  if(a==='shuffle'){shuffleN++;delete S.sugg[keyOf(weekStart(viewDate))];msgs.ideas=null;touch();renderWeekend();return}
+  if(a==='accept'){const ws=weekStart(viewDate),ideas=S.sugg[keyOf(ws)]||libIdeas(ws),i=ideas[+t.dataset.i],dk=t.dataset.k;
+    if(i&&/^\d{4}-\d\d-\d\d$/.test(dk)){if(!S.sugg[keyOf(ws)])S.sugg[keyOf(ws)]=ideas;day(dk).acts.push({...i,status:'planned'});touch();render()}return}
+  if(a==='actset'||a==='actdel'){const d=DD[t.dataset.k],i=+t.dataset.i;if(!d||!d.acts[i])return;
+    if(a==='actdel')d.acts.splice(i,1);else{if(v!=='planned'&&t.dataset.k>keyOf(new Date()))return;d.acts[i].status=v}touch();render();return}
+  if(a==='tab'){tab=v;renderShop();return}
+  if(a==='equip'){const i=item(v);if(i&&owns(v)){S.eq[i.slot]=v;touch();renderShop();drawMap()}return}
+  if(a==='buy'){const i=item(v);if(!i||owns(v))return;if(pendingBuy!==v){pendingBuy=v;renderShop();return}
+    if(totals().gold<i.cost){pendingBuy=null;renderShop();return}
+    S.owned[v]=keyOf(new Date());if(i.slot!=='ability')S.eq[i.slot]=v;pendingBuy=null;touch();render();return}
+  if(a==='forgetkey'){try{localStorage.removeItem(KEYLS)}catch(e){}renderSettings();$('#cfgMsg').textContent='Key removed from this device.';return}
+  if(a==='export'){exportData();return}
+  if(a==='doimport'){if(importData){applyData(importData);importData=null;$('#importAsk').textContent='';shipFrac=0;save();render();renderSettings();$('#cfgMsg').textContent='Backup imported.'}return}
+  if(a==='reset'){if(!pendingReset){pendingReset=true;t.textContent='Tap again to erase all progress (settings and key stay)';return}
+    pendingReset=false;const cfg=S.cfg;S=fresh();S.cfg=cfg;DD={};shipFrac=0;touch();render();t.textContent='Reset all progress'}
+});
+document.addEventListener('submit',e=>{
+  if(e.target.id==='cfgForm'){e.preventDefault();const c=S.cfg,val=id=>$(id).value.trim();
+    c.model=val('#c-model')||DEF_CFG.model;c.partner=val('#c-partner');c.kids=val('#c-kids')||DEF_CFG.kids;c.place=val('#c-place');c.goal=val('#c-goal')||DEF_CFG.goal;c.equip=val('#c-equip')||DEF_CFG.equip;
+    const key=val('#c-key');let kmsg='';if(key){try{localStorage.setItem(KEYLS,key);kmsg=' Key saved on this device.'}catch(err){kmsg=' This browser blocked saving the key.'}}
+    save();render();renderSettings();$('#cfgMsg').textContent='Settings saved.'+kmsg;return}
+  if(e.target.id!=='foodForm')return;e.preventDefault();
+  const n=$('#f-n').value.trim(),kc=+$('#f-k').value,p=+$('#f-p').value;if(!n||!(kc>=0)||!(p>=0))return;
+  const k=keyOf(viewDate);day(k).food.push({n:n.slice(0,60),k:kc,p});touch();render();$('#f-n').focus()});
+document.addEventListener('input',e=>{const f=e.target.dataset?.refl;if(!f)return;const k=keyOf(viewDate);day(k).refl[f]=e.target.value.slice(0,140);touch()});
+$('#conflict').addEventListener('change',e=>{S.set.conflict=e.target.value;touch();render()});
+$('#importFile').addEventListener('change',async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;
+  try{const j=JSON.parse(await f.text());if(j?.app!=='voyage-log'||typeof j.DD!=='object')throw 0;importData=j;
+    $('#importAsk').innerHTML=`<button class="btn" data-act="doimport">Replace this device's data with the backup (${Object.keys(j.DD).length} days)</button>`}
+  catch(err){importData=null;$('#importAsk').textContent='That file is not a Voyage Log backup.'}});
+const ro=new ResizeObserver(()=>drawMap());ro.observe($('#mapfig'));
+setInterval(()=>{renderQuests();if(mode==='brief')renderTop()},60000);
+
+loadLocal();render();renderSettings();save();
+}
+</script>
+</body>
+</html>
