@@ -38,3 +38,44 @@ progress{color:var(--sea)}.foot{font-size:14px}.seg{margin-block:16px;width:fit-
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.bob{animation:none!important}}
 @media(max-width:760px){.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.stats .pill:first-child{grid-column:1/-1}.stats .pill{justify-content:center;white-space:normal;text-align:center}.stats .pill:first-child .xpw{flex:1;text-align:right}.stats .pill:first-child .lv{flex:none}.deck-bubble{display:none}.deck-boss-label{padding:7px}.deck-boss-label b{font-size:16px}}
 .btn .xp,.mini .xp{background:#713024;color:#fff;font-size:14px}
+
+
+/* Warm clay concept: larger figures, clear boss, tactile cream controls. */
+#screen-deck .captains-deck{min-height:470px;border:0;border-radius:26px 26px 12px 12px;box-shadow:0 8px 22px #174c4b33}
+#screen-deck .deck-sky{background:linear-gradient(180deg,#ffe9bcbd,#ffe9bc00 75%)}
+#screen-deck .deck-heading{color:#3d281a;background:#fff0cfdf;padding:5px 12px;border-radius:14px;font-weight:800}
+#screen-deck .deck-planks{inset:74% -10% -10%;border-top:12px solid #a25e35;background:repeating-linear-gradient(0deg,#bd8055 0,#c78d62 24px,#a66b43 26px,#d6a077 28px)}
+#screen-deck .deck-figures{right:auto;left:2%;bottom:8px;width:62%;height:67%;z-index:2;direction:ltr}
+#screen-deck .deck-figures img{width:54%;height:100%;object-position:center bottom}
+#screen-deck .deck-figures .first-mate{margin:0 0 0 -8%;height:92%}
+#screen-deck .deck-figures .first-mate[data-mate=chopper]{height:58%}
+#screen-deck .deck-ship{right:auto;left:4%;top:11%;width:36%;z-index:1}
+#screen-deck .deck-boss{left:auto;right:3%;top:12%;width:42%;z-index:1}
+#screen-deck .deck-boss>img,#screen-deck .deck-boss>video{width:100%;height:200px;object-fit:contain;display:block}
+#screen-deck .deck-boss-label{color:#422b1d;background:#f7deb0ee;border:2px solid #e6bb7c;box-shadow:0 4px 0 #a57347;border-radius:15px;padding:8px}
+#screen-deck .deck-boss progress{accent-color:#b94332}
+#screen-deck .deck-bubble{left:37%;right:auto;bottom:auto;top:34%;max-width:24%;z-index:3;font-size:13px;padding:8px 10px}
+#screen-deck .deck-side .clay,#screen-deck .weekly-panel{background:light-dark(linear-gradient(155deg,#fff1d1,#f4d9a7),var(--card));border:1px solid light-dark(#dec195,var(--line));box-shadow:0 5px 0 light-dark(#c9a36e,#123c44);border-radius:22px}
+#screen-deck .next-quest .btn{background:#087784;color:white;border-radius:15px;box-shadow:0 4px 0 #075b67;font-weight:800}
+#screen-deck .weekly-stat{border:1px solid light-dark(#e2c79d,var(--line));background:light-dark(#ffebc5,var(--card-2));box-shadow:0 2px 0 light-dark(#d5af77,#16454b);border-radius:15px}
+.bottom-nav{background:light-dark(#fff0cf,var(--card));border-top:1px solid light-dark(#dbb781,var(--line))}
+.bottom-nav button[aria-current=page]{background:#087784;color:#fff}
+.crew-card{background:light-dark(linear-gradient(145deg,#fff3d7,#f1d6a7),var(--card-2));border-color:light-dark(#dec197,var(--line));box-shadow:0 4px 0 light-dark(#cba872,#19454a)}
+.crew-card.selected{border-color:#168996;box-shadow:0 4px 0 #14606b}
+@media(max-width:760px){
+#screen-deck>.wrap{padding-inline:10px}
+#screen-deck .captains-deck{min-height:clamp(350px,112vw,470px)}
+#screen-deck .deck-heading{font-size:18px;top:8px;right:10px}
+#screen-deck .deck-boss>img,#screen-deck .deck-boss>video{height:clamp(105px,32vw,150px)}
+#screen-deck .deck-boss-label{padding:5px;font-size:12px}
+#screen-deck .deck-boss-label b{font-size:15px}
+#screen-deck .deck-boss-label small{font-size:12px}
+#screen-deck .deck-figures{width:67%;height:66%;left:0}
+#screen-deck .deck-ship{width:39%;top:10%}
+#screen-deck .deck-side{margin-top:10px;gap:12px}
+#screen-deck .next-quest{padding:14px}
+#screen-deck .weekly-panel{padding:12px;margin-top:12px}
+#screen-deck .weekly-categories{gap:6px}
+#screen-deck .weekly-stat{padding:6px 3px}
+.bottom-nav{padding-inline:5px}
+}
