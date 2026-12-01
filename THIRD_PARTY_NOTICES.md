@@ -1,0 +1,11 @@
+# Crew artwork and character rights
+
+The optional crew roster depicts Luffy, Zoro, Nami, Sanji, Chopper, Usopp, Nico Robin and Nefertari Vivi from **One Piece**. Those characters and related names are third-party intellectual property associated with Eiichiro Oda and their respective rights holders. This repository is an unofficial fan project; it is not affiliated with or endorsed by those rights holders. AI generation does not establish ownership of the underlying character rights or permission for commercial use.
+
+Before public release or commercial distribution, the owner should confirm the necessary rights or replace these eight assets and character identities with original designs. The existing captain, legacy first mate, equipment and original clay artwork remain available.
+
+## Asset provenance
+
+`assets/crew/*.webp` are eight newly generated individual cutouts made during this implementation, not assets recovered from the prior conversation. The supplied `voyage-log-crew-concepts.zip` contains five flattened JPG references. None is embedded as the application interface. Usopp, Robin and Vivi were missing as individual assets in the baseline and are now included.
+
+The built-in image generator produced the cutouts. Prompts specified each named character's recognizable outfit, full-body framing, warm matte sculpted polymer clay, studio light, transparent alpha, and no text or environment. Luffy received a framing correction; Chopper was generated in a second attempt after the first attempt failed. Output images were converted to WebP at 760px height with alpha retained. See `docs/asset-audit.json` for measured transparency and file sizes. Some generated edges retain a soft halo; visual acceptance remains part of final review.
