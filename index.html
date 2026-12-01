@@ -246,6 +246,37 @@ label{font-weight:600;font-size:14px;display:grid;gap:6px}
 .hullbar>i{background:linear-gradient(180deg,#7fe3ee,var(--sea))}
 .hullbar.low>i{background:linear-gradient(180deg,#ff9b7d,var(--coral))}
 .stock{font-weight:600;color:var(--ink)}
+.goal{border-radius:var(--r-md);background:var(--card-2);padding:16px 18px;margin-top:14px;box-shadow:inset 0 2px 0 var(--hi)}
+.goal.complete{background:var(--ok-bg)}
+.ghead{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:flex-start;justify-content:space-between}
+.ghead h3{font-size:24px}
+.gwhy{color:var(--mut);font-size:15px;margin-top:2px}
+.gmeta{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--mut);font-size:14px;font-weight:500;margin-top:4px}
+.gprog{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;margin:12px 0 0;font-size:14px;font-weight:600}
+.gprog .track>i{background:linear-gradient(180deg,#ffd970,var(--sun-d))}
+.next{margin-top:12px;padding:12px 14px;border-radius:var(--r-sm);background:var(--card);display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
+.next b{font-weight:600}
+.next .lbl{color:var(--mut);font-size:14px;font-weight:500;margin-inline-end:6px}
+.mile{margin-top:10px;border-radius:var(--r-sm);background:color-mix(in srgb,var(--card) 55%,transparent);padding:8px 12px}
+.mile>summary{display:flex;justify-content:space-between;gap:10px;color:var(--ink)}
+.mile>summary span:last-child{color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
+.mile.done>summary{color:var(--ok)}
+.gtasks{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}
+.gtasks li{display:flex;gap:10px;align-items:center;min-height:40px}
+.gtasks li.done .tt{text-decoration:line-through;color:var(--mut)}
+.chk{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:9px;border:2px solid var(--line);background:var(--card);color:#fff;padding:0}
+.chk[aria-pressed=true]{background:var(--leaf);border-color:var(--leaf)}
+.chk .i{width:18px;height:18px}
+.tt{flex:1}
+.dchip{font-size:12px;font-weight:600;padding:1px 9px;border-radius:99px;background:color-mix(in srgb,var(--sea) 18%,var(--card));color:var(--sea-d);white-space:nowrap}
+.gadd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px}
+.gadd input{padding:7px 10px;font-size:15px}
+.gform{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,2fr) minmax(0,1fr);gap:10px;align-items:end;margin-top:14px}
+.gform .row-btns{grid-column:1/-1;margin-top:2px}
+.qchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.qchips button{border:2px dashed var(--line);background:transparent;border-radius:99px;padding:6px 14px;font-size:14px;min-height:38px;color:var(--ink)}
+.qchips button:hover{border-color:var(--sun-d)}
+@media(max-width:600px){.gform{grid-template-columns:minmax(0,1fr)}}
 .hpline{display:flex;justify-content:space-between;gap:10px;margin-top:6px;font-size:13px;font-weight:500;color:var(--mut)}
 .hpline b{font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
 .hull{margin-top:12px}
@@ -368,6 +399,8 @@ label{font-weight:600;font-size:14px;display:grid;gap:6px}
   </div>
 </div></main>
 
+<section class="band shop"><div class="wrap"><div class="clay card" id="goals"></div></div></section>
+
 <section class="band shop"><div class="wrap"><div class="clay card">
   <div class="hd"><div><h2>המספנה</h2><div class="sub">זהב קונה ציוד, מראה ויכולות. כל 2 XP שווים מטבע זהב, וכל בוס מפיל 100.</div></div><div class="tabs" id="tabs" role="group" aria-label="קטגוריה"></div></div>
   <div class="items" id="items"></div>
@@ -450,7 +483,8 @@ const MS=[
 {id:'arabic',label:'בקרים של ערבית',t:5},
 {id:'studio',label:'בלוקים של הסטודיו',t:3},
 {id:'family',label:'זמן משפחה שנשמר',t:2},
-{id:'kids',label:'פעילויות סוף שבוע שבוצעו',t:1}];
+{id:'kids',label:'פעילויות סוף שבוע שבוצעו',t:1},
+{id:'goal',label:'צעדים במסעות ארוכים',t:3}];
 const KEYLS='voyage-gemini-key';
 const DEFEAT_VIDS=['kraken'];
 const DEF_CFG={model:'gemini-2.5-flash',partner:'',mate:'סאמי',kids:'ילדים בגילאים שונים',place:'',goal:'ירידה בשומן תוך שמירה ובנייה של שריר, כושר כללי',equip:'חדר כושר מאובזר; בבית: משקל גוף וזוג משקולות יד'};
@@ -510,7 +544,7 @@ let S=fresh(), DD={}, viewDate=new Date(), mode=minsNow()>=17*60?'debrief':'brie
 let busy={}, msgs={}, importData=null, shuffleN=0;
 let anchors=[], routeEl=null, wakeEl=null, shipEl=null, routeLen=0, shipSc=.5, shipFrac=0, tween=null;
 
-function fresh(){return{v:2,owned:{},eq:{hat:'tricorn',flag:'plain',hull:'drift',pet:'none'},set:{conflict:'asis'},cfg:{...DEF_CFG},sugg:{},seen:{},anchorsBought:0,anchorUsed:{},read:{}}}
+function fresh(){return{v:2,owned:{},eq:{hat:'tricorn',flag:'plain',hull:'drift',pet:'none'},set:{conflict:'asis'},cfg:{...DEF_CFG},sugg:{},seen:{},anchorsBought:0,anchorUsed:{},read:{},goals:[]}}
 const str=(x,n)=>String(x??'').slice(0,n);
 const arr=(x,n,m)=>Array.isArray(x)?x.slice(0,n).map(s=>str(s,m)).filter(Boolean):[];
 function normPlan(p){if(!p||typeof p!=='object')return null;
@@ -522,7 +556,7 @@ function normProfile(v){const f=fresh();v=v||{};const sugg={};
   for(const w in (v.sugg||{}))if(/^\d{4}-\d\d-\d\d$/.test(w)&&Array.isArray(v.sugg[w]))sugg[w]=v.sugg[w].map(normIdea).filter(Boolean).slice(0,6);
   const cfg={...DEF_CFG};for(const k in DEF_CFG)if(typeof v.cfg?.[k]==='string')cfg[k]=v.cfg[k].slice(0,200);
   const dates=o=>{const r={};for(const w in (o||{}))if(/^\d{4}-\d\d-\d\d$/.test(w))r[w]=true;return r};
-  return{v:2,owned:typeof v.owned==='object'&&v.owned?{...v.owned}:{},eq:{...f.eq,...(v.eq||{})},set:{...f.set,...(v.set||{})},cfg,sugg,seen:dates(v.seen),anchorsBought:Math.max(0,Math.min(999,parseInt(v.anchorsBought)||0)),anchorUsed:dates(v.anchorUsed),read:dates(v.read)}}
+  return{v:2,owned:typeof v.owned==='object'&&v.owned?{...v.owned}:{},eq:{...f.eq,...(v.eq||{})},set:{...f.set,...(v.set||{})},cfg,sugg,seen:dates(v.seen),anchorsBought:Math.max(0,Math.min(999,parseInt(v.anchorsBought)||0)),anchorUsed:dates(v.anchorUsed),read:dates(v.read),goals:Array.isArray(v.goals)?v.goals.map(normGoal).filter(Boolean).slice(0,12):[]}}
 function normDay(v){v=v||{};const acts=Array.isArray(v.acts)?v.acts.map(a=>{const i=normIdea(a);return i&&{...i,status:['planned','done','skipped'].includes(a.status)?a.status:'planned'}}).filter(Boolean):[];
   return{done:typeof v.done==='object'&&v.done?{...v.done}:{},food:Array.isArray(v.food)?v.food.map(f=>({n:String(f.n||'Food').slice(0,60),k:+f.k||0,p:+f.p||0})):[],water:+v.water||0,refl:{win:'',lesson:'',next:'',...(v.refl||{})},closed:!!v.closed,plan:normPlan(v.plan),acts}}
 const day=k=>DD[k]||(DD[k]=normDay());
@@ -547,15 +581,85 @@ function nut(d){return{k:d.food.reduce((a,f)=>a+f.k,0),p:d.food.reduce((a,f)=>a+
 function goals(d){const n=nut(d);return{n,k:n.k>=T.kMin&&n.k<=T.kMax,p:n.p>=T.pMin,w:n.w>=T.w}}
 function blockXP(b,v,k){if(b.id==='workout')return v==='home'&&!has('second-wind',k)?30:40;if(b.id==='studio')return 50+(has('tailwind',k)?15:0);return b.xp}
 function dayXP(k){const d=DD[k];if(!d)return 0;let x=0;for(const b of blocksFor(parse(k))){const v=d.done[b.id];if(v)x+=blockXP(b,v,k)}
-  const g=goals(d);if(d.food.length)x+=10;if(g.k)x+=40;if(g.p)x+=40+(has('iron-belly',k)?15:0);if(g.w)x+=30;if(g.k&&g.p&&g.w)x+=30;if(d.closed)x+=20;x+=40*d.acts.filter(a=>a.status==='done').length;return x}
-function weekStats(ws){const c={workout:0,protein:0,water:0,arabic:0,studio:0,family:0,kids:0};let done=0,total=0;const per=[];
+  const g=goals(d);if(d.food.length)x+=10;if(g.k)x+=40;if(g.p)x+=40+(has('iron-belly',k)?15:0);if(g.w)x+=30;if(g.k&&g.p&&g.w)x+=30;if(d.closed)x+=20;x+=40*d.acts.filter(a=>a.status==='done').length;x+=ledger().xp[k]||0;return x}
+function weekStats(ws){const c={workout:0,protein:0,water:0,arabic:0,studio:0,family:0,kids:0,goal:0};let done=0,total=0;const per=[];
   for(let i=0;i<7;i++){const dt=addDays(ws,i),k=keyOf(dt),d=DD[k],B=blocksFor(dt);let dn=0;
-    if(d){const g=goals(d);for(const b of B)if(d.done[b.id]){dn++;if(c[b.id]!=null)c[b.id]++}dn+=(g.k?1:0)+(g.p?1:0)+(g.w?1:0);if(g.p)c.protein++;if(g.w)c.water++;c.kids+=d.acts.filter(a=>a.status==='done').length}
+    if(d){const g=goals(d);for(const b of B)if(d.done[b.id]){dn++;if(c[b.id]!=null)c[b.id]++}dn+=(g.k?1:0)+(g.p?1:0)+(g.w?1:0);if(g.p)c.protein++;if(g.w)c.water++;c.kids+=d.acts.filter(a=>a.status==='done').length;c.goal+=ledger().cnt[k]||0}
     per.push({k,dt,dn,tot:B.length+3});done+=dn;total+=B.length+3}
   const frac=MS.reduce((a,m)=>a+Math.min(1,c[m.id]/m.t),0)/MS.length;return{c,frac,beaten:frac>=.999,per,done,total}}
 function totals(){let xp=0,bossGold=0,adv=0;const weeks=new Set();for(const k in DD){xp+=dayXP(k);if(DD[k].closed)adv+=advGold(k);weeks.add(keyOf(weekStart(parse(k))))}
   for(const w of weeks){const ws=parse(w);if(weekStats(ws).beaten){const sunk=weekHull(ws)===0;xp+=sunk?150:300;bossGold+=sunk?50:100}}
   const spent=Object.keys(S.owned).reduce((a,id)=>a+(item(id)?.cost||0),0)+S.anchorsBought*60;return{xp,gold:Math.floor(xp/2)+bossGold+adv-spent}}
+/* ---------- long voyages: strategic goals -> milestones -> steps ---------- */
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const isDate=x=>typeof x==='string'&&/^\d{4}-\d\d-\d\d$/.test(x);
+function normGoal(g){if(!g||typeof g!=='object'||!g.title)return null;
+  const ms=(Array.isArray(g.milestones)?g.milestones:[]).slice(0,10).map(m=>({id:str(m?.id,20)||uid(),title:str(m?.title,100)||'אבן דרך',tasks:(Array.isArray(m?.tasks)?m.tasks:[]).slice(0,15).map(t=>({id:str(t?.id,20)||uid(),title:str(typeof t==='string'?t:t?.title,140),done:isDate(t?.done)?t.done:null,day:isDate(t?.day)?t.day:null})).filter(t=>t.title)}));
+  return{id:str(g.id,20)||uid(),title:str(g.title,100),why:str(g.why,200),due:isDate(g.due)?g.due:null,created:isDate(g.created)?g.created:keyOf(new Date()),src:g.src==='gemini'?'gemini':'template',milestones:ms}}
+/* XP ledger: step +25 on the day it is done, milestone +75 and voyage +300 on the day the last step closes */
+let LEDGER=null;
+function ledger(){if(LEDGER)return LEDGER;const xp={},cnt={},add=(k,n)=>{if(k)xp[k]=(xp[k]||0)+n};
+  for(const g of S.goals){let gEnd='',gAll=true,gAny=false;
+    for(const m of g.milestones){let mEnd='',mAll=m.tasks.length>0;
+      for(const t of m.tasks){gAny=true;if(t.done){add(t.done,25);cnt[t.done]=(cnt[t.done]||0)+1;if(t.done>mEnd)mEnd=t.done}else{mAll=false;gAll=false}}
+      if(mAll)add(mEnd,75);if(mEnd>gEnd)gEnd=mEnd}
+    if(gAny&&gAll)add(gEnd,300)}
+  return LEDGER={xp,cnt}}
+const allTasks=g=>g.milestones.flatMap(m=>m.tasks.map(t=>({g,m,t})));
+const nextTask=g=>allTasks(g).find(x=>!x.t.done)||null;
+function findTask(gid,tid){const g=S.goals.find(x=>x.id===gid);if(!g)return null;for(const m of g.milestones){const t=m.tasks.find(x=>x.id===tid);if(t)return{g,m,t}}return null}
+const TPL_BUSINESS=[
+ ['בחירת כיוון',['לרשום 10 רעיונות שמבוססים על כישורים וידע שכבר יש לך','לדרג את הרעיונות לפי ביקוש, השקעה נדרשת וזמן עד הכנסה ראשונה','לבדוק 3 מתחרים לכל אחד משלושת הרעיונות המובילים','לנסח הצעת ערך במשפט אחד לרעיון שנבחר']],
+ ['אימות לפני בנייה',['לשוחח עם 5 לקוחות פוטנציאליים על הבעיה שהרעיון פותר','להעלות דף נחיתה פשוט עם הרשמה או הזמנה מראש','לקבוע קריטריון הצלחה: למשל 20 נרשמים או 3 הזמנות מראש','להחליט: ממשיכים, משנים כיוון או עוצרים']],
+ ['גרסה ראשונה',['להגדיר את המוצר המינימלי שאפשר למכור','לבנות את הגרסה הראשונה','לקבוע מחיר ולחבר אמצעי תשלום','לבדוק מול רו״ח: עוסק פטור או עוסק מורשה, ודיווח למס הכנסה']],
+ ['השקה ולקוחות ראשונים',['להשיק לרשת הקרובה ולמי שנרשם בדף הנחיתה','להשיג 10 לקוחות ראשונים','לאסוף משוב מכל לקוח ולתקן את 3 הדברים הבולטים']],
+ ['אוטומציה: מה שהופך את זה לפסיבי',['לתעד כל תהליך שחוזר על עצמו','להפוך את המכירה והמסירה לאוטומטיות','לבנות ערוץ שיווק אחד שעובד בלי מעורבות יומית','למדוד כל חודש: הכנסה מול שעות עבודה']]];
+const TPL_GENERIC=[
+ ['הגדרת הצלחה',['לכתוב איך נראית הצלחה, במספרים','לקבוע תאריך יעד ריאלי','לזהות את המכשול הגדול ביותר']],
+ ['מחקר ותכנון',['ללמוד מ־3 אנשים או מקורות שכבר עשו את זה','לפרק את הדרך ל־3–5 שלבים']],
+ ['צעד ראשון קטן',['לבצע צעד אחד של פחות משעה','לסכם מה למדת מהצעד הראשון']],
+ ['ביצוע',['לקבוע בלוק שבועי קבוע למטרה','להשלים את השלב הראשון בתוכנית']],
+ ['מדידה ושיפור',['לבדוק התקדמות מול היעד','להחליט מה משנים בשבועיים הקרובים']]];
+function tplFor(title){return /עסק|הכנס|מכיר|לקוח|מוצר|business|income/i.test(title)?TPL_BUSINESS:TPL_GENERIC}
+const fromTpl=t=>t.map(([title,tasks])=>({id:uid(),title,tasks:tasks.map(x=>({id:uid(),title:x,done:null,day:null}))}));
+async function askGoal(gid){const g=S.goals.find(x=>x.id===gid);if(!g)return;
+  const prompt=`You are a pragmatic strategy coach. Break this personal goal into a concrete plan.
+Goal: ${g.title}
+Why it matters: ${g.why||'not given'}
+Target date: ${g.due||'not set'}
+Constraints: the person works Sun-Thu 08:00-18:00, has dedicated "Studio" business blocks Mon/Wed/Thu 19:00-20:30, and keeps Friday afternoon and Saturday for family. Each step must fit one 90-minute block or less and start with a verb.
+If the goal is a business or income goal, put customer validation before building, and end with automation.
+Write every text value in natural Israeli Hebrew, gender-neutral (use infinitives, e.g. "לבדוק", "לכתוב").
+Return JSON only: {"milestones":[{"title":"","tasks":["step","step"]}]} with 4 to 6 milestones and 3 to 5 steps each.`;
+  busy['g'+gid]=true;msgs['g'+gid]=null;renderGoals();
+  try{const r=await gemini(prompt),ms=(Array.isArray(r?.milestones)?r.milestones:[]).map(m=>({title:m?.title,tasks:(m?.tasks||[]).map(t=>({title:typeof t==='string'?t:t?.title}))}));
+    const ng=normGoal({...g,milestones:ms});if(!ng||!ng.milestones.some(m=>m.tasks.length))throw new Error('הפירוק מ־Gemini הגיע ריק. כדאי לנסות שוב.');
+    const kept=g.milestones.map(m=>({...m,tasks:m.tasks.filter(t=>t.done)})).filter(m=>m.tasks.length);
+    g.milestones=[...kept,...ng.milestones];g.src='gemini';save();msgs['g'+gid]={t:'הפירוק החדש נשמר. צעדים שכבר בוצעו נשארו במקומם.'}}
+  catch(e){msgs['g'+gid]={t:e.message,err:1}}finally{busy['g'+gid]=false;renderGoals()}}
+function goalRows(k){const tk=keyOf(new Date());let h='';
+  for(const g of S.goals)for(const m of g.milestones)for(const t of m.tasks){if(t.day!==k&&t.done!==k)continue;if(t.day!==k&&!t.day)continue;
+    const fut=k>tk,act=t.done?`<span class="got">${ic('check')}בוצע <span class="num">+25</span></span><button class="mini ghost" data-act="gtask" data-g="${g.id}" data-t="${t.id}" data-k="${k}">ביטול</button>`:fut?`<span class="lock">${ic('lock')}נפתח ביום עצמו</span>`:`<button class="mini" data-act="gtask" data-g="${g.id}" data-t="${t.id}" data-k="${k}">סימון כבוצע <span class="xp">+25</span></button>`;
+    h+=`<li class="q k-goal${t.done?' is-done':''}"><div class="qt"><span>צעד</span><small>במסע</small></div><div class="qh"><img class="qi" src="assets/img/icon-studio.webp" alt=""><div><div class="qn">${esc(t.title)}</div><div class="qs">${esc(g.title)}: ${esc(m.title)}</div></div></div><div class="qa">${act}</div></li>`}
+  return h}
+function renderGoals(){const tk=keyOf(new Date()),el=$('#goals');
+  const head=`<div class="hd"><div><h2>מסעות ארוכים</h2><div class="sub">מטרות אסטרטגיות שמתפרקות לאבני דרך ולצעדים. צעד שווה <bdi>25 XP</bdi>, אבן דרך <bdi>75 XP</bdi>, ומסע שלם <bdi>300 XP</bdi>.</div></div></div>`;
+  const form=`${S.goals.length?'<h3 class="wk-h">מסע חדש</h3>':''}<form class="gform" id="goalForm"><label for="g-title">מטרה<input id="g-title" required maxlength="100" placeholder="למשל לפתוח עסק קטן להכנסה פסיבית"></label><label for="g-why">למה זה חשוב<input id="g-why" maxlength="200" placeholder="מה ישתנה כשזה יקרה"></label><label for="g-due">תאריך יעד<input id="g-due" type="date"></label>
+<div class="row-btns"><button class="btn" type="submit" data-v="ai">יצירה ופירוק עם Gemini</button><button class="btn soft" type="submit" data-v="tpl">יצירה עם תבנית מובנית</button></div></form>
+${S.goals.length?'':`<div class="qchips"><button data-act="gex">לפתוח עסק קטן להכנסה פסיבית</button></div>`}`;
+  const goalHTML=g=>{const all=allTasks(g),done=all.filter(x=>x.t.done).length,pct=all.length?Math.round(done/all.length*100):0,nx=nextTask(g),complete=all.length&&!nx;
+    const msHTML=g.milestones.map((m,mi)=>{const md=m.tasks.filter(t=>t.done).length,mdone=m.tasks.length&&md===m.tasks.length,cur=nx&&nx.m.id===m.id;
+      return `<details class="mile${mdone?' done':''}"${cur?' open':''}><summary><span>${esc(m.title)}</span><span>${md}/${m.tasks.length}</span></summary><ul class="gtasks">${m.tasks.map(t=>`<li class="${t.done?'done':''}"><button class="chk" aria-pressed="${!!t.done}" aria-label="${t.done?'ביטול סימון':'סימון כבוצע'}: ${esc(t.title)}" data-act="gtask" data-g="${g.id}" data-t="${t.id}">${t.done?ic('check'):''}</button><span class="tt">${esc(t.title)}</span>${t.day&&!t.done?`<span class="dchip">${t.day===tk?'משובץ להיום':'משובץ ל־'+dm(parse(t.day))}</span>`:''}</li>`).join('')}</ul>
+<form class="gadd" data-g="${g.id}" data-m="${m.id}"><input maxlength="140" placeholder="להוסיף צעד לאבן הדרך הזו" aria-label="צעד חדש ב${esc(m.title)}"><button class="btn soft small" type="submit">${ic('plus')}הוספה</button></form></details>`}).join('');
+    return `<article class="goal${complete?' complete':''}"><div class="ghead"><div><h3>${esc(g.title)}</h3>${g.why?`<div class="gwhy">${esc(g.why)}</div>`:''}<div class="gmeta">${g.due?`<span>יעד: ${dm(parse(g.due))}.${parse(g.due).getFullYear()}</span>`:''}<span>${g.milestones.length} אבני דרך</span><span>${g.src==='gemini'?'פירוק של Gemini':'תבנית מובנית'}</span></div></div>
+<div class="row-btns" style="margin-top:0"><button class="btn sea small" data-act="gai" data-g="${g.id}" ${busy['g'+g.id]?'disabled':''}>${busy['g'+g.id]?'שואל את Gemini…':'פירוק מחדש עם Gemini'}</button><button class="btn soft small" data-act="gdel" data-g="${g.id}">${pendingGoalDel===g.id?'לחיצה נוספת תמחק':'מחיקה'}</button></div></div>
+<div class="gprog"><div class="track"><i style="width:${pct}%"></i></div><span class="num">${done} מתוך ${all.length} צעדים</span></div>
+${msgs['g'+g.id]?`<div class="msg${msgs['g'+g.id].err?' err':''}">${esc(msgs['g'+g.id].t)}</div>`:''}
+${complete?`<div class="next"><b>המסע הושלם. <bdi>+300 XP</bdi></b></div>`:nx?`<div class="next"><div><span class="lbl">הצעד הבא</span><b>${esc(nx.t.title)}</b></div><div class="qa">${nx.t.day===tk?'<span class="dchip">משובץ להיום</span>':`<button class="mini alt" data-act="gsched" data-g="${g.id}" data-t="${nx.t.id}">שיבוץ להיום</button>`}<button class="mini" data-act="gtask" data-g="${g.id}" data-t="${nx.t.id}">סימון כבוצע <span class="xp">+25</span></button></div></div>`:''}
+${msHTML}</article>`};
+  el.innerHTML=head+S.goals.map(goalHTML).join('')+form;
+}
+let pendingGoalDel=null;
 const advGold=k=>Math.max(3,Math.min(15,Math.floor(dayXP(k)/20)));
 const anchorInv=()=>Math.max(0,S.anchorsBought-Object.keys(S.anchorUsed).length);
 function firstDay(){let f=null;for(const k in DD)if(!f||k<f)f=k;return f}
@@ -702,6 +806,7 @@ function renderQuests(){
     else if(b.alt)act=`<button class="mini" data-act="done" data-id="${b.id}" data-v="gym">${esc(b.alt[0])}</button><button class="mini alt" data-act="done" data-id="${b.id}" data-v="home">${esc(b.alt[1])}</button>`;
     else act=`<button class="mini" data-act="done" data-id="${b.id}">סימון כבוצע <span class="xp">+${b.xp}</span></button>`;
     return `<li class="q k-${b.kind}${v?' is-done':''}${isNow?' is-now':''}"><div class="qt"><span>${hm(b.t0)}</span><small>עד ${hm(b.t1)}</small></div><div class="qh"><img class="qi" src="assets/img/icon-${b.id}.webp" alt=""><div><div class="qn">${esc(b.title)}${b.protect?'<span class="tag">מוגן</span>':''}${isNow?'<span class="tag now">עכשיו</span>':''}</div><div class="qs">${esc(b.sub)}</div></div></div><div class="qa">${act}</div>${b.id==='workout'?planHTML(k,d):''}</li>`}).join('');
+  h+=goalRows(k);
   const g=d?goals(d):{n:{k:0,p:0,w:0}};
   [['k','קלוריות בטווח',`${fmt(g.n.k)} מתוך 1,500–1,600`,40],['p','110 גרם חלבון',`${fmt(g.n.p)} גרם נרשמו`,40],['w','2.5 ליטר מים',`${(g.n.w/1000).toFixed(2)} ליטר עד עכשיו`,30]].forEach(([id,t,sub,xp])=>{
     h+=`<li class="q k-food${g[id]?' is-done':''}"><div class="qt"><span>כל היום</span><small>יומן אוכל</small></div><div class="qh"><img class="qi" src="assets/img/icon-${id==='w'?'water':'food'}.webp" alt=""><div><div class="qn">${t}</div><div class="qs">${sub}</div></div></div><div class="qa">${g[id]?`<span class="got">${ic('check')}הושג <span class="num">+${xp}</span></span>`:'<span class="lock">מתעדכן לבד</span>'}</div></li>`});
@@ -871,6 +976,7 @@ function mateLine(){
   const yk=keyOf(addDays(now,-1));if(S.anchorUsed[yk]&&mins<12*60)return `אתמול הטלנו עוגן, והרצף נשמר. ${anchorInv()?`נשארו ${anchorInv()} במלאי.`:'המלאי ריק; כדאי לקנות עוגן חדש באספקה.'}`;
   const hull=weekHull(ws);if(hull<50)return `הסערה פוגעת בספינה: ${hull}/100. כל יומן שנסגר בערב מתקן 10.`;
   const cur=B.find(b=>mins>=b.t0&&mins<b.t1&&!d?.done[b.id]&&b.id!=='work');
+  if(cur&&cur.id==='studio'){const gx=S.goals.map(nextTask).find(Boolean);if(gx)return `בלוק הסטודיו התחיל. הצעד הבא במסע "${gx.g.title}": ${gx.t.title}.`}
   if(cur)return `הגיע הזמן: ${cur.title}. אני מחזיק את ההגה.`;
   if(mode==='debrief'&&!d?.closed)return 'לפני שמורידים עוגן: הצלחה אחת, לקח אחד, והצעד הראשון של מחר.';
   const g=d?goals(d):{n:{k:0,p:0,w:0}};
@@ -908,11 +1014,11 @@ function levelUp(lv,rank){
     const ang=Math.PI*2*i/22+Math.random()*.3,dist=160+Math.random()*180,dx=Math.cos(ang)*dist,dy=Math.sin(ang)*dist;
     b.animate([{transform:'translate(0,0) scale(.3) rotate(0)',opacity:0},{transform:`translate(${dx*.7}px,${dy*.7}px) scale(1) rotate(${i*40}deg)`,opacity:1,offset:.35},{transform:`translate(${dx}px,${dy+120}px) scale(.8) rotate(${i*80}deg)`,opacity:0}],{duration:1600+Math.random()*500,easing:'cubic-bezier(.2,.7,.3,1)',fill:'forwards'})}
 }
-function render(){applyAnchors();$('#avatarImg').src='assets/img/captain-'+(['tricorn','bandana','bicorne','kelp'].includes(S.eq.hat)?S.eq.hat:'tricorn')+'.webp';renderMate();renderTop();renderMode();renderQuests();renderFood();renderWeekend();renderBoss();renderShop();$('#conflict').value=S.set.conflict;drawMap()}
+function render(){applyAnchors();$('#avatarImg').src='assets/img/captain-'+(['tricorn','bandana','bicorne','kelp'].includes(S.eq.hat)?S.eq.hat:'tricorn')+'.webp';renderMate();renderTop();renderMode();renderQuests();renderFood();renderWeekend();renderBoss();renderShop();renderGoals();$('#conflict').value=S.set.conflict;drawMap()}
 
 /* ---------- storage ---------- */
 let saveWarned=false;
-function save(){try{localStorage.setItem(LS,JSON.stringify({S,DD}));$('#status').textContent=''}catch(e){if(!saveWarned){saveWarned=true;$('#status').textContent='הדפדפן לא מאפשר לשמור (מצב פרטי או אחסון חסום). כדאי לייצא גיבוי לפני הסגירה.'}}}
+function save(){LEDGER=null;try{localStorage.setItem(LS,JSON.stringify({S,DD}));$('#status').textContent=''}catch(e){if(!saveWarned){saveWarned=true;$('#status').textContent='הדפדפן לא מאפשר לשמור (מצב פרטי או אחסון חסום). כדאי לייצא גיבוי לפני הסגירה.'}}}
 const touch=()=>save();
 function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j)applyData(j)}catch(e){}}
 function applyData(j){S=normProfile(j.S);DD={};for(const k in j.DD||{})if(/^\d{4}-\d\d-\d\d$/.test(k))DD[k]=normDay(j.DD[k])}
@@ -940,6 +1046,14 @@ document.addEventListener('click',e=>{
     if(i&&/^\d{4}-\d\d-\d\d$/.test(dk)){if(!S.sugg[keyOf(ws)])S.sugg[keyOf(ws)]=ideas;day(dk).acts.push({...i,status:'planned'});touch();render()}return}
   if(a==='actset'||a==='actdel'){const d=DD[t.dataset.k],i=+t.dataset.i;if(!d||!d.acts[i])return;
     if(a==='actdel')d.acts.splice(i,1);else{if(v!=='planned'&&t.dataset.k>keyOf(new Date()))return;d.acts[i].status=v}const r0=t.getBoundingClientRect();touch();render();if(v==='done')flyXP({getBoundingClientRect:()=>r0},40);if(v==='done'&&Date.now()-lvAt>800)say('האוצר הכי טוב: זמן עם הילדים. +40 XP.');return}
+  if(a!=='gdel')pendingGoalDel=null;
+  if(a==='gex'){$('#g-title').value='לפתוח עסק קטן להכנסה פסיבית';$('#g-why').focus();return}
+  if(a==='gtask'){const f=findTask(t.dataset.g,t.dataset.t);if(!f)return;const when=t.dataset.k||keyOf(new Date());if(!f.t.done&&when>keyOf(new Date()))return;
+    const was=!!f.t.done;f.t.done=was?null:when;if(!was)day(when);const r0=t.getBoundingClientRect();touch();render();
+    if(!was){flyXP({getBoundingClientRect:()=>r0},25);const nx=nextTask(f.g);if(Date.now()-lvAt>800)say(nx?`צעד נוסף במסע "${f.g.title}". הבא בתור: ${nx.t.title}.`:`השלמנו את המסע "${f.g.title}"! +300 XP.`)}return}
+  if(a==='gsched'){const f=findTask(t.dataset.g,t.dataset.t);if(!f)return;f.t.day=keyOf(new Date());touch();render();say('שיבצתי את הצעד לרשימת המשימות של היום.');return}
+  if(a==='gai'){askGoal(t.dataset.g);return}
+  if(a==='gdel'){const id=t.dataset.g;if(pendingGoalDel!==id){pendingGoalDel=id;renderGoals();return}pendingGoalDel=null;S.goals=S.goals.filter(g=>g.id!==id);touch();render();return}
   if(a==='tab'){tab=v;renderShop();return}
   if(a==='equip'){const i=item(v);if(i&&owns(v)){S.eq[i.slot]=v;touch();renderShop();drawMap()}return}
   if(a==='buy'&&item(v)?.slot==='supply'){const i=item(v);if(anchorInv()>=2)return;if(pendingBuy!==v){pendingBuy=v;renderShop();return}
@@ -954,6 +1068,11 @@ document.addEventListener('click',e=>{
     pendingReset=false;const cfg=S.cfg;S=fresh();S.cfg=cfg;DD={};shipFrac=0;touch();render();t.textContent='איפוס כל ההתקדמות'}
 });
 document.addEventListener('submit',e=>{
+  if(e.target.id==='goalForm'){e.preventDefault();const title=$('#g-title').value.trim();if(!title)return;const how=e.submitter?.dataset.v||'tpl';
+    const g=normGoal({id:uid(),title,why:$('#g-why').value.trim(),due:$('#g-due').value||null,created:keyOf(new Date()),milestones:fromTpl(tplFor(title)),src:'template'});
+    S.goals.unshift(g);touch();render();say(`מסע חדש על המפה: "${g.title}". הצעד הראשון כבר מחכה.`);if(how==='ai'&&getKey())askGoal(g.id);else if(how==='ai'){msgs['g'+g.id]={t:'אין מפתח Gemini, אז התחלנו מתבנית מובנית. אפשר להוסיף מפתח בהגדרות ולפרק מחדש.',err:1};renderGoals()}return}
+  if(e.target.classList.contains('gadd')){e.preventDefault();const inp=e.target.querySelector('input'),v=inp.value.trim();if(!v)return;const g=S.goals.find(x=>x.id===e.target.dataset.g),m=g?.milestones.find(x=>x.id===e.target.dataset.m);if(!m)return;
+    m.tasks.push({id:uid(),title:v.slice(0,140),done:null,day:null});touch();renderGoals();renderQuests();return}
   if(e.target.id==='cfgForm'){e.preventDefault();const c=S.cfg,val=id=>$(id).value.trim();
     c.model=val('#c-model')||DEF_CFG.model;c.partner=val('#c-partner');c.mate=val('#c-mate')||DEF_CFG.mate;c.kids=val('#c-kids')||DEF_CFG.kids;c.place=val('#c-place');c.goal=val('#c-goal')||DEF_CFG.goal;c.equip=val('#c-equip')||DEF_CFG.equip;
     const key=val('#c-key');let kmsg='';if(key){try{localStorage.setItem(KEYLS,key);kmsg=' המפתח נשמר במכשיר.'}catch(err){kmsg=' הדפדפן חסם את שמירת המפתח.'}}
