@@ -1,11 +1,12 @@
 /* Voyage Log service worker: offline app shell, cache-first assets. Bump VERSION on every release. */
-const VERSION='v6-captains-deck-scene';
+const VERSION='v7-deck-perspective';
 const CACHE='voyage-log-'+VERSION;
 const CORE=[
   './',
   'index.html',
   'app.js','crew.js','deck.js','deck.css',
-  'assets/deck/seascape.webp','assets/deck/seascape-compact.webp',
+  'assets/deck/seascape.webp','assets/deck/seascape-compact.webp','assets/deck/waterline.webp',
+  'assets/deck/first-mate-zoro.webp','assets/deck/first-mate-legacy.webp',
   'assets/deck/captain-tricorn.webp','assets/deck/captain-bandana.webp',
   'assets/deck/captain-bicorne.webp','assets/deck/captain-kelp.webp',
   'assets/deck/weekly-workout.webp','assets/deck/weekly-protein.webp','assets/deck/weekly-water.webp',

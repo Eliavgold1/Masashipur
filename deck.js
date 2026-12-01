@@ -73,6 +73,7 @@ function deckHero(mate,boss,stats,hull,next){
   const hat=['tricorn','bandana','bicorne','kelp'].includes(S.eq.hat)?S.eq.hat:'tricorn';
   const ship=HULLIMG[S.eq.hull]||'ship-drift';
   const pet=['crab','parrot'].includes(S.eq.pet)?S.eq.pet:null;
+  const mateImage=['legacy','zoro'].includes(mate.id)?`assets/deck/first-mate-${mate.id}.webp`:crewImage(mate);
   const cue=stats.beaten?'ניצחנו את הבוס!':next?'ניגשים למשימה?':'ממשיכים להפליג.';
   return `<section class="captains-deck" aria-labelledby="deckTitle">
     <h1 id="deckTitle" class="deck-heading">סיפון הקפטן</h1>
@@ -82,9 +83,13 @@ function deckHero(mate,boss,stats,hull,next){
     ${deckBoss(boss,stats,hull)}
     <p class="deck-bubble"><b>${esc(crewName(mate))}</b> ${cue}</p>
     <div class="deck-figures">
-      <img class="deck-captain" src="assets/deck/captain-${hat}.webp" alt="הקפטן שלך">
-      <img class="first-mate" data-mate="${mate.id}" src="${crewImage(mate)}" alt="${esc(crewName(mate))}, הקצין הראשון">
-      ${pet?`<img class="deck-pet" src="assets/img/pet-${pet}.webp" alt="">`:''}
+      <div class="deck-actor deck-actor-captain">
+        <img class="deck-captain" src="assets/deck/captain-${hat}.webp" alt="הקפטן שלך">
+      </div>
+      <div class="deck-actor deck-actor-mate" data-crew="${mate.id}">
+        <img class="first-mate" data-mate="${mate.id}" src="${mateImage}" alt="${esc(crewName(mate))}, הקצין הראשון">
+      </div>
+      ${pet?`<div class="deck-actor deck-actor-pet"><img src="assets/img/pet-${pet}.webp" alt=""></div>`:''}
     </div>
   </section>`;
 }
