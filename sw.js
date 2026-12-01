@@ -1,0 +1,80 @@
+/* Voyage Log service worker: offline app shell, cache-first assets. Bump VERSION on every release. */
+const VERSION='v1';
+const CACHE='voyage-log-'+VERSION;
+const CORE=[
+  './',
+  'index.html',
+  'manifest.webmanifest',
+  'assets/boss-doomscroll-poster.jpg',
+  'assets/boss-doomscroll.mp4',
+  'assets/boss-kraken-defeat-end.jpg',
+  'assets/boss-kraken-defeat.mp4',
+  'assets/boss-kraken-poster.jpg',
+  'assets/boss-kraken.mp4',
+  'assets/boss-later-poster.jpg',
+  'assets/boss-later.mp4',
+  'assets/boss-snooze-poster.jpg',
+  'assets/boss-snooze.mp4',
+  'assets/sea-loop.mp4',
+  'assets/sea-poster.jpg',
+  'assets/thumbnail.jpg',
+  'assets/img/ability-iron-belly.webp',
+  'assets/img/ability-second-wind.webp',
+  'assets/img/ability-tailwind.webp',
+  'assets/img/boss-doomscroll-defeated.webp',
+  'assets/img/boss-doomscroll.webp',
+  'assets/img/boss-kraken-defeated.webp',
+  'assets/img/boss-kraken.webp',
+  'assets/img/boss-later-defeated.webp',
+  'assets/img/boss-later.webp',
+  'assets/img/boss-snooze-defeated.webp',
+  'assets/img/boss-snooze.webp',
+  'assets/img/captain-bandana.webp',
+  'assets/img/captain-bicorne.webp',
+  'assets/img/captain-kelp.webp',
+  'assets/img/captain-tricorn.webp',
+  'assets/img/flag-compass.webp',
+  'assets/img/flag-spoons.webp',
+  'assets/img/harbor.webp',
+  'assets/img/icon-arabic.webp',
+  'assets/img/icon-family.webp',
+  'assets/img/icon-food.webp',
+  'assets/img/icon-gold.webp',
+  'assets/img/icon-quote.webp',
+  'assets/img/icon-streak.webp',
+  'assets/img/icon-studio.webp',
+  'assets/img/icon-water.webp',
+  'assets/img/icon-work.webp',
+  'assets/img/icon-workout.webp',
+  'assets/img/icon-xp.webp',
+  'assets/img/island-fri.webp',
+  'assets/img/island-mon.webp',
+  'assets/img/island-sat.webp',
+  'assets/img/island-sun.webp',
+  'assets/img/island-thu.webp',
+  'assets/img/island-tue.webp',
+  'assets/img/island-wed.webp',
+  'assets/img/mate.webp',
+  'assets/img/pet-crab.webp',
+  'assets/img/pet-parrot.webp',
+  'assets/img/scene-evening.webp',
+  'assets/img/scene-morning.webp',
+  'assets/img/scene-victory.webp',
+  'assets/img/ship-hull-midnight.webp',
+  'assets/icons/apple-touch-icon.png',
+  'assets/icons/icon-192.png',
+  'assets/icons/icon-512.png',
+  'assets/icons/icon-maskable-512.png'
+];
+self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('voyage-log-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
+self.addEventListener('fetch',e=>{
+  const req=e.request,url=new URL(req.url);
+  if(req.method!=='GET'||url.origin!==location.origin)return; /* Gemini and fonts go straight to the network */
+  if(req.headers.has('range'))return; /* let the browser stream video ranges itself */
+  if(req.mode==='navigate'){ /* network first for the page, so updates arrive; cache when offline */
+    e.respondWith(fetch(req).then(r=>{const c=r.clone();caches.open(CACHE).then(x=>x.put('./',c));return r}).catch(()=>caches.match('./').then(r=>r||caches.match('index.html'))));
+    return;
+  }
+  e.respondWith(caches.match(req).then(hit=>hit||fetch(req).then(r=>{if(r.ok&&r.type==='basic'){const c=r.clone();caches.open(CACHE).then(x=>x.put(req,c))}return r})));
+});

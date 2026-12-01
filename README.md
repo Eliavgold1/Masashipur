@@ -6,6 +6,10 @@ A personal, game-style daily dashboard: a weekly sea voyage where finished quest
 
 It is a single static page (`index.html`) with no build step and no server.
 
+## Install on a phone
+
+Open the site, then *Add to Home Screen* (iOS Safari: Share menu; Android Chrome: install prompt or menu). It runs full-screen and works offline: a service worker (`sw.js`) caches the app and its art. Bump `VERSION` in `sw.js` on each release so phones pick up the update.
+
 ## Run it
 
 - **GitHub Pages:** Settings → Pages → Source: *Deploy from a branch* → `main` / `(root)`.
