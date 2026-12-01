@@ -1,5 +1,5 @@
 /* Voyage Log service worker: offline app shell, cache-first assets. Bump VERSION on every release. */
-const VERSION='v5-deck-1';
+const VERSION='v5-deck-2-polish';
 const CACHE='voyage-log-'+VERSION;
 const CORE=[
   './',
