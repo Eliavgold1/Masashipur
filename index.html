@@ -59,7 +59,17 @@ button{font:inherit;color:inherit;cursor:pointer}
 .status{font-size:13px;color:var(--mut);font-weight:700}
 .mapband{padding-block:4px 26px}
 .fig{position:relative;height:clamp(250px,30vw,340px);border-radius:30px;overflow:hidden;box-shadow:inset 0 3px 0 rgba(255,255,255,.4),0 7px 0 var(--sea-d)}
-.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig{background:linear-gradient(var(--sea-top),var(--sea-bot))}
+.fig>svg,.fig>video{position:absolute;inset:0;width:100%;height:100%}
+.fig>video{object-fit:cover}
+.bossvid{aspect-ratio:1;border-radius:22px;overflow:hidden;background:#2b2d5c;box-shadow:inset 0 2px 0 rgba(255,255,255,.2),0 5px 0 #262051}
+.bossvid video{width:100%;height:100%;object-fit:cover;display:block}
+.bossvid img{width:100%;height:100%;object-fit:contain;padding:8px;display:block}
+.qi{width:40px;height:40px;object-fit:contain;flex:none}
+.qh{display:flex;gap:10px;align-items:center}
+.pill img{width:26px;height:26px;object-fit:contain}
+.pv{height:120px;border-radius:16px;background:linear-gradient(var(--sea-top),var(--sea-bot));display:grid;place-items:center}
+.pv img{max-height:106px;max-width:90%;object-fit:contain}
 .chip{position:absolute;left:14px;top:12px;z-index:2;background:rgba(255,250,240,.93);color:#3b2417;border-radius:999px;padding:7px 14px;font-weight:800;font-size:14px;box-shadow:0 3px 0 rgba(0,0,0,.12)}
 .chip b{color:var(--coral-d)}
 .grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:start;padding-bottom:30px}
@@ -125,7 +135,7 @@ label{font-weight:800;font-size:14px;display:grid;gap:5px}
 .ff{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end;margin-top:12px}
 .presets{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .presets button{border:2px solid var(--line);background:var(--card);border-radius:99px;padding:6px 12px;font-size:14px;font-weight:700;min-height:36px}
-.boss{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:center}
+.boss{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;align-items:center}
 .boss p{margin:4px 0 8px;color:var(--mut);font-size:14px}
 .hp{height:16px}
 .hp>i{background:linear-gradient(180deg,#b38bea,var(--plum))}
@@ -186,7 +196,7 @@ label{font-weight:800;font-size:14px;display:grid;gap:5px}
 .qa{grid-column:1/-1;justify-content:flex-start}
 .ff{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .ff label:first-child{grid-column:1/-1}
-.boss{grid-template-columns:84px minmax(0,1fr)}
+.boss{grid-template-columns:104px minmax(0,1fr)}
 .items{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
 .item svg{height:96px}
 .xpw{min-width:120px}
@@ -213,14 +223,14 @@ label{font-weight:800;font-size:14px;display:grid;gap:5px}
   <div class="brand"><h1>Voyage Log</h1><p id="today"></p></div>
   <div class="stats">
     <div class="pill"><span class="lv" id="lv">1</span><div class="xpw"><span id="rank">Deckhand</span><div class="track"><i id="xpbar" style="width:0"></i></div><small id="xptxt"></small></div></div>
-    <div class="pill" title="Gold"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="10" fill="url(#gold)"/><circle cx="11" cy="11" r="6" fill="none" stroke="#b47a0a" stroke-width="2"/></svg><span id="gold">0</span></div>
-    <div class="pill" id="streak">0-day streak</div>
+    <div class="pill" title="Gold"><img src="assets/img/icon-gold.webp" alt=""><span id="gold">0</span></div>
+    <div class="pill"><img src="assets/img/icon-streak.webp" alt=""><span id="streak">0-day streak</span></div>
     <div class="seg" role="group" aria-label="Mode"><button id="m-brief" data-act="mode" data-v="brief">Day briefing</button><button id="m-debrief" data-act="mode" data-v="debrief">Evening debrief</button></div>
   </div>
   <div class="status" id="status" style="flex-basis:100%">Connecting to your log…</div>
 </div></header>
 
-<section class="band mapband"><div class="wrap"><div class="fig" id="mapfig"><div class="chip" id="chip"></div><svg id="map" role="img" aria-label="Weekly voyage map"></svg></div></div></section>
+<section class="band mapband"><div class="wrap"><div class="fig" id="mapfig"><video id="seaVid" poster="assets/sea-poster.jpg" autoplay muted loop playsinline preload="auto" aria-hidden="true"><source src="assets/sea-loop.mp4" type="video/mp4"><source src="assets/sea-loop.webm" type="video/webm"></video><div class="chip" id="chip"></div><svg id="map" role="img" aria-label="Weekly voyage map"></svg></div></div></section>
 
 <main class="band"><div class="wrap grid">
   <div class="col">
@@ -302,7 +312,7 @@ const ITEMS=[
 {id:'midnight',slot:'hull',name:'Midnight hull',cost:240,desc:'For late Studio sessions.'},
 {id:'none',slot:'pet',name:'No pet',cost:0,desc:'Just you and the wind.'},
 {id:'crab',slot:'pet',name:'Deck crab',cost:120,desc:'Guards the snacks. Mostly.'},
-{id:'parrot',slot:'pet',name:'Parrot',cost:180,desc:'Repeats your Arabic word back.'},
+{id:'parrot',slot:'pet',name:'Goggle duck',cost:180,desc:'Quacks your Arabic word back.'},
 {id:'second-wind',slot:'ability',name:'Second Wind',cost:250,desc:'Home backup workouts earn full gym XP: 40, not 30.'},
 {id:'iron-belly',slot:'ability',name:'Iron Belly',cost:200,desc:'+15 XP each day you reach 110 g protein.'},
 {id:'tailwind',slot:'ability',name:'Tailwind',cost:300,desc:'+15 XP on every Studio block you finish.'}];
@@ -311,10 +321,10 @@ const item=id=>ITEMS.find(i=>i.id===id);
 
 const RANKS=['Deckhand','Lookout','Navigator','Quartermaster','First Mate','Captain','Commodore','Admiral','Legend of the Seas'];
 const BOSSES=[
-{name:'Captain Snooze',line:'Lives in the snooze button. Weak to 7:00 alarms.',col:'#8a68c4'},
-{name:'The Sugar Kraken',line:'Eight arms, all reaching for snacks.',col:'#e0457b'},
-{name:'Admiral Doomscroll',line:'Steals evenings one swipe at a time.',col:'#3d6fd1'},
-{name:'Hydra of Later',line:'Cut one "later" and two more grow back.',col:'#2f9e6b'}];
+{id:'snooze',name:'Captain Snooze',line:'Lives in the snooze button. Weak to 7:00 alarms.',col:'#8a68c4'},
+{id:'kraken',name:'The Sugar Kraken',line:'Eight arms, all reaching for snacks.',col:'#e0457b'},
+{id:'doomscroll',name:'Admiral Doomscroll',line:'Steals evenings one swipe at a time.',col:'#3d6fd1'},
+{id:'later',name:'Hydra of Later',line:'Cut one "later" and two more grow back.',col:'#2f9e6b'}];
 const MS=[
 {id:'workout',label:'Workouts, gym or home',t:3},
 {id:'protein',label:'Days at 110 g+ protein',t:5},
@@ -324,6 +334,7 @@ const MS=[
 {id:'family',label:'Family time kept',t:2},
 {id:'kids',label:'Weekend activities done',t:1}];
 const KEYLS='voyage-gemini-key';
+const DEFEAT_VIDS=['kraken'];
 const DEF_CFG={model:'gemini-2.5-flash',partner:'',kids:'Kids of mixed ages',place:'',goal:'Lose fat while keeping and building muscle; general fitness',equip:'Commercial gym; at home: bodyweight and a pair of dumbbells'};
 /* built-in workouts: used when no Gemini plan is saved for the day */
 const WORKOUTS={
@@ -368,7 +379,7 @@ let S=fresh(), DD={}, viewDate=new Date(), mode=minsNow()>=17*60?'debrief':'brie
 let busy={}, msgs={}, importData=null, shuffleN=0;
 let anchors=[], routeEl=null, wakeEl=null, shipEl=null, routeLen=0, shipSc=.5, shipFrac=0, tween=null;
 
-function fresh(){return{v:2,owned:{},eq:{hat:'tricorn',flag:'plain',hull:'drift',pet:'none'},set:{conflict:'asis'},cfg:{...DEF_CFG},sugg:{}}}
+function fresh(){return{v:2,owned:{},eq:{hat:'tricorn',flag:'plain',hull:'drift',pet:'none'},set:{conflict:'asis'},cfg:{...DEF_CFG},sugg:{},seen:{}}}
 const str=(x,n)=>String(x??'').slice(0,n);
 const arr=(x,n,m)=>Array.isArray(x)?x.slice(0,n).map(s=>str(s,m)).filter(Boolean):[];
 function normPlan(p){if(!p||typeof p!=='object')return null;
@@ -379,7 +390,8 @@ function normIdea(i){if(!i||typeof i!=='object'||!i.title)return null;return{tit
 function normProfile(v){const f=fresh();v=v||{};const sugg={};
   for(const w in (v.sugg||{}))if(/^\d{4}-\d\d-\d\d$/.test(w)&&Array.isArray(v.sugg[w]))sugg[w]=v.sugg[w].map(normIdea).filter(Boolean).slice(0,6);
   const cfg={...DEF_CFG};for(const k in DEF_CFG)if(typeof v.cfg?.[k]==='string')cfg[k]=v.cfg[k].slice(0,200);
-  return{v:2,owned:typeof v.owned==='object'&&v.owned?{...v.owned}:{},eq:{...f.eq,...(v.eq||{})},set:{...f.set,...(v.set||{})},cfg,sugg}}
+  const seen={};for(const w in (v.seen||{}))if(/^\d{4}-\d\d-\d\d$/.test(w))seen[w]=true;
+  return{v:2,owned:typeof v.owned==='object'&&v.owned?{...v.owned}:{},eq:{...f.eq,...(v.eq||{})},set:{...f.set,...(v.set||{})},cfg,sugg,seen}}
 function normDay(v){v=v||{};const acts=Array.isArray(v.acts)?v.acts.map(a=>{const i=normIdea(a);return i&&{...i,status:['planned','done','skipped'].includes(a.status)?a.status:'planned'}}).filter(Boolean):[];
   return{done:typeof v.done==='object'&&v.done?{...v.done}:{},food:Array.isArray(v.food)?v.food.map(f=>({n:String(f.n||'Food').slice(0,60),k:+f.k||0,p:+f.p||0})):[],water:+v.water||0,refl:{win:'',lesson:'',next:'',...(v.refl||{})},closed:!!v.closed,plan:normPlan(v.plan),acts}}
 const day=k=>DD[k]||(DD[k]=normDay());
@@ -432,7 +444,7 @@ function flagSVG(f){
   return {pen:'#ef5a3c',em:''};
 }
 function petSVG(p){
-  if(p==='parrot')return '<g><path d="M48,-20 Q58,-6 52,4" stroke="#2f7d38" stroke-width="6" fill="none" stroke-linecap="round"/><ellipse cx="44" cy="-26" rx="8" ry="11" fill="#4fae55"/><circle cx="44" cy="-38" r="7" fill="#5fc163"/><path d="M38,-38 L32,-35 L38,-33 Z" fill="#ef5a3c"/><circle cx="42" cy="-40" r="1.8" fill="#222"/><ellipse cx="47" cy="-24" rx="4" ry="7" fill="#ffc63a" opacity=".9"/></g>';
+  if(p==='parrot')return '<g><ellipse cx="44" cy="-25" rx="11" ry="8" fill="#ffd23f"/><circle cx="41" cy="-37" r="7.5" fill="#ffd23f"/><path d="M34,-37 L27,-35 L34,-32 Z" fill="#f08a1c"/><circle cx="39" cy="-39" r="1.8" fill="#222"/><path d="M34,-41 Q41,-49 48,-41 Z" fill="#3d6fd1"/><path d="M36,-43 L46,-43" stroke="#fff" stroke-width="1.6"/><ellipse cx="47" cy="-26" rx="5" ry="3.5" fill="#f2b92a"/></g>';
   if(p==='crab')return '<g><ellipse cx="40" cy="-22" rx="11" ry="7" fill="#e24a32"/><ellipse cx="37" cy="-25" rx="4" ry="2" fill="#fff" opacity=".4"/><path d="M35,-28 L34,-34 M45,-28 L46,-34" stroke="#c03a1f" stroke-width="2"/><circle cx="34" cy="-35" r="2.2" fill="#222"/><circle cx="46" cy="-35" r="2.2" fill="#222"/><circle cx="27" cy="-27" r="4" fill="#e24a32"/><circle cx="53" cy="-27" r="4" fill="#e24a32"/></g>';
   return '';
 }
@@ -473,33 +485,30 @@ ${[-40,20,80,150].map((a,j)=>`<ellipse cx="${tx+r*.3}" cy="${ty-r*1.05}" rx="${r
 function drawMap(){
   const fig=$('#mapfig'),svg=$('#map'),W=fig.clientWidth,H=fig.clientHeight;if(!W||!H)return;
   const ws=weekStart(viewDate),st=weekStats(ws),boss=bossFor(ws),tk=keyOf(new Date()),n=9;
-  const mx=Math.max(34,W*.055),r=Math.max(14,Math.min(32,W/28));
+  const mx=Math.max(34,W*.055),r=Math.max(13,Math.min(30,W/30));
   const P=[...Array(n)].map((_,i)=>[+(mx+i*(W-2*mx)/(n-1)).toFixed(1),+(H*(.54+.15*Math.sin(i*1.35+.4))).toFixed(1)]);
   const head=`M${P[0]}`,segs=[];
   for(let i=0;i<n-1;i++){const p0=P[i-1]||P[i],p1=P[i],p2=P[i+1],p3=P[i+2]||p2;
     segs.push(` C${(p1[0]+(p2[0]-p0[0])/6).toFixed(1)},${(p1[1]+(p2[1]-p0[1])/6).toFixed(1)} ${(p2[0]-(p3[0]-p1[0])/6).toFixed(1)},${(p2[1]-(p3[1]-p1[1])/6).toFixed(1)} ${p2}`)}
   const dPath=head+segs.join(''),narrow=W<560;
   let s=`<defs><linearGradient id="seaG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sea-top)"/><stop offset="1" style="stop-color:var(--sea-bot)"/></linearGradient></defs>
-<rect width="${W}" height="${H}" fill="url(#seaG)"/><rect width="${W}" height="${H}" fill="url(#waves)"/>
+<rect width="${W}" height="${H}" fill="#0b4f5e" opacity=".12"/>
 <path d="${dPath}" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="3" stroke-dasharray="1 10" stroke-linecap="round"/>
 <path id="wake" d="${dPath}" fill="none" stroke="#fff4c9" stroke-width="5" stroke-linecap="round" opacity=".9"/>
 <path id="meas" d="" fill="none" stroke="none"/>`;
-  const [hx,hy]=P[0];
-  s+=`<g filter="url(#clay)"><rect x="${hx-r*1.6}" y="${hy+r*.1}" width="${r*1.5}" height="${r*.42}" rx="${r*.12}" fill="#a86c3e"/><rect x="${hx-r*1.5}" y="${hy+r*.45}" width="${r*.16}" height="${r*.5}" fill="#7a4b2a"/><rect x="${hx-r*.5}" y="${hy+r*.45}" width="${r*.16}" height="${r*.5}" fill="#7a4b2a"/></g>`;
+  const [hx,hy]=P[0],IMG='assets/img/',IDN=['sun','mon','tue','wed','thu','fri','sat'],sz=r*3.1;
+  s+=`<image href="${IMG}harbor.webp" x="${hx-r*1.9}" y="${hy-r*1.2}" width="${r*2.4}" height="${r*2.4}" preserveAspectRatio="xMidYMid meet"/>`;
   st.per.forEach((p,i)=>{const[x,y]=P[i+1];
-    if(p.k===tk)s+=`<ellipse cx="${x}" cy="${y+r*.18}" rx="${r*1.6}" ry="${r*.95}" fill="none" stroke="#ef5a3c" stroke-width="3" stroke-dasharray="7 6"/>`;
-    s+=island(x,y,r,i);
-    if(p.dn>=p.tot)s+=`<path d="M${x-r*.55},${y+r*.1} v${-r*1.1}" stroke="#5a3a22" stroke-width="2.5"/><path d="M${x-r*.55},${y-r}l${r*.6},${r*.2}l${-r*.6},${r*.2}z" fill="#ffc63a"/>`;
-    const ly=y+r*.8+16;
+    if(p.k===tk)s+=`<ellipse cx="${x}" cy="${y+r*.55}" rx="${r*1.75}" ry="${r*.75}" fill="none" stroke="#ef5a3c" stroke-width="3" stroke-dasharray="7 6"/>`;
+    s+=`<image href="${IMG}island-${IDN[i]}.webp" x="${x-sz/2}" y="${y-sz*.62}" width="${sz}" height="${sz}" preserveAspectRatio="xMidYMax meet"/>`;
+    if(p.dn>=p.tot)s+=`<path d="M${x-r*1.2},${y+r*.3} v${-r*1.2}" stroke="#5a3a22" stroke-width="2.5"/><path d="M${x-r*1.2},${y-r*.9}l${r*.65},${r*.22}l${-r*.65},${r*.22}z" fill="#ffc63a"/>`;
+    const ly=y+sz*.38+14;
     s+=`<text x="${x}" y="${ly}" text-anchor="middle" font-family="Baloo 2,sans-serif" font-weight="800" font-size="15" fill="#fff" style="paint-order:stroke;stroke:#0d5868;stroke-width:4px">${narrow?DN[i].slice(0,2):DN[i]+' '+p.dt.getDate()}</text>`;
     if(!narrow)s+=`<text x="${x}" y="${ly+16}" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="13" fill="#e8fbff" style="paint-order:stroke;stroke:#0d5868;stroke-width:4px">${p.dn}/${p.tot}</text>`;
   });
-  const[bx,by]=P[8],br=r*1.15;
-  s+=`<g filter="url(#clay)"><ellipse cx="${bx}" cy="${by+br*.4}" rx="${br*1.3}" ry="${br*.5}" fill="#08323d" opacity=".5"/><path d="M${bx-br*1.1},${by+br*.4} Q${bx-br*.9},${by-br*1.1} ${bx},${by-br*1.2} Q${bx+br*.9},${by-br*1.1} ${bx+br*1.1},${by+br*.4} Z" fill="url(#rock)"/>
-<path d="M${bx-br*1.5},${by+br*.5} q${-br*.3},${-br*.8} ${br*.15},${-br*1.1}" stroke="${boss.col}" stroke-width="${br*.22}" fill="none" stroke-linecap="round"/><path d="M${bx+br*1.5},${by+br*.5} q${br*.3},${-br*.8} ${-br*.15},${-br*1.1}" stroke="${boss.col}" stroke-width="${br*.22}" fill="none" stroke-linecap="round"/></g>`;
-  s+=st.beaten?`<rect x="${bx-br*.45}" y="${by-br*.5}" width="${br*.9}" height="${br*.6}" rx="${br*.12}" fill="url(#gold)" stroke="#8a5a1a" stroke-width="2"/>`
-    :`<circle cx="${bx-br*.32}" cy="${by-br*.4}" r="${br*.16}" fill="${boss.col}"/><circle cx="${bx+br*.32}" cy="${by-br*.4}" r="${br*.16}" fill="${boss.col}"/><circle cx="${bx-br*.32}" cy="${by-br*.4}" r="${br*.06}" fill="#fff"/><circle cx="${bx+br*.32}" cy="${by-br*.4}" r="${br*.06}" fill="#fff"/>`;
-  s+=`<text x="${bx}" y="${by+br*.8+16}" text-anchor="middle" font-family="Baloo 2,sans-serif" font-weight="800" font-size="15" fill="#fff" style="paint-order:stroke;stroke:#0d5868;stroke-width:4px">Boss</text>`;
+  const[bx,by]=P[8],bs=r*3.6;
+  s+=`<image href="${IMG}boss-${boss.id}${st.beaten?'-defeated':''}.webp" x="${bx-bs/2}" y="${by-bs*.62}" width="${bs}" height="${bs}" preserveAspectRatio="xMidYMax meet"/>`;
+  s+=`<text x="${bx}" y="${by+bs*.38+14}" text-anchor="middle" font-family="Baloo 2,sans-serif" font-weight="800" font-size="15" fill="#fff" style="paint-order:stroke;stroke:#0d5868;stroke-width:4px">${st.beaten?'Beaten':'Boss'}</text>`;
   shipSc=Math.max(.36,Math.min(.75,W/1450));
   s+=`<g id="ship"><g class="bob">${shipSVG(S.eq)}</g></g>`;
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
@@ -544,10 +553,10 @@ function renderQuests(){
     else if(lk!=null)act=`<span class="lock">Opens ${hm(lk)}</span>`;
     else if(b.alt)act=`<button class="mini" data-act="done" data-id="${b.id}" data-v="gym">${esc(b.alt[0])}</button><button class="mini alt" data-act="done" data-id="${b.id}" data-v="home">${esc(b.alt[1])}</button>`;
     else act=`<button class="mini" data-act="done" data-id="${b.id}">Done · ${b.xp} XP</button>`;
-    return `<li class="q k-${b.kind}${v?' is-done':''}${isNow?' is-now':''}"><div class="qt"><span>${hm(b.t0)}</span><small>${hm(b.t1)}</small></div><div><div class="qn">${esc(b.title)}${b.protect?' <span class="tag">Protected</span>':''}${isNow?' <span class="tag now">Now</span>':''}</div><div class="qs">${esc(b.sub)}</div></div><div class="qa">${act}</div>${b.id==='workout'?planHTML(k,d):''}</li>`}).join('');
+    return `<li class="q k-${b.kind}${v?' is-done':''}${isNow?' is-now':''}"><div class="qt"><span>${hm(b.t0)}</span><small>${hm(b.t1)}</small></div><div class="qh"><img class="qi" src="assets/img/icon-${b.id}.webp" alt=""><div><div class="qn">${esc(b.title)}${b.protect?' <span class="tag">Protected</span>':''}${isNow?' <span class="tag now">Now</span>':''}</div><div class="qs">${esc(b.sub)}</div></div></div><div class="qa">${act}</div>${b.id==='workout'?planHTML(k,d):''}</li>`}).join('');
   const g=d?goals(d):{n:{k:0,p:0,w:0}};
   [['k','Calories in range',`${fmt(g.n.k)} of 1,500–1,600 kcal`,40],['p','Protein 110 g+',`${fmt(g.n.p)} g logged`,40],['w','Water 2.5 L',`${(g.n.w/1000).toFixed(2)} L so far`,30]].forEach(([id,t,sub,xp])=>{
-    h+=`<li class="q k-food${g[id]?' is-done':''}"><div class="qt"><span>All day</span><small>food log</small></div><div><div class="qn">${t}</div><div class="qs">${sub}</div></div><div class="qa"><span class="auto" style="color:${g[id]?'var(--ok)':'var(--mut)'}">${g[id]?'Hit +'+xp+' XP':'Auto-checks'}</span></div></li>`});
+    h+=`<li class="q k-food${g[id]?' is-done':''}"><div class="qt"><span>All day</span><small>food log</small></div><div class="qh"><img class="qi" src="assets/img/icon-${id==='w'?'water':'food'}.webp" alt=""><div><div class="qn">${t}</div><div class="qs">${sub}</div></div></div><div class="qa"><span class="auto" style="color:${g[id]?'var(--ok)':'var(--mut)'}">${g[id]?'Hit +'+xp+' XP':'Auto-checks'}</span></div></li>`});
   $('#quests').innerHTML=h+'</ol>';
 }
 function renderMode(){
@@ -590,10 +599,17 @@ ${fut?'':`<form class="ff" id="foodForm"><label for="f-n">Food<input id="f-n" re
 <div class="presets">${PRESETS.map((p,i)=>`<button data-act="preset" data-v="${i}">${esc(p[0])} · ${p[1]} kcal · ${p[2]} g</button>`).join('')}</div>`}`;
 }
 function renderBoss(){
-  const ws=weekStart(viewDate),st=weekStats(ws),b=bossFor(ws),hp=Math.round((1-st.frac)*100);
-  $('#bosscard').innerHTML=`<div class="boss">${monsterSVG(b.col,st.beaten)}<div><div class="sub">Boss of the week</div><h2>${esc(b.name)}</h2><p>${esc(b.line)}</p>
-<div class="track hp"><i style="width:${hp}%"></i></div><div class="sub" style="margin-top:4px">${st.beaten?'Defeated: +300 XP and 100 gold':`HP ${hp}/100 · hit every milestone to win +300 XP and 100 gold`}</div></div></div>
-<ul class="ms">${MS.map(m=>{const c=Math.min(st.c[m.id],m.t);return `<li><span>${m.label}</span><div class="track"><i style="width:${c/m.t*100}%"></i></div><b>${st.c[m.id]}/${m.t}</b></li>`}).join('')}</ul>`;
+  const ws=weekStart(viewDate),st=weekStats(ws),b=bossFor(ws),hp=Math.round((1-st.frac)*100),vid=!st.beaten;
+  if(!$('#bossFig'))$('#bosscard').innerHTML='<div class="boss"><div id="bossFig"></div><div id="bossTop"></div></div><ul class="ms" id="bossMs"></ul>';
+  const wk=keyOf(ws),dv=st.beaten&&DEFEAT_VIDS.includes(b.id)&&!S.seen[wk]&&!RM;
+  const f=$('#bossFig'),fk=b.id+(vid?':v':dv?':dv':':d');
+  if(f.dataset.k!==fk){f.dataset.k=fk;f.innerHTML=dv?`<div class="bossvid"><video muted playsinline aria-hidden="true"><source src="assets/boss-${b.id}-defeat.mp4" type="video/mp4"><source src="assets/boss-${b.id}-defeat.webm" type="video/webm"></video></div>`:vid?`<div class="bossvid"><video poster="assets/boss-${b.id}-poster.jpg" ${RM?'':'autoplay'} muted loop playsinline aria-hidden="true"><source src="assets/boss-${b.id}.mp4" type="video/mp4"><source src="assets/boss-${b.id}.webm" type="video/webm"></video></div>`
+    :`<div class="bossvid"><img src="assets/img/boss-${b.id}-defeated.webp" alt=""></div>`;
+    const v=f.querySelector('video');if(v&&!RM){v.muted=true;v.play().catch(()=>{})}
+    if(dv)v.addEventListener('ended',()=>{S.seen[wk]=true;save()},{once:true})}
+  $('#bossTop').innerHTML=`<div class="sub">Boss of the week</div><h2>${esc(b.name)}</h2><p>${esc(b.line)}</p>
+<div class="track hp"><i style="width:${hp}%"></i></div><div class="sub" style="margin-top:4px">${st.beaten?'Defeated: +300 XP and 100 gold':`HP ${hp}/100 · hit every milestone to win +300 XP and 100 gold`}</div>`;
+  $('#bossMs').innerHTML=MS.map(m=>{const c=Math.min(st.c[m.id],m.t);return `<li><span>${m.label}</span><div class="track"><i style="width:${c/m.t*100}%"></i></div><b>${st.c[m.id]}/${m.t}</b></li>`}).join('');
 }
 function renderShop(){
   const g=totals().gold;
@@ -602,7 +618,8 @@ function renderShop(){
     const own=owns(i.id),eqd=i.slot!=='ability'&&S.eq[i.slot]===i.id;let btn;
     if(i.slot==='ability')btn=own?'<button class="btn soft" disabled>Active</button>':pendingBuy===i.id?`<button class="btn" data-act="buy" data-v="${i.id}">Confirm · ${i.cost} gold</button>`:g>=i.cost?`<button class="btn sea" data-act="buy" data-v="${i.id}">Buy · ${i.cost} gold</button>`:`<button class="btn soft" disabled>Need ${fmt(i.cost-g)} more gold</button>`;
     else btn=eqd?'<button class="btn soft" disabled>Equipped</button>':own?`<button class="btn sea" data-act="equip" data-v="${i.id}">Equip</button>`:pendingBuy===i.id?`<button class="btn" data-act="buy" data-v="${i.id}">Confirm · ${i.cost} gold</button>`:g>=i.cost?`<button class="btn sea" data-act="buy" data-v="${i.id}">Buy · ${i.cost} gold</button>`:`<button class="btn soft" disabled>Need ${fmt(i.cost-g)} more gold</button>`;
-    const pv=i.slot==='ability'?abilityIcon(i.id):`<svg viewBox="-75 -112 150 140" aria-hidden="true"><rect x="-75" y="-112" width="150" height="140" fill="url(#waves)"/>${shipSVG({...S.eq,[i.slot]:i.id})}</svg>`;
+    const IMGS={'second-wind':'ability-second-wind','iron-belly':'ability-iron-belly','tailwind':'ability-tailwind',crab:'pet-crab',parrot:'pet-parrot',spoons:'flag-spoons',compass:'flag-compass',midnight:'ship-hull-midnight'};
+    const pv=IMGS[i.id]?`<div class="pv"><img src="assets/img/${IMGS[i.id]}.webp" alt=""></div>`:i.slot==='ability'?abilityIcon(i.id):`<svg viewBox="-75 -112 150 140" aria-hidden="true"><rect x="-75" y="-112" width="150" height="140" fill="url(#waves)"/>${shipSVG({...S.eq,[i.slot]:i.id})}</svg>`;
     return `<div class="item">${pv}<h3>${esc(i.name)}</h3><p>${esc(i.desc)}</p>${btn}</div>`}).join('');
 }
 function abilityIcon(id){
@@ -747,6 +764,7 @@ $('#importFile').addEventListener('change',async e=>{const f=e.target.files?.[0]
 const ro=new ResizeObserver(()=>drawMap());ro.observe($('#mapfig'));
 setInterval(()=>{renderQuests();if(mode==='brief')renderTop()},60000);
 
+if(RM){const v=$('#seaVid');v.removeAttribute('autoplay');v.pause()}
 loadLocal();render();renderSettings();save();
 }
 </script>

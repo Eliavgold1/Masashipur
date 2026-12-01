@@ -1,5 +1,7 @@
 # Voyage Log
 
+![Voyage Log](assets/thumbnail.jpg)
+
 A personal, game-style daily dashboard: a weekly sea voyage where finished quests move your boat, a routine and schedule engine, a nutrition log, workout plans, weekend activity planning with the kids, weekly boss fights and unlockable gear.
 
 It is a single static page (`index.html`) with no build step and no server.
@@ -21,3 +23,7 @@ The key is stored only in that browser's `localStorage`. It is never written int
 ## Your data
 
 Progress is saved in the browser on the device you use. Use **Export backup** / **Import backup** in Settings to move it between devices or keep a copy. Personal details (partner name, kids, area) are entered in Settings, not in the code, so the repository stays free of personal data.
+
+## Art
+
+The clay art and animations were generated with Google Gemini and processed for the web (green screen removed, looped, compressed). Videos ship as MP4 with a WebM fallback.
