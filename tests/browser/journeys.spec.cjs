@@ -32,6 +32,39 @@ test('deck rotates backgrounds and camera angles, and manual choice stops rotati
   await page.clock.fastForward(12100);
   await expect(deck).toHaveAttribute('data-scene','storm');
 });
+test('deck media follows the scene, motion controls and weekly outcome',async({page})=>{
+  await page.evaluate(()=>{
+    S.crew.unlocked.luffy=S.crew.recruited.luffy=true;
+    switchMate('luffy'); renderDeck();
+  });
+  const boss=page.locator('.deck-boss-art video');
+  const mate=page.locator('.deck-actor-mate video');
+  await expect(boss).toHaveAttribute('src','assets/cinematic/motion-kraken.webm');
+  await expect(mate).toHaveAttribute('src','assets/cinematic/motion-luffy.webm');
+  await page.getByRole('button',{name:'סערת שקיעה'}).click();
+  await expect.poll(()=>boss.evaluate(v=>v.paused)).toBe(true);
+  await page.getByRole('button',{name:'הפעלת החלפת הסצנות'}).click();
+  await expect(boss).toHaveAttribute('data-ready','');
+  await expect(mate).toHaveAttribute('data-ready','');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await expect.poll(()=>boss.evaluate(v=>v.paused)).toBe(true);
+  await expect(boss).not.toHaveAttribute('data-ready','');
+  await page.evaluate(()=>{
+    const original=weekStats;
+    weekStats=date=>({...original(date),beaten:true,frac:1});
+    renderDeck();
+  });
+  await expect(boss).toHaveAttribute('src','assets/cinematic/motion-kraken-defeat.webm');
+  await expect(mate).toHaveAttribute('src','assets/cinematic/motion-luffy-victory.webm');
+  expect(await boss.evaluate(v=>v.paused&&!v.loop)).toBe(true);
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await expect(boss).toHaveAttribute('data-ready','');
+  await expect(mate).toHaveAttribute('data-ready','');
+  await boss.evaluate(v=>{v.pause();v.dispatchEvent(new Event('ended'));});
+  await page.evaluate(()=>showDeckScene());
+  await expect(boss).not.toHaveAttribute('data-ready','');
+  expect(await boss.evaluate(v=>v.paused)).toBe(true);
+});
 test('every crew member and weekly boss has an asset for every shot',async({page})=>{
   const portraits=await page.evaluate(async()=>{
     const actors=[...CREW.map(member=>member.id),...BOSSES.map(boss=>boss.id)];

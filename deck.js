@@ -58,6 +58,7 @@ const sceneMotion=matchMedia('(prefers-reduced-motion: reduce)');
 let deckScene=0;
 let deckScenePaused=false;
 let deckSceneTimer;
+const finishedDeckClips=new Set();
 
 function scenePortrait(id,scene=deckScene){
   return `assets/cinematic/${id}-${DECK_SCENES[scene].id}.webp`;
@@ -96,13 +97,57 @@ function showDeckScene(){
 }
 
 function syncSceneVideo(){
-  const video=$('[data-scene-motion]');
-  if(!video)return;
-  if(sceneMotion.matches||deckScenePaused||document.hidden||activeScreen!=='deck'||deckScene!==0){
-    video.pause();
-  }else{
-    video.play().catch(()=>{});
+  const motionAllowed=!sceneMotion.matches&&!deckScenePaused&&!document.hidden&&activeScreen==='deck';
+  for(const video of document.querySelectorAll('[data-scene-motion]')){
+    const {motionScene,motionOnce,failed}=video.dataset;
+    const due=motionOnce?!finishedDeckClips.has(motionOnce):motionScene===DECK_SCENES[deckScene].id;
+    if(motionAllowed&&due&&failed===undefined){
+      video.play().catch(()=>{});
+    }else{
+      video.pause();
+      if(!motionAllowed&&video.classList.contains('deck-sprite-video'))delete video.dataset.ready;
+    }
   }
+}
+
+function hasVideoTransparency(video){
+  try{
+    const canvas=document.createElement('canvas');
+    canvas.width=canvas.height=12;
+    const context=canvas.getContext('2d');
+    context.drawImage(video,0,0,12,12);
+    const {data}=context.getImageData(0,0,12,12);
+    return data.some((value,index)=>index%4===3&&value<60);
+  }catch{
+    return false;
+  }
+}
+
+function watchDeckVideo(video){
+  const sprite=video.classList.contains('deck-sprite-video');
+  const fail=()=>{
+    video.dataset.failed='';
+    delete video.dataset.ready;
+    video.pause();
+  };
+  video.addEventListener('playing',()=>{
+    if(sprite&&video.dataset.alpha===undefined){
+      if(!hasVideoTransparency(video)){fail();return}
+      video.dataset.alpha='';
+    }
+    video.dataset.ready='';
+  });
+  video.addEventListener('error',fail);
+  video.addEventListener('ended',()=>{
+    if(video.dataset.motionOnce)finishedDeckClips.add(video.dataset.motionOnce);
+    delete video.dataset.ready;
+  });
+}
+
+function deckSpriteVideo(name,once){
+  return `<video class="deck-sprite-video" data-scene-motion
+    ${once?`data-motion-once="${once}:${name}"`:'data-motion-scene="dusk" loop'}
+    src="assets/cinematic/motion-${name}.webm" muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>`;
 }
 
 function syncDeckSceneRotation(){
@@ -143,28 +188,26 @@ function renderDeck(){
   const locked=blocksFor(now).find(b=>!DD[today]?.done[b.id]&&lockAt(b,today)!=null);
   const hull=weekHull(week);
   $('#hudHull').textContent=hull+'%';
-  const markup=deckHero(mate,bossFor(week),stats,hull)
+  const markup=deckHero(mate,bossFor(week),stats,hull,keyOf(week))
     +'<div class="deck-console">'+deckMission(next,locked,today)+deckWeekly(week,stats)+'</div>';
   if(markup!==deckMarkup){
     const restoreMissionFocus=deck.querySelector('.next-quest button')===document.activeElement;
     deck.innerHTML=deckMarkup=markup;
-    const video=deck.querySelector('[data-scene-motion]');
-    video.addEventListener('playing',()=>{video.dataset.ready=''});
-    video.addEventListener('error',()=>{delete video.dataset.ready});
+    for(const video of deck.querySelectorAll('[data-scene-motion]'))watchDeckVideo(video);
     showDeckScene();
     if(restoreMissionFocus)deck.querySelector('.next-quest button')?.focus({preventScroll:true});
   }
   renderDeckGuide(mate);
 }
 
-function deckHero(mate,boss,stats,hull){
+function deckHero(mate,boss,stats,hull,weekKey){
   const hat=['tricorn','bandana','bicorne','kelp'].includes(S.eq.hat)?S.eq.hat:'tricorn';
   const ship=HULLIMG[S.eq.hull]||'ship-drift';
   const pet=['crab','parrot'].includes(S.eq.pet)?S.eq.pet:null;
   return `<section class="captains-deck" data-scene="storm" aria-labelledby="deckTitle">
     <div class="deck-scene-art" aria-hidden="true">
       ${DECK_SCENES.map(scene=>`<img class="scene-backdrop" data-backdrop="${scene.id}" src="assets/cinematic/sea-${scene.id}.webp" alt="">`).join('')}
-      <video class="scene-backdrop scene-video" data-scene-motion src="assets/cinematic/sea-storm.mp4" muted loop playsinline preload="none" tabindex="-1"></video>
+      <video class="scene-backdrop scene-video" data-scene-motion data-motion-scene="storm" src="assets/cinematic/sea-storm.mp4" muted loop playsinline preload="none" tabindex="-1"></video>
     </div>
     <div class="deck-scene-heading">
       <h1 id="deckTitle" class="deck-heading">סיפון הקפטן</h1>
@@ -174,11 +217,12 @@ function deckHero(mate,boss,stats,hull){
         ${pet?`<img class="deck-gear-pet" src="assets/img/pet-${pet}.webp" alt="${esc(item(pet).name)}">`:''}
       </div>
     </div>
-    ${deckBoss(boss,stats,hull)}
+    ${deckBoss(boss,stats,hull,weekKey)}
     <div class="deck-figures">
       <div class="deck-actor deck-actor-mate" data-crew="${mate.id}">
         <img class="first-mate" data-mate="${mate.id}" data-portraits="${mate.id}"
           src="${scenePortrait(mate.id,0)}" alt="${esc(crewName(mate))}, הקצין הראשון">
+        ${mate.id==='luffy'?deckSpriteVideo(stats.beaten?'luffy-victory':'luffy',stats.beaten?weekKey:null):''}
       </div>
       <div class="deck-actor deck-actor-captain">
         <img class="deck-captain" data-portraits="captain" src="${scenePortrait('captain',0)}" alt="הקפטן שלך">
@@ -188,13 +232,14 @@ function deckHero(mate,boss,stats,hull){
   </section>`;
 }
 
-function deckBoss(boss,stats,hull){
+function deckBoss(boss,stats,hull,weekKey){
   const hp=Number((100-Math.min(stats.frac,1)*100).toFixed(1));
   const reward=hull===0?[150,50]:[300,100];
   const portrait=stats.beaten?`assets/img/boss-${boss.id}-defeated.webp`:scenePortrait(boss.id,0);
   return `<section class="deck-boss${stats.beaten?' defeated':''}" aria-labelledby="deckBossName">
     <div class="deck-boss-art">
       <img src="${portrait}" ${stats.beaten?'':`data-portraits="${boss.id}"`} alt="">
+      ${!stats.beaten?deckSpriteVideo(boss.id):boss.id==='kraken'?deckSpriteVideo('kraken-defeat',weekKey):''}
     </div>
     <div class="deck-boss-label">
       <span>${stats.beaten?'הובס השבוע':'הבוס השבועי'}</span>
