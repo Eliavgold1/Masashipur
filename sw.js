@@ -1,9 +1,11 @@
 /* Voyage Log service worker: offline app shell, cache-first assets. Bump VERSION on every release. */
-const VERSION='v4';
+const VERSION='v5-deck-1';
 const CACHE='voyage-log-'+VERSION;
 const CORE=[
   './',
   'index.html',
+  'app.js','crew.js','deck.js','deck.css',
+  'assets/crew/luffy.webp','assets/crew/zoro.webp','assets/crew/nami.webp','assets/crew/sanji.webp','assets/crew/chopper.webp','assets/crew/usopp.webp','assets/crew/robin.webp','assets/crew/vivi.webp',
   'manifest.webmanifest',
   'assets/boss-doomscroll-poster.jpg',
   'assets/boss-doomscroll.mp4',

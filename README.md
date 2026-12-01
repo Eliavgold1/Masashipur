@@ -4,7 +4,7 @@
 
 A personal, game-style daily dashboard: a weekly sea voyage where finished quests move your boat, a routine and schedule engine, a nutrition log, workout plans, weekend activity planning with the kids, weekly boss fights and unlockable gear.
 
-It is a single static page (`index.html`) with no build step and no server.
+It is a static app (`index.html`, `app.js`, `deck.js`, `crew.js`, `deck.css`) with no production build step and no server. Voyage Log 2.0 adds the Captain's Deck, five RTL navigation tabs and a persistent achievement-based crew roster. Original saves migrate using the same browser storage key.
 
 ## Install on a phone
 
@@ -13,16 +13,18 @@ Open the site, then *Add to Home Screen* (iOS Safari: Share menu; Android Chrome
 ## Run it
 
 - **GitHub Pages:** Settings → Pages → Source: *Deploy from a branch* → `main` / `(root)`.
-- **Locally:** open `index.html` in a browser.
+- **Locally:** `npm ci`, then `npm run preview`, and open `http://localhost:4173/voyage-log/`.
+- **Tests:** `npm test` and `npm run test:e2e`. Local browser tests use installed Microsoft Edge; CI installs Chromium.
+- **Review:** pull requests run regression and browser tests and provide a downloadable static preview artifact. They do not publish GitHub Pages. See [review notes](docs/REVIEW.md).
 
 ## Gemini recommendations
 
 Workout plans and weekend ideas work out of the box from a built-in library. To get fresh ones from Google Gemini:
 
 1. Create an API key at Google AI Studio.
-2. Open the app → **Settings and backup** (bottom of the page) → paste the key → **Save settings**.
+2. Open **Settings** in the header, paste the key, read and enable the sharing checkbox, and save.
 
-The key is stored only in that browser's `localStorage`. It is never written into this repository and is not included in backups. The browser sends it straight to `generativelanguage.googleapis.com`.
+The key is stored only in that browser's `localStorage`, without encryption. It is never written into this repository and is not included in backups. The browser sends it straight to `generativelanguage.googleapis.com`. The app works without a key. Requests require consent, time out after 20 seconds, and are cancelled when their day or data context changes. Crew advice shares only the character and aggregate weekly progress; food/planning requests share the input described in Settings.
 
 ## Your data
 
@@ -31,3 +33,5 @@ Progress is saved in the browser on the device you use. Use **Export backup** / 
 ## Art
 
 The clay art and animations were generated with Google Gemini and processed for the web (green screen removed, looped, compressed). Videos ship as MP4 with a WebM fallback.
+
+The original art remains intact. Eight new crew cutouts use real transparency and are based on the supplied concept references. **The One Piece crew names and likenesses are third-party IP, not an original character license.** See [rights and provenance](THIRD_PARTY_NOTICES.md) before public or commercial release.
