@@ -1,14 +1,18 @@
 /* Voyage Log service worker: offline app shell, cache-first assets. Bump VERSION on every release. */
-const VERSION='v7-deck-perspective';
+const VERSION='v8-cinematic-deck';
 const CACHE='voyage-log-'+VERSION;
+const SCENES=['storm','dusk','waves'];
+const SCENE_ACTORS=['captain','legacy','zoro','luffy','nami','sanji','chopper','usopp','robin','vivi',
+  'snooze','kraken','doomscroll','later'];
+const SCENE_ART=SCENES.flatMap(scene=>[
+  `assets/cinematic/sea-${scene}.webp`,
+  ...SCENE_ACTORS.map(actor=>`assets/cinematic/${actor}-${scene}.webp`)
+]);
 const CORE=[
   './',
   'index.html',
   'app.js','crew.js','deck.js','deck.css',
-  'assets/deck/seascape.webp','assets/deck/seascape-compact.webp','assets/deck/waterline.webp',
-  'assets/deck/first-mate-zoro.webp','assets/deck/first-mate-legacy.webp',
-  'assets/deck/captain-tricorn.webp','assets/deck/captain-bandana.webp',
-  'assets/deck/captain-bicorne.webp','assets/deck/captain-kelp.webp',
+  ...SCENE_ART,
   'assets/deck/weekly-workout.webp','assets/deck/weekly-protein.webp','assets/deck/weekly-water.webp',
   'assets/deck/weekly-arabic.webp','assets/deck/weekly-studio.webp','assets/deck/weekly-family.webp',
   'assets/deck/weekly-kids.webp','assets/deck/weekly-goal.webp',

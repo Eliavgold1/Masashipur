@@ -38,7 +38,8 @@ function screenRoute(id,focus=true){
   activeScreen=id;document.body.dataset.activeScreen=id;for(const el of document.querySelectorAll('[data-screen]'))el.hidden=el.dataset.screen!==id;
   for(const b of document.querySelectorAll('.bottom-nav [data-act=screen]')){if(b.dataset.v===id)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
   if(id==='voyages')requestAnimationFrame(drawMap);
-  for(const v of document.querySelectorAll('video')){if(RM||v.closest('[hidden]'))v.pause();else v.play().catch(()=>{})}
+  syncDeckSceneRotation();
+  for(const v of document.querySelectorAll('video:not([data-scene-motion])')){if(RM||v.closest('[hidden]'))v.pause();else v.play().catch(()=>{})}
   if(focus){window.scrollTo({top:0,behavior:'instant'});$('#appMain').focus({preventScroll:true})}
 }
 function nextAvailableQuest(){const dt=new Date(),k=keyOf(dt),d=DD[k];return blocksFor(dt).find(b=>!d?.done[b.id]&&lockAt(b,k)==null)||null}
@@ -46,6 +47,89 @@ const DECK_METRICS={
   workout:'אימונים',protein:'חלבון',water:'מים',arabic:'ערבית',
   studio:'סטודיו',family:'משפחה',kids:'ילדים',goal:'צעדים'
 };
+
+const DECK_SCENES=[
+  {id:'storm',name:'סערה כפולה'},
+  {id:'dusk',name:'סערת שקיעה'},
+  {id:'waves',name:'גלי הסערה'}
+];
+const SCENE_DURATION=12000;
+const sceneMotion=matchMedia('(prefers-reduced-motion: reduce)');
+let deckScene=0;
+let deckScenePaused=false;
+let deckSceneTimer;
+
+function scenePortrait(id,scene=deckScene){
+  return `assets/cinematic/${id}-${DECK_SCENES[scene].id}.webp`;
+}
+
+function deckSceneControls(){
+  return `<div class="deck-scene-controls" role="group" aria-label="זווית הסצנה">
+    <span id="deckSceneName" aria-live="off">${DECK_SCENES[0].name}</span>
+    <div class="deck-scene-buttons">
+      ${DECK_SCENES.map((scene,index)=>`<button type="button" class="scene-choice" data-act="scenechoice" data-v="${index}" aria-label="${scene.name}" aria-pressed="${index===0}"><span></span></button>`).join('')}
+      <button type="button" class="scene-play" data-act="sceneplay" aria-label="עצירת החלפת הסצנות">
+        <span aria-hidden="true"></span>
+      </button>
+    </div>
+  </div>`;
+}
+
+function showDeckScene(){
+  const hero=$('.captains-deck');
+  if(!hero)return;
+  const scene=DECK_SCENES[deckScene];
+  hero.dataset.scene=scene.id;
+  hero.querySelector('#deckSceneName').textContent=scene.name;
+  for(const actor of hero.querySelectorAll('[data-portraits]')){
+    const portrait=scenePortrait(actor.dataset.portraits);
+    if(actor.getAttribute('src')!==portrait)actor.src=portrait;
+  }
+  for(const button of hero.querySelectorAll('.scene-choice')){
+    button.setAttribute('aria-pressed',String(Number(button.dataset.v)===deckScene));
+  }
+  const play=hero.querySelector('.scene-play');
+  play.hidden=sceneMotion.matches;
+  play.setAttribute('aria-label',deckScenePaused?'הפעלת החלפת הסצנות':'עצירת החלפת הסצנות');
+  play.dataset.paused=String(deckScenePaused);
+  syncSceneVideo();
+}
+
+function syncSceneVideo(){
+  const video=$('[data-scene-motion]');
+  if(!video)return;
+  if(sceneMotion.matches||deckScenePaused||document.hidden||activeScreen!=='deck'||deckScene!==0){
+    video.pause();
+  }else{
+    video.play().catch(()=>{});
+  }
+}
+
+function syncDeckSceneRotation(){
+  clearInterval(deckSceneTimer);
+  syncSceneVideo();
+  if(deckScenePaused||sceneMotion.matches||document.hidden||activeScreen!=='deck')return;
+  deckSceneTimer=setInterval(()=>{
+    deckScene=(deckScene+1)%DECK_SCENES.length;
+    showDeckScene();
+  },SCENE_DURATION);
+}
+
+function chooseDeckScene(value){
+  const index=Number(value);
+  if(!Number.isInteger(index)||!DECK_SCENES[index])return;
+  deckScene=index;
+  deckScenePaused=true;
+  showDeckScene();
+  syncDeckSceneRotation();
+}
+
+function toggleDeckSceneRotation(){
+  if(sceneMotion.matches)return;
+  deckScenePaused=!deckScenePaused;
+  showDeckScene();
+  syncDeckSceneRotation();
+}
 
 function renderDeck(){
   const deck=$('#captainsDeck');
@@ -59,47 +143,58 @@ function renderDeck(){
   const locked=blocksFor(now).find(b=>!DD[today]?.done[b.id]&&lockAt(b,today)!=null);
   const hull=weekHull(week);
   $('#hudHull').textContent=hull+'%';
-  const markup=deckHero(mate,bossFor(week),stats,hull,next)
+  const markup=deckHero(mate,bossFor(week),stats,hull)
     +'<div class="deck-console">'+deckMission(next,locked,today)+deckWeekly(week,stats)+'</div>';
   if(markup!==deckMarkup){
     const restoreMissionFocus=deck.querySelector('.next-quest button')===document.activeElement;
     deck.innerHTML=deckMarkup=markup;
+    const video=deck.querySelector('[data-scene-motion]');
+    video.addEventListener('playing',()=>{video.dataset.ready=''});
+    video.addEventListener('error',()=>{delete video.dataset.ready});
+    showDeckScene();
     if(restoreMissionFocus)deck.querySelector('.next-quest button')?.focus({preventScroll:true});
   }
   renderDeckGuide(mate);
 }
 
-function deckHero(mate,boss,stats,hull,next){
+function deckHero(mate,boss,stats,hull){
   const hat=['tricorn','bandana','bicorne','kelp'].includes(S.eq.hat)?S.eq.hat:'tricorn';
   const ship=HULLIMG[S.eq.hull]||'ship-drift';
   const pet=['crab','parrot'].includes(S.eq.pet)?S.eq.pet:null;
-  const mateImage=['legacy','zoro'].includes(mate.id)?`assets/deck/first-mate-${mate.id}.webp`:crewImage(mate);
-  const cue=stats.beaten?'ניצחנו את הבוס!':next?'ניגשים למשימה?':'ממשיכים להפליג.';
-  return `<section class="captains-deck" aria-labelledby="deckTitle">
-    <h1 id="deckTitle" class="deck-heading">סיפון הקפטן</h1>
-    <div class="deck-ship">
-      <img src="assets/img/${ship}.webp" alt="הספינה שלך">
+  return `<section class="captains-deck" data-scene="storm" aria-labelledby="deckTitle">
+    <div class="deck-scene-art" aria-hidden="true">
+      ${DECK_SCENES.map(scene=>`<img class="scene-backdrop" data-backdrop="${scene.id}" src="assets/cinematic/sea-${scene.id}.webp" alt="">`).join('')}
+      <video class="scene-backdrop scene-video" data-scene-motion src="assets/cinematic/sea-storm.mp4" muted loop playsinline preload="none" tabindex="-1"></video>
+    </div>
+    <div class="deck-scene-heading">
+      <h1 id="deckTitle" class="deck-heading">סיפון הקפטן</h1>
+      <div class="deck-scene-gear">
+        <img class="deck-gear-ship" src="assets/img/${ship}.webp" alt="הספינה שלך">
+        <img class="deck-gear-hat" src="assets/img/captain-${hat}.webp" alt="${esc(item(hat).name)}">
+        ${pet?`<img class="deck-gear-pet" src="assets/img/pet-${pet}.webp" alt="${esc(item(pet).name)}">`:''}
+      </div>
     </div>
     ${deckBoss(boss,stats,hull)}
-    <p class="deck-bubble"><b>${esc(crewName(mate))}</b> ${cue}</p>
     <div class="deck-figures">
-      <div class="deck-actor deck-actor-captain">
-        <img class="deck-captain" src="assets/deck/captain-${hat}.webp" alt="הקפטן שלך">
-      </div>
       <div class="deck-actor deck-actor-mate" data-crew="${mate.id}">
-        <img class="first-mate" data-mate="${mate.id}" src="${mateImage}" alt="${esc(crewName(mate))}, הקצין הראשון">
+        <img class="first-mate" data-mate="${mate.id}" data-portraits="${mate.id}"
+          src="${scenePortrait(mate.id,0)}" alt="${esc(crewName(mate))}, הקצין הראשון">
       </div>
-      ${pet?`<div class="deck-actor deck-actor-pet"><img src="assets/img/pet-${pet}.webp" alt=""></div>`:''}
+      <div class="deck-actor deck-actor-captain">
+        <img class="deck-captain" data-portraits="captain" src="${scenePortrait('captain',0)}" alt="הקפטן שלך">
+      </div>
     </div>
+    ${deckSceneControls()}
   </section>`;
 }
 
 function deckBoss(boss,stats,hull){
   const hp=Number((100-Math.min(stats.frac,1)*100).toFixed(1));
   const reward=hull===0?[150,50]:[300,100];
+  const portrait=stats.beaten?`assets/img/boss-${boss.id}-defeated.webp`:scenePortrait(boss.id,0);
   return `<section class="deck-boss${stats.beaten?' defeated':''}" aria-labelledby="deckBossName">
     <div class="deck-boss-art">
-      <img src="assets/img/boss-${boss.id}${stats.beaten?'-defeated':''}.webp" alt="">
+      <img src="${portrait}" ${stats.beaten?'':`data-portraits="${boss.id}"`} alt="">
     </div>
     <div class="deck-boss-label">
       <span>${stats.beaten?'הובס השבוע':'הבוס השבועי'}</span>

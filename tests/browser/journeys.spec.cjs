@@ -3,7 +3,7 @@ test.beforeEach(async({page})=>{await page.clock.install({time:new Date('2026-12
 test.afterEach(async({page})=>{await expect(page.locator('.status')).not.toContainText('הנתונים השמורים לא נטענו');});
 test('deck uses real stats, five RTL tabs and accessible mobile layout',async({page})=>{
   await expect(page.locator('#captainsDeck')).toContainText('סיפון הקפטן');await expect(page.locator('.weekly-stat')).toHaveCount(8);await expect(page.locator('.bottom-nav button')).toHaveCount(5);
-  await expect(page.locator('.deck-captain')).toHaveAttribute('src','assets/deck/captain-tricorn.webp');
+  await expect(page.locator('.deck-captain')).toHaveAttribute('src','assets/cinematic/captain-storm.webp');
   await expect(page.locator('.deck-boss-hp progress')).toHaveAttribute('value','100');
   expect(await page.locator('.captains-deck + .deck-console > .next-quest').count()).toBe(1);
   expect(await page.locator('#captainsDeck img').evaluateAll(async images=>{
@@ -14,19 +14,54 @@ test('deck uses real stats, five RTL tabs and accessible mobile layout',async({p
   for(const id of ['tasks','kitchen','voyages','shipyard','settings','deck']){await page.locator(`header [data-act=screen][data-v=${id}],.bottom-nav [data-act=screen][data-v=${id}]`).first().click();await expect(page.locator(`#screen-${id}`)).toBeVisible()}
   await page.screenshot({path:`test-results/deck-${test.info().project.name}.png`,fullPage:true});
 });
+test('deck rotates backgrounds and camera angles, and manual choice stops rotation',async({page})=>{
+  const deck=page.locator('.captains-deck');
+  await page.clock.fastForward(12100);
+  await expect(deck).toHaveAttribute('data-scene','dusk');
+  await expect(page.locator('.deck-captain')).toHaveAttribute('src','assets/cinematic/captain-dusk.webp');
+  await expect(page.locator('.first-mate')).toHaveAttribute('src','assets/cinematic/legacy-dusk.webp');
+  await page.getByRole('button',{name:'גלי הסערה'}).click();
+  await page.clock.fastForward(12100);
+  await expect(deck).toHaveAttribute('data-scene','waves');
+  await expect(page.getByRole('button',{name:'גלי הסערה'})).toHaveAttribute('aria-pressed','true');
+  await page.getByRole('button',{name:'הפעלת החלפת הסצנות'}).click();
+  await page.clock.fastForward(12100);
+  await expect(deck).toHaveAttribute('data-scene','storm');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await expect(page.locator('.scene-play')).toBeHidden();
+  await page.clock.fastForward(12100);
+  await expect(deck).toHaveAttribute('data-scene','storm');
+});
+test('every crew member and weekly boss has an asset for every shot',async({page})=>{
+  const portraits=await page.evaluate(async()=>{
+    const actors=[...CREW.map(member=>member.id),...BOSSES.map(boss=>boss.id)];
+    return Promise.all(actors.flatMap(actor=>DECK_SCENES.map(async(_,scene)=>{
+      const image=new Image();
+      image.src=scenePortrait(actor,scene);
+      await image.decode();
+      return image.naturalWidth;
+    })));
+  });
+  expect(portraits).toHaveLength(39);
+  expect(portraits.every(width=>width>0)).toBe(true);
+  const boss=page.locator('.deck-boss-art img');
+  const first=await boss.getAttribute('data-portraits');
+  await page.getByRole('button',{name:'גלי הסערה'}).click();
+  await expect(boss).toHaveAttribute('src',`assets/cinematic/${first}-waves.webp`);
+});
 test('quest, kitchen, undo, day closure, recruitment and reload preserve data',async({page})=>{
   await page.locator('[data-act=deckdone]').click();await expect(page.locator('#xptxt')).toContainText('20 XP');
   await page.locator('header [data-act=screen][data-v=kitchen],.bottom-nav [data-act=screen][data-v=kitchen]').first().click();await page.locator('#f-text').fill('1,5 כוסות חלב');await page.locator('#foodForm button[type=submit]').click();await expect(page.locator('.foods li')).toHaveCount(1);await expect(page.locator('.foods')).toContainText('216');await page.locator('[data-act=water][data-v="500"]').click();
   await page.locator('header [data-act=screen][data-v=deck],.bottom-nav [data-act=screen][data-v=deck]').first().click();await page.locator('#m-debrief').click();await page.locator('[data-act=close][data-v="1"]').click();
   await page.locator('header [data-act=screen][data-v=shipyard],.bottom-nav [data-act=screen][data-v=shipyard]').first().click();await page.locator('[data-act=recruit][data-v=luffy]').click();await expect(page.locator('#recruitEvent')).toBeVisible();await page.locator('[data-act=closerecruit]').click();
-  await page.locator('[data-act=selectmate][data-v=legacy]').click();await page.locator('[data-act=selectmate][data-v=luffy]').click();await page.reload();await expect(page.locator('.first-mate')).toHaveAttribute('data-mate','luffy');await expect(page.locator('.first-mate')).toHaveAttribute('src','assets/crew/luffy.webp');
+  await page.locator('[data-act=selectmate][data-v=legacy]').click();await page.locator('[data-act=selectmate][data-v=luffy]').click();await page.reload();await expect(page.locator('.first-mate')).toHaveAttribute('data-mate','luffy');await expect(page.locator('.first-mate')).toHaveAttribute('src','assets/cinematic/luffy-storm.webp');
   const state=await page.evaluate(()=>JSON.parse(localStorage.getItem('voyage-log-v1')));expect(state.S.crew.recruited.luffy).toBe(true);expect(state.DD['2026-12-01'].water).toBe(500);expect(state.DD['2026-12-01'].food[0].k).toBe(216);
 });
 test('future closing is unavailable and equipment avatar refreshes',async({page})=>{
   await page.locator('header [data-act=screen][data-v=tasks],.bottom-nav [data-act=screen][data-v=tasks]').first().click();await page.locator('[data-act=nav][data-v="1"]').click();await page.locator('header [data-act=screen][data-v=deck],.bottom-nav [data-act=screen][data-v=deck]').first().click();await page.locator('#m-debrief').click();await expect(page.locator('[data-act=close]')).toHaveCount(0);
   await page.evaluate(()=>{S.owned.bandana='2026-01-01';save();render()});await page.locator('header [data-act=screen][data-v=shipyard],.bottom-nav [data-act=screen][data-v=shipyard]').first().click();await page.locator('[data-act=tab][data-v=hat]').click();await page.locator('[data-act=equip][data-v=bandana]').click();await expect(page.locator('#avatarImg')).toHaveAttribute('src','assets/img/captain-bandana.webp');
   await page.locator('.bottom-nav [data-v=deck]').click();
-  await expect(page.locator('.deck-captain')).toHaveAttribute('src','assets/deck/captain-bandana.webp');
+  await expect(page.locator('.deck-gear-hat')).toHaveAttribute('src','assets/img/captain-bandana.webp');
 });
 test('invalid import leaves storage unchanged and hostile IDs cannot inject markup',async({page})=>{
   const old=await page.evaluate(()=>localStorage.getItem('voyage-log-v1'));await page.locator('header [data-act=screen][data-v=settings],.bottom-nav [data-act=screen][data-v=settings]').click();
@@ -39,13 +74,13 @@ test('overnight rollover follows today and respects browsing history',async({pag
 });
 test('offline PWA reloads a cached subpath and all tabs',async({page,context})=>{
   await page.evaluate(()=>navigator.serviceWorker.ready);await page.reload();await page.waitForFunction(()=>!!navigator.serviceWorker.controller);await context.setOffline(true);await page.reload();await expect(page.locator('#captainsDeck')).toContainText('סיפון הקפטן');
-  expect(await page.locator('.captains-deck').evaluate(async hero=>{
-    const src=getComputedStyle(hero).backgroundImage.slice(5,-2);
-    const image=new Image();
-    image.src=src;
-    await image.decode();
-    return image.naturalWidth;
-  })).toBeGreaterThan(0);
+  await page.getByRole('button',{name:'גלי הסערה'}).click();
+  for(const selector of ['[data-backdrop=waves]','.deck-captain','.first-mate']){
+    expect(await page.locator(selector).evaluate(async image=>{
+      await image.decode();
+      return image.naturalWidth;
+    })).toBeGreaterThan(0);
+  }
   await page.locator('header [data-act=screen][data-v=shipyard],.bottom-nav [data-act=screen][data-v=shipyard]').first().click();await expect(page.locator('.crew-card')).toHaveCount(9);await context.setOffline(false);
 });
 test('keyboard, reduced motion and contrast audit across screens',async({page})=>{
