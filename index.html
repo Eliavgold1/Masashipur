@@ -158,6 +158,24 @@ label{font-weight:800;font-size:14px;display:grid;gap:5px}
 .item p{margin:0;font-size:14px;color:var(--mut);min-height:2.6em}
 .item .btn{padding:8px 14px;min-height:40px;font-size:15px}
 .foot{color:var(--mut);font-size:13px;padding-bottom:36px}
+.brand{display:flex;gap:14px;align-items:center}
+.avatar{width:72px;height:72px;border-radius:50%;flex:none;overflow:hidden;background:radial-gradient(circle at 40% 30%,var(--sea-top),var(--sea-bot));box-shadow:inset 0 3px 0 rgba(255,255,255,.35),0 4px 0 var(--sea-d)}
+.avatar img{width:100%;height:100%;object-fit:cover;object-position:50% 8%}
+.mateband{padding-bottom:22px}
+.mate{display:flex;gap:16px;align-items:center;padding:12px 18px 12px 12px}
+.mate .face{width:78px;height:78px;border-radius:50%;flex:none;overflow:hidden;background:radial-gradient(circle at 40% 30%,#ffe08a,var(--sun) 60%,var(--sun-d));box-shadow:inset 0 -3px 0 rgba(0,0,0,.12)}
+.mate .face img{width:100%;height:100%;object-fit:cover;object-position:50% 10%}
+.bubble{position:relative;flex:1;background:var(--card2);border-radius:20px;padding:10px 16px;font:700 18px/1.3 "Baloo 2",Nunito,sans-serif;box-shadow:inset 0 2px 0 var(--hi)}
+.bubble::before{content:"";position:absolute;left:-9px;top:50%;margin-top:-9px;border:9px solid transparent;border-right-color:var(--card2);border-left:0}
+.bubble small{display:block;font:800 13px Nunito,sans-serif;color:var(--mut);margin-bottom:2px}
+.bubble.cheer{animation:pop .4s ease-out}
+@keyframes pop{0%{transform:scale(.96)}60%{transform:scale(1.02)}100%{transform:none}}
+.scene{margin:-20px -20px 14px;height:clamp(150px,18vw,210px);border-radius:26px 26px 0 0;overflow:hidden}
+.scene img{width:100%;height:100%;object-fit:cover;object-position:65% 45%;display:block}
+.victory{margin-top:14px;border-radius:18px;overflow:hidden;height:170px}
+.victory img{width:100%;height:100%;object-fit:cover;object-position:60% 30%;display:block}
+@media(prefers-reduced-motion:reduce){.bubble.cheer{animation:none}}
+@media(max-width:600px){.avatar{width:56px;height:56px}.mate .face{width:62px;height:62px}.bubble{font-size:16px}.scene{margin:-16px -16px 12px}}
 .bob{animation:bob 3.2s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
 @keyframes bob{50%{transform:translateY(-3px) rotate(-2.5deg)}}
 @media(prefers-reduced-motion:reduce){.bob{animation:none}.track>i,.mbar .f{transition:none}}
@@ -220,7 +238,7 @@ label{font-weight:800;font-size:14px;display:grid;gap:5px}
 </defs></svg>
 
 <header class="band top"><div class="wrap">
-  <div class="brand"><h1>Voyage Log</h1><p id="today"></p></div>
+  <div class="brand"><div class="avatar"><img id="avatarImg" src="assets/img/captain-tricorn.webp" alt="Your captain"></div><div><h1>Voyage Log</h1><p id="today"></p></div></div>
   <div class="stats">
     <div class="pill"><span class="lv" id="lv">1</span><div class="xpw"><span id="rank">Deckhand</span><div class="track"><i id="xpbar" style="width:0"></i></div><small id="xptxt"></small></div></div>
     <div class="pill" title="Gold"><img src="assets/img/icon-gold.webp" alt=""><span id="gold">0</span></div>
@@ -231,6 +249,8 @@ label{font-weight:800;font-size:14px;display:grid;gap:5px}
 </div></header>
 
 <section class="band mapband"><div class="wrap"><div class="fig" id="mapfig"><video id="seaVid" poster="assets/sea-poster.jpg" autoplay muted loop playsinline preload="auto" aria-hidden="true"><source src="assets/sea-loop.mp4" type="video/mp4"><source src="assets/sea-loop.webm" type="video/webm"></video><div class="chip" id="chip"></div><svg id="map" role="img" aria-label="Weekly voyage map"></svg></div></div></section>
+
+<section class="band mateband"><div class="wrap"><div class="clay mate"><div class="face"><img src="assets/img/mate.webp" alt=""></div><div class="bubble" id="mateSay" role="status"></div></div></div></section>
 
 <main class="band"><div class="wrap grid">
   <div class="col">
@@ -265,6 +285,7 @@ label{font-weight:800;font-size:14px;display:grid;gap:5px}
   <form class="settings" id="cfgForm">
     <label for="c-key">Gemini API key<input id="c-key" type="password" autocomplete="off" placeholder="Paste a key from Google AI Studio"><span class="hint" id="keyState"></span></label>
     <label for="c-model">Gemini model<input id="c-model" autocomplete="off"><span class="hint">If Google retires this model, put the current name from AI Studio here.</span></label>
+    <label for="c-mate">Your first mate's name<input id="c-mate" maxlength="30"></label>
     <label for="c-partner">Friday workout partner's name<input id="c-partner" maxlength="40" placeholder="Partner"></label>
     <label for="c-kids">Your kids (ages, interests)<input id="c-kids" maxlength="160"></label>
     <label for="c-place">Where you live (city or area)<input id="c-place" maxlength="80" placeholder="e.g. Haifa"></label>
@@ -335,7 +356,7 @@ const MS=[
 {id:'kids',label:'Weekend activities done',t:1}];
 const KEYLS='voyage-gemini-key';
 const DEFEAT_VIDS=['kraken'];
-const DEF_CFG={model:'gemini-2.5-flash',partner:'',kids:'Kids of mixed ages',place:'',goal:'Lose fat while keeping and building muscle; general fitness',equip:'Commercial gym; at home: bodyweight and a pair of dumbbells'};
+const DEF_CFG={model:'gemini-2.5-flash',partner:'',mate:'Sami',kids:'Kids of mixed ages',place:'',goal:'Lose fat while keeping and building muscle; general fitness',equip:'Commercial gym; at home: bodyweight and a pair of dumbbells'};
 /* built-in workouts: used when no Gemini plan is saved for the day */
 const WORKOUTS={
 gymA:{title:'Full body A',focus:'Squat, push, pull',warmup:['5 min easy bike or rower','Leg swings and arm circles, 10 each','2 light warm-up sets of the first exercise'],
@@ -563,7 +584,7 @@ function renderMode(){
   const k=keyOf(viewDate),d=DD[k]||normDay(),el=$('#modecard'),idx=Math.floor(Date.UTC(viewDate.getFullYear(),viewDate.getMonth(),viewDate.getDate())/864e5);
   if(mode==='brief'){
     const q=QUOTES[idx%QUOTES.length],w=WORDS[idx%WORDS.length],prev=DD[keyOf(addDays(viewDate,-1))]?.refl.next;
-    el.innerHTML=`<div class="hd"><div><h2>Morning deck</h2><div class="sub">${esc(fmtDay(viewDate))}</div></div></div>
+    el.innerHTML=`<div class="scene"><img src="assets/img/scene-morning.webp" alt=""></div><div class="hd"><div><h2>Morning deck</h2><div class="sub">${esc(fmtDay(viewDate))}</div></div></div>
 <div class="deck"><div><div class="quote">“${esc(q[0])}”</div><div class="who">${esc(q[1])}</div>
 <div class="first">${prev?'First move, set last night: '+esc(prev):'No first move saved last night. Pick one quest below and start it.'}</div></div>
 <div class="ar"><div class="sub">Word of the day</div><div class="w" lang="ar">${w[0]}</div><div class="t">${w[1]}</div><div class="m">${w[2]}</div></div></div>`;
@@ -571,7 +592,7 @@ function renderMode(){
   }
   const B=blocksFor(viewDate),miss=B.filter(b=>!d.done[b.id]),g=goals(d),x=dayXP(k);
   const lines=[`${fmt(g.n.k)} kcal ${g.k?'(in range)':g.n.k>T.kMax?`(${fmt(g.n.k-T.kMax)} over)`:`(${fmt(T.kMin-g.n.k)} under)`}`,`${fmt(g.n.p)} g protein ${g.p?'(goal hit)':`(${fmt(T.pMin-g.n.p)} short)`}`,`${(g.n.w/1000).toFixed(2)} L water ${g.w?'(goal hit)':`(${((T.w-g.n.w)/1000).toFixed(2)} short)`}`];
-  el.innerHTML=`<div class="hd"><div><h2>Evening debrief</h2><div class="sub">${esc(fmtDay(viewDate))}</div></div></div>
+  el.innerHTML=`<div class="scene"><img src="assets/img/scene-evening.webp" alt=""></div><div class="hd"><div><h2>Evening debrief</h2><div class="sub">${esc(fmtDay(viewDate))}</div></div></div>
 <div class="haul"><strong>+${x} XP</strong><span class="sub">${B.length-miss.length} of ${B.length} scheduled quests done</span></div>
 <p style="margin:0 0 8px;font-weight:700">${lines.join(' · ')}</p>
 ${miss.length?`<ul class="miss">${miss.map(b=>`<li>Missed or open: ${esc(b.title)} (${hm(b.t0)})</li>`).join('')}</ul>`:'<p class="sub" style="margin:0 0 12px">Every scheduled quest is done.</p>'}
@@ -600,7 +621,7 @@ ${fut?'':`<form class="ff" id="foodForm"><label for="f-n">Food<input id="f-n" re
 }
 function renderBoss(){
   const ws=weekStart(viewDate),st=weekStats(ws),b=bossFor(ws),hp=Math.round((1-st.frac)*100),vid=!st.beaten;
-  if(!$('#bossFig'))$('#bosscard').innerHTML='<div class="boss"><div id="bossFig"></div><div id="bossTop"></div></div><ul class="ms" id="bossMs"></ul>';
+  if(!$('#bossFig'))$('#bosscard').innerHTML='<div class="boss"><div id="bossFig"></div><div id="bossTop"></div></div><ul class="ms" id="bossMs"></ul><div id="bossWin"></div>';
   const wk=keyOf(ws),dv=st.beaten&&DEFEAT_VIDS.includes(b.id)&&!S.seen[wk]&&!RM;
   const f=$('#bossFig'),fk=b.id+(vid?':v':dv?':dv':':d');
   if(f.dataset.k!==fk){f.dataset.k=fk;f.innerHTML=dv?`<div class="bossvid"><video muted playsinline aria-hidden="true"><source src="assets/boss-${b.id}-defeat.mp4" type="video/mp4"><source src="assets/boss-${b.id}-defeat.webm" type="video/webm"></video></div>`:vid?`<div class="bossvid"><video poster="assets/boss-${b.id}-poster.jpg" ${RM?'':'autoplay'} muted loop playsinline aria-hidden="true"><source src="assets/boss-${b.id}.mp4" type="video/mp4"><source src="assets/boss-${b.id}.webm" type="video/webm"></video></div>`
@@ -609,6 +630,7 @@ function renderBoss(){
     if(dv)v.addEventListener('ended',()=>{S.seen[wk]=true;save()},{once:true})}
   $('#bossTop').innerHTML=`<div class="sub">Boss of the week</div><h2>${esc(b.name)}</h2><p>${esc(b.line)}</p>
 <div class="track hp"><i style="width:${hp}%"></i></div><div class="sub" style="margin-top:4px">${st.beaten?'Defeated: +300 XP and 100 gold':`HP ${hp}/100 · hit every milestone to win +300 XP and 100 gold`}</div>`;
+  $('#bossWin').innerHTML=st.beaten?'<div class="victory"><img src="assets/img/scene-victory.webp" alt="Victory"></div>':'';
   $('#bossMs').innerHTML=MS.map(m=>{const c=Math.min(st.c[m.id],m.t);return `<li><span>${m.label}</span><div class="track"><i style="width:${c/m.t*100}%"></i></div><b>${st.c[m.id]}/${m.t}</b></li>`}).join('');
 }
 function renderShop(){
@@ -618,7 +640,7 @@ function renderShop(){
     const own=owns(i.id),eqd=i.slot!=='ability'&&S.eq[i.slot]===i.id;let btn;
     if(i.slot==='ability')btn=own?'<button class="btn soft" disabled>Active</button>':pendingBuy===i.id?`<button class="btn" data-act="buy" data-v="${i.id}">Confirm · ${i.cost} gold</button>`:g>=i.cost?`<button class="btn sea" data-act="buy" data-v="${i.id}">Buy · ${i.cost} gold</button>`:`<button class="btn soft" disabled>Need ${fmt(i.cost-g)} more gold</button>`;
     else btn=eqd?'<button class="btn soft" disabled>Equipped</button>':own?`<button class="btn sea" data-act="equip" data-v="${i.id}">Equip</button>`:pendingBuy===i.id?`<button class="btn" data-act="buy" data-v="${i.id}">Confirm · ${i.cost} gold</button>`:g>=i.cost?`<button class="btn sea" data-act="buy" data-v="${i.id}">Buy · ${i.cost} gold</button>`:`<button class="btn soft" disabled>Need ${fmt(i.cost-g)} more gold</button>`;
-    const IMGS={'second-wind':'ability-second-wind','iron-belly':'ability-iron-belly','tailwind':'ability-tailwind',crab:'pet-crab',parrot:'pet-parrot',spoons:'flag-spoons',compass:'flag-compass',midnight:'ship-hull-midnight'};
+    const IMGS={'second-wind':'ability-second-wind','iron-belly':'ability-iron-belly','tailwind':'ability-tailwind',tricorn:'captain-tricorn',bandana:'captain-bandana',bicorne:'captain-bicorne',kelp:'captain-kelp',crab:'pet-crab',parrot:'pet-parrot',spoons:'flag-spoons',compass:'flag-compass',midnight:'ship-hull-midnight'};
     const pv=IMGS[i.id]?`<div class="pv"><img src="assets/img/${IMGS[i.id]}.webp" alt=""></div>`:i.slot==='ability'?abilityIcon(i.id):`<svg viewBox="-75 -112 150 140" aria-hidden="true"><rect x="-75" y="-112" width="150" height="140" fill="url(#waves)"/>${shipSVG({...S.eq,[i.slot]:i.id})}</svg>`;
     return `<div class="item">${pv}<h3>${esc(i.name)}</h3><p>${esc(i.desc)}</p>${btn}</div>`}).join('');
 }
@@ -703,9 +725,28 @@ Return JSON only, in English: {"ideas":[{"title":"","where":"","duration":"","co
     if(!ideas.length)throw new Error('Gemini returned no usable ideas. Try again.');S.sugg[wk]=ideas;save();msgs.ideas={t:'Fresh ideas saved for this week.'}}
   catch(e){msgs.ideas={t:e.message,err:1}}finally{busy.ideas=false;renderWeekend()}
 }
-function renderSettings(){const c=S.cfg;$('#c-model').value=c.model;$('#c-partner').value=c.partner;$('#c-kids').value=c.kids;$('#c-place').value=c.place;$('#c-goal').value=c.goal;$('#c-equip').value=c.equip;
+function renderSettings(){const c=S.cfg;$('#c-model').value=c.model;$('#c-partner').value=c.partner;$('#c-mate').value=c.mate;$('#c-kids').value=c.kids;$('#c-place').value=c.place;$('#c-goal').value=c.goal;$('#c-equip').value=c.equip;
   $('#c-key').value='';$('#keyState').textContent=getKey()?'A key is saved on this device. Leave empty to keep it.':'No key saved yet. Get one at aistudio.google.com.'}
-function render(){renderTop();renderMode();renderQuests();renderFood();renderWeekend();renderBoss();renderShop();$('#conflict').value=S.set.conflict;drawMap()}
+let cheer=null,cheerT=null;
+function say(t){cheer=t;clearTimeout(cheerT);cheerT=setTimeout(()=>{cheer=null;renderMate()},6000);renderMate(true)}
+const CHEERS=['Aye, Captain! That\u2019s {xp} XP in the hold.','Well sailed! +{xp} XP.','The crew cheers: +{xp} XP!','Another one down. +{xp} XP, Captain.'];
+function mateLine(){
+  const now=new Date(),tk=keyOf(now),k=keyOf(viewDate),mins=minsNow(),d=DD[tk],B=blocksFor(now),ws=weekStart(viewDate),st=weekStats(ws),boss=bossFor(ws);
+  if(st.beaten)return `We sank ${boss.name}! The treasure is ours, Captain.`;
+  if(k!==tk)return k<tk?'Looking back at the log? Fill in anything we missed.':'Charting ahead. These quests open on the day.';
+  const cur=B.find(b=>mins>=b.t0&&mins<b.t1&&!d?.done[b.id]&&b.id!=='work');
+  if(cur)return `It\u2019s ${cur.title.toLowerCase()} time. I\u2019ll hold the wheel, you go.`;
+  if(mode==='debrief'&&!d?.closed)return 'Before we drop anchor: one win, one lesson, and your first move for tomorrow.';
+  const g=d?goals(d):{n:{k:0,p:0,w:0}};
+  if(mins>=14*60&&g.n.w<1250)return `Drink up, Captain. ${((T.w-g.n.w)/1000).toFixed(1)} L of water still to go today.`;
+  if(mins>=15*60&&g.n.p<T.pMin)return `Galley report: ${fmt(T.pMin-g.n.p)} g of protein to go. Tuna or cottage cheese?`;
+  const w=now.getDay();if(w>=5&&!(DD[tk]?.acts||[]).length)return 'Shore leave! Pick something fun with the kids in the weekend planner.';
+  const next=B.find(b=>!d?.done[b.id]&&b.t0>mins);
+  if(next)return `Next on the chart: ${next.title} at ${hm(next.t0)}.`;
+  return `${Math.round((1-st.frac)*100)} HP left on ${boss.name}. Every quest is a cannonball.`;
+}
+function renderMate(pop){const el=$('#mateSay');el.innerHTML=`<small>${esc(S.cfg.mate||'Sami')}, first mate</small>${esc(cheer||mateLine())}`;el.classList.toggle('cheer',!!pop);if(pop){void el.offsetWidth}}
+function render(){$('#avatarImg').src='assets/img/captain-'+(['tricorn','bandana','bicorne','kelp'].includes(S.eq.hat)?S.eq.hat:'tricorn')+'.webp';renderMate();renderTop();renderMode();renderQuests();renderFood();renderWeekend();renderBoss();renderShop();$('#conflict').value=S.set.conflict;drawMap()}
 
 /* ---------- storage ---------- */
 let saveWarned=false;
@@ -720,9 +761,9 @@ function exportData(){const blob=new Blob([JSON.stringify({app:'voyage-log',v:2,
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act,v=t.dataset.v,k=keyOf(viewDate);
   if(a!=='buy')pendingBuy=null;if(a!=='reset'&&pendingReset){pendingReset=false;$('#resetBtn').textContent='Reset all progress'}
-  if(a==='mode'){mode=v;renderTop();renderMode();return}
+  if(a==='mode'){mode=v;renderTop();renderMode();renderMate();return}
   if(a==='nav'){viewDate=v==='0'?new Date():addDays(viewDate,+v);msgs={};render();return}
-  if(a==='done'){const b=blocksFor(viewDate).find(x=>x.id===t.dataset.id);if(!b||lockAt(b,k)!=null)return;day(k).done[b.id]=v||true;if(b.id==='workout'&&!day(k).plan)day(k).plan=libPlan(viewDate);touch();render();return}
+  if(a==='done'){const b=blocksFor(viewDate).find(x=>x.id===t.dataset.id);if(!b||lockAt(b,k)!=null)return;day(k).done[b.id]=v||true;if(b.id==='workout'&&!day(k).plan)day(k).plan=libPlan(viewDate);touch();render();say(CHEERS[Math.floor(Math.random()*CHEERS.length)].replace('{xp}',blockXP(b,v||true,k)));return}
   if(a==='undo'){delete day(k).done[t.dataset.id];touch();render();return}
   if(a==='water'){const d=day(k);d.water=Math.max(0,d.water+(+v));touch();render();return}
   if(a==='delfood'){day(k).food.splice(+v,1);touch();render();return}
@@ -735,7 +776,7 @@ document.addEventListener('click',e=>{
   if(a==='accept'){const ws=weekStart(viewDate),ideas=S.sugg[keyOf(ws)]||libIdeas(ws),i=ideas[+t.dataset.i],dk=t.dataset.k;
     if(i&&/^\d{4}-\d\d-\d\d$/.test(dk)){if(!S.sugg[keyOf(ws)])S.sugg[keyOf(ws)]=ideas;day(dk).acts.push({...i,status:'planned'});touch();render()}return}
   if(a==='actset'||a==='actdel'){const d=DD[t.dataset.k],i=+t.dataset.i;if(!d||!d.acts[i])return;
-    if(a==='actdel')d.acts.splice(i,1);else{if(v!=='planned'&&t.dataset.k>keyOf(new Date()))return;d.acts[i].status=v}touch();render();return}
+    if(a==='actdel')d.acts.splice(i,1);else{if(v!=='planned'&&t.dataset.k>keyOf(new Date()))return;d.acts[i].status=v}touch();render();if(v==='done')say('Best kind of treasure: time with the kids. +40 XP.');return}
   if(a==='tab'){tab=v;renderShop();return}
   if(a==='equip'){const i=item(v);if(i&&owns(v)){S.eq[i.slot]=v;touch();renderShop();drawMap()}return}
   if(a==='buy'){const i=item(v);if(!i||owns(v))return;if(pendingBuy!==v){pendingBuy=v;renderShop();return}
@@ -749,7 +790,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('submit',e=>{
   if(e.target.id==='cfgForm'){e.preventDefault();const c=S.cfg,val=id=>$(id).value.trim();
-    c.model=val('#c-model')||DEF_CFG.model;c.partner=val('#c-partner');c.kids=val('#c-kids')||DEF_CFG.kids;c.place=val('#c-place');c.goal=val('#c-goal')||DEF_CFG.goal;c.equip=val('#c-equip')||DEF_CFG.equip;
+    c.model=val('#c-model')||DEF_CFG.model;c.partner=val('#c-partner');c.mate=val('#c-mate')||DEF_CFG.mate;c.kids=val('#c-kids')||DEF_CFG.kids;c.place=val('#c-place');c.goal=val('#c-goal')||DEF_CFG.goal;c.equip=val('#c-equip')||DEF_CFG.equip;
     const key=val('#c-key');let kmsg='';if(key){try{localStorage.setItem(KEYLS,key);kmsg=' Key saved on this device.'}catch(err){kmsg=' This browser blocked saving the key.'}}
     save();render();renderSettings();$('#cfgMsg').textContent='Settings saved.'+kmsg;return}
   if(e.target.id!=='foodForm')return;e.preventDefault();
@@ -762,7 +803,7 @@ $('#importFile').addEventListener('change',async e=>{const f=e.target.files?.[0]
     $('#importAsk').innerHTML=`<button class="btn" data-act="doimport">Replace this device's data with the backup (${Object.keys(j.DD).length} days)</button>`}
   catch(err){importData=null;$('#importAsk').textContent='That file is not a Voyage Log backup.'}});
 const ro=new ResizeObserver(()=>drawMap());ro.observe($('#mapfig'));
-setInterval(()=>{renderQuests();if(mode==='brief')renderTop()},60000);
+setInterval(()=>{renderQuests();if(!cheer)renderMate();if(mode==='brief')renderTop()},60000);
 
 if(RM){const v=$('#seaVid');v.removeAttribute('autoplay');v.pause()}
 loadLocal();render();renderSettings();save();
