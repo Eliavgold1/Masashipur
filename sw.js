@@ -1,5 +1,5 @@
 /* Voyage Log service worker: offline app shell, cache-first assets. Bump VERSION on every release. */
-const VERSION='v3';
+const VERSION='v4';
 const CACHE='voyage-log-'+VERSION;
 const CORE=[
   './',
@@ -60,7 +60,10 @@ const CORE=[
   'assets/img/scene-evening.webp',
   'assets/img/scene-morning.webp',
   'assets/img/scene-victory.webp',
+  'assets/img/ship-coral.webp',
+  'assets/img/ship-drift.webp',
   'assets/img/ship-hull-midnight.webp',
+  'assets/img/ship-midnight.webp',
   'assets/icons/apple-touch-icon.png',
   'assets/icons/icon-192.png',
   'assets/icons/icon-512.png',

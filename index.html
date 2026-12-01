@@ -192,16 +192,20 @@ label{font-weight:600;font-size:14px;display:grid;gap:6px}
 .mt .note{font-size:13px;font-weight:500}
 .water{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .foods{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:6px}
+.ftext{display:grid;gap:8px;margin-top:16px}
+.ftext textarea{min-height:70px}
+.foods li small{display:block;font-size:13px;color:var(--mut);font-weight:400}
+.foods li.unknown{background:var(--warn-bg)}
+.foods li.editing{grid-template-columns:minmax(0,1fr) 90px 90px auto}
+.foods li.editing label{font-size:12px}
+.foods li.editing input{padding:6px 8px}
+.fbtns{display:flex}
 .foods li{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:12px;align-items:center;padding:6px 14px 6px 6px;border-radius:var(--r-sm);background:var(--card-2);font-size:15px}
 .foods li span{white-space:nowrap;color:var(--mut);font-variant-numeric:tabular-nums}
 .foods .x{display:grid;place-items:center;border:0;background:none;width:40px;height:40px;border-radius:50%;color:var(--mut)}
 .foods .x:hover{background:var(--card-3);color:var(--ink)}
 .empty{color:var(--mut);font-size:15px;margin:12px 0 0}
 .ff{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end;margin-top:14px}
-.presets{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.presets button{border:2px solid var(--line);background:var(--card);border-radius:99px;padding:6px 12px;font-size:14px;min-height:38px}
-.presets button:hover{border-color:var(--sea);color:var(--sea-d)}
-.presets button span{color:var(--mut);margin-inline-start:6px;font-variant-numeric:tabular-nums}
 
 /* weekend */
 .acts{list-style:none;margin:0;padding:0;display:grid;gap:10px}
@@ -357,6 +361,7 @@ label{font-weight:600;font-size:14px;display:grid;gap:6px}
 <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
 <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
 <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></symbol>
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
 <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
 <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></symbol>
@@ -538,7 +543,53 @@ const STORIES=[
 'צללתי עד שונית האלמוגים. אלמוג גדל מילימטר בשנה, ובכל זאת בונה איים שלמים. {g} זהב בשקית.',
 'פגשתי את המלחים של אדמירל גלילה. הם נראו עייפים. סיפרתי להם שאצלנו הולכים לישון בזמן. {g} זהב בכיס.',
 'מצאתי דף מיומן של קפטן אחר: "היום עשיתי מה שאמרתי שאעשה." תליתי אותו ליד ההגה, ועוד {g} זהב.'];
-const PRESETS=[['יוגורט יווני 0%, 200 גרם',120,20],['חזה עוף מבושל, 150 גרם',250,46],['2 ביצים גדולות',145,13],['טונה במים, 100 גרם',115,26],['שייק חלבון, סקופ אחד',120,24],['קוטג׳ 5%, 250 גרם',240,28]];
+/* built-in estimator: [pattern, name, kcal/100g, protein/100g, grams in one unit, unit name]. Approximate values for common Israeli foods. */
+const FOODS=[
+[/חמאת בוטנים/,'חמאת בוטנים',590,25,16,'כף'],[/שייק חלבון|אבקת חלבון|סקופ/,'שייק חלבון',400,80,30,'סקופ'],[/מעדן חלבון|\bפרו\b|\bgo\b/i,'מעדן חלבון',75,10,200,'גביע'],
+[/יוגורט יווני/,'יוגורט יווני',60,10,200,'גביע'],[/יוגורט/,'יוגורט',65,4,200,'גביע'],[/קוטג/,'קוטג׳ 5%',95,11,250,'גביע'],
+[/גבינה צהובה/,'גבינה צהובה',330,26,20,'פרוסה'],[/גבינה/,'גבינה לבנה',95,9,30,'כף'],[/חביתה/,'חביתה',190,13,110,'חביתה'],[/ביצ/,'ביצה',143,12.6,50,'ביצה'],
+[/חזה עוף/,'חזה עוף',165,31,150,'מנה'],[/שניצל/,'שניצל',260,18,150,'שניצל'],[/שווארמה/,'שווארמה',250,18,250,'מנה'],[/פרגית|ירכ|עוף/,'עוף',210,26,150,'מנה'],
+[/טונה/,'טונה במים',116,26,110,'קופסה'],[/סלמון/,'סלמון',208,22,150,'מנה'],[/(^|\s)דג/,'דג',120,22,150,'מנה'],[/המבורגר|קציצ/,'קציצת בשר',250,20,120,'קציצה'],
+[/סטייק|אנטריקוט|בשר/,'בשר בקר',250,26,200,'מנה'],[/טופו/,'טופו',145,15,100,'מנה'],[/(קפה|הפוך|קפוצ'ינו|נס)(\s*ב?חלב)?/,'קפה עם חלב',40,2,100,'כוס'],[/חלב(?!ון)/,'חלב 3%',60,3.3,240,'כוס'],
+[/לחמני/,'לחמניה',270,9,70,'לחמניה'],[/פית/,'פיתה',260,9,80,'פיתה'],[/לחם|פרוס/,'לחם',250,9,30,'פרוסה'],
+[/אורז/,'אורז מבושל',130,2.7,160,'כוס'],[/פסטה|ספגטי|מקרוני/,'פסטה מבושלת',157,5.8,140,'כוס'],[/פתיתים/,'פתיתים',150,5,140,'כוס'],[/קינואה/,'קינואה',120,4.4,150,'כוס'],
+[/צ'יפס|ציפס|צ׳יפס/,'צ׳יפס',312,3.4,150,'מנה'],[/תפוח אדמה|תפוחי אדמה|תפו"א/,'תפוח אדמה',77,2,150,'יחידה'],[/בטט/,'בטטה',86,1.6,200,'יחידה'],
+[/עדשים/,'עדשים',116,9,200,'כוס'],[/שעועית|חומוס גרגירים/,'קטניות מבושלות',120,8,150,'כוס'],[/מרק/,'מרק',50,3,300,'קערה'],
+[/חומוס/,'חומוס',250,8,30,'כף'],[/טחינה/,'טחינה מוכנה',290,8,20,'כף'],[/פלאפל/,'פלאפל',330,13,17,'כדור'],
+[/סלט|ירקות/,'סלט ירקות',30,1,250,'צלחת'],[/מלפפון/,'מלפפון',15,.7,100,'יחידה'],[/עגבני/,'עגבנייה',18,.9,120,'יחידה'],
+[/תפוח(?!\s*אדמה)|תפוחים/,'תפוח',52,.3,180,'יחידה'],[/בננ/,'בננה',89,1.1,120,'יחידה'],[/תמר/,'תמר',277,1.8,24,'יחידה'],[/תפוז/,'תפוז',47,.9,150,'יחידה'],[/ענבים/,'ענבים',69,.7,150,'כוס'],[/אבוקדו/,'אבוקדו',160,2,150,'יחידה'],
+[/שקדים|אגוז|קשיו|בוטנים|פיסטוק/,'אגוזים',600,20,30,'חופן'],[/שמן/,'שמן',884,0,14,'כף'],[/שיבולת שועל|קוואקר|דייס/,'שיבולת שועל',380,13,40,'מנה'],[/גרנולה/,'גרנולה',470,10,50,'מנה'],
+[/עוגיי|עוגיות/,'עוגייה',480,6,15,'עוגייה'],[/עוג/,'עוגה',380,5,80,'פרוסה'],[/שוקולד/,'שוקולד',540,7,20,'קוביות'],
+[/במבה/,'במבה',540,15,25,'שקית'],[/ביסלי/,'ביסלי',480,9,35,'שקית'],[/פיצה/,'פיצה',266,11,110,'משולש'],[/סושי/,'סושי',150,5,30,'יחידה'],
+[/בירה/,'בירה',43,.5,330,'בקבוק'],[/יין/,'יין',83,0,150,'כוס'],[/דבש/,'דבש',304,0,21,'כף'],[/סוכר/,'סוכר',400,0,4,'כפית']];
+const NUMW={'חצי':.5,'רבע':.25,'אחד':1,'אחת':1,'שתי':2,'שתיים':2,'שני':2,'שניים':2,'זוג':2,'שלוש':3,'שלושה':3,'ארבע':4,'ארבעה':4,'חמש':5,'חמישה':5,'שש':6,'שישה':6};
+function localFood(text){const out=[];text=text.replace(/(קפה|הפוך|קפוצ'ינו|נס|תה)\s+עם\s+(קצת\s+)?חלב/g,'$1 בחלב');
+  for(let seg of text.split(/\n|,|،|;|\+| עם | ועוד |\sו(?=\d|חצי|כוס|כף|כפית|פרוס|קערה|צלחת|פית|ביצ)/)){seg=seg.trim();if(!seg)continue;
+    let num=null;const m=seg.match(/(\d+(?:[.,]\d+)?)/);if(m)num=parseFloat(m[1].replace(',','.'));else{for(const w in NUMW)if(new RegExp('(^|\\s)'+w+'(\\s|$)').test(seg)){num=NUMW[w];break}}
+    if(/וחצי/.test(seg))num=(num||1)+.5;
+    let rest=seg,first=true,hit=false;
+    for(const [re,name,k100,p100,ug,un] of FOODS){if(!re.test(rest))continue;hit=true;rest=rest.replace(re,' ');
+      const n=first?(num??1):1;let g;
+      if(first&&/ק"ג|ק״ג|קילו/.test(seg))g=n*1000;
+      else if(first&&num!=null&&/גרם|גר'|גר׳|\dג(\s|$)|מ"ל|מ״ל|(^|\s)מל(\s|$)/.test(seg))g=num;
+      else if(first&&/כפית|כפיות/.test(seg))g=n*(un==='כפית'?ug:5);
+      else if(first&&/כף|כפות/.test(seg))g=n*(un==='כף'?ug:15);
+      else if(first&&/כוס|כוסות/.test(seg))g=n*(un==='כוס'?ug:200);
+      else if(first&&/חופן/.test(seg))g=n*30;
+      else if(first&&/קערה/.test(seg))g=n*300;
+      else if(first&&/צלחת/.test(seg))g=n*250;
+      else g=n*ug;
+      out.push({n:first?seg.slice(0,80):name,q:`${Math.round(g)} גרם בערך`,k:Math.round(g*k100/100),p:Math.round(g*p100/100),src:'local'});first=false}
+    if(!hit)out.push({n:seg.slice(0,80),q:'',k:0,p:0,src:'unknown'})}
+  return out}
+async function estimateFood(text){
+  const prompt=`Estimate calories and protein for this food log, written in Hebrew free text by an Israeli adult. It may describe one meal or several.
+Food log: <<<${text}>>>
+Split it into separate items. Use typical Israeli products and portion sizes. If an amount is missing, assume a typical portion and state the assumed amount. Count cooking oil or sauces only if mentioned or clearly implied (e.g. fried schnitzel). Be realistic, not optimistic.
+Return JSON only: {"items":[{"name":"short Hebrew name","amount":"Hebrew amount, e.g. 2 יחידות / 150 גרם","kcal":0,"protein":0}]}`;
+  const r=await gemini(prompt,.2),items=(Array.isArray(r?.items)?r.items:Array.isArray(r)?r:[]).map(i=>({n:str(i?.name,80),q:str(i?.amount,40),k:Math.max(0,Math.round(+i?.kcal||0)),p:Math.max(0,Math.round(+i?.protein||0)),src:'gemini'})).filter(i=>i.n);
+  if(!items.length)throw new Error('empty');return items}
+let editFood=null;
 
 let S=fresh(), DD={}, viewDate=new Date(), mode=minsNow()>=17*60?'debrief':'brief', tab='supply', pendingBuy=null, pendingReset=false;
 let busy={}, msgs={}, importData=null, shuffleN=0;
@@ -558,7 +609,7 @@ function normProfile(v){const f=fresh();v=v||{};const sugg={};
   const dates=o=>{const r={};for(const w in (o||{}))if(/^\d{4}-\d\d-\d\d$/.test(w))r[w]=true;return r};
   return{v:2,owned:typeof v.owned==='object'&&v.owned?{...v.owned}:{},eq:{...f.eq,...(v.eq||{})},set:{...f.set,...(v.set||{})},cfg,sugg,seen:dates(v.seen),anchorsBought:Math.max(0,Math.min(999,parseInt(v.anchorsBought)||0)),anchorUsed:dates(v.anchorUsed),read:dates(v.read),goals:Array.isArray(v.goals)?v.goals.map(normGoal).filter(Boolean).slice(0,12):[]}}
 function normDay(v){v=v||{};const acts=Array.isArray(v.acts)?v.acts.map(a=>{const i=normIdea(a);return i&&{...i,status:['planned','done','skipped'].includes(a.status)?a.status:'planned'}}).filter(Boolean):[];
-  return{done:typeof v.done==='object'&&v.done?{...v.done}:{},food:Array.isArray(v.food)?v.food.map(f=>({n:String(f.n||'Food').slice(0,60),k:+f.k||0,p:+f.p||0})):[],water:+v.water||0,refl:{win:'',lesson:'',next:'',...(v.refl||{})},closed:!!v.closed,plan:normPlan(v.plan),acts}}
+  return{done:typeof v.done==='object'&&v.done?{...v.done}:{},food:Array.isArray(v.food)?v.food.map(f=>({n:String(f.n||'מזון').slice(0,80),q:String(f.q||'').slice(0,40),k:Math.max(0,Math.round(+f.k||0)),p:Math.max(0,Math.round(+f.p||0)),src:['gemini','local','unknown','manual'].includes(f.src)?f.src:'manual'})):[],water:+v.water||0,refl:{win:'',lesson:'',next:'',...(v.refl||{})},closed:!!v.closed,plan:normPlan(v.plan),acts}}
 const day=k=>DD[k]||(DD[k]=normDay());
 const has=(id,k)=>!!S.owned[id]&&S.owned[id]<=k;
 const owns=id=>(item(id)?.cost===0)||!!S.owned[id];
@@ -697,6 +748,14 @@ function petSVG(p){
   if(p==='crab')return '<g><ellipse cx="40" cy="-22" rx="11" ry="7" fill="#e24a32"/><ellipse cx="37" cy="-25" rx="4" ry="2" fill="#fff" opacity=".4"/><path d="M35,-28 L34,-34 M45,-28 L46,-34" stroke="#c03a1f" stroke-width="2"/><circle cx="34" cy="-35" r="2.2" fill="#222"/><circle cx="46" cy="-35" r="2.2" fill="#222"/><circle cx="27" cy="-27" r="4" fill="#e24a32"/><circle cx="53" cy="-27" r="4" fill="#e24a32"/></g>';
   return '';
 }
+const HULLIMG={drift:'ship-drift',coralhull:'ship-coral',midnight:'ship-midnight'};
+function shipMapSVG(eq,hull){const I='assets/img/',hat=['tricorn','bandana','bicorne','kelp'].includes(eq.hat)?eq.hat:'tricorn';
+  return `<ellipse cx="0" cy="7" rx="60" ry="8" fill="#063845" opacity=".35"/>
+<image href="${I}captain-${hat}.webp" x="6" y="-100" width="56" height="66" preserveAspectRatio="xMidYMax meet"/>
+<image href="${I}${HULLIMG[eq.hull]||'ship-drift'}.webp" x="-65" y="-131" width="130" height="143" preserveAspectRatio="xMidYMax meet"/>
+${eq.pet==='crab'||eq.pet==='parrot'?`<image href="${I}pet-${eq.pet}.webp" x="-44" y="-78" width="30" height="30" preserveAspectRatio="xMidYMax meet"/>`:''}
+${eq.flag==='spoons'||eq.flag==='compass'?`<image href="${I}flag-${eq.flag}.webp" x="4" y="-146" width="38" height="36" preserveAspectRatio="xMinYMid meet"/>`:''}
+<g transform="translate(0,-26)">${stormSVG(hull)}</g>`}
 function stormSVG(h){if(h==null||h>=50)return '';const rain=[...Array(7)].map((_,i)=>`<path d="M${-40+i*13},-112 l-5,14" stroke="#9fc3d6" stroke-width="2.5" stroke-linecap="round" opacity=".85"/>`).join('');
   return `<g><ellipse cx="-14" cy="-128" rx="30" ry="15" fill="#4f5d6e"/><ellipse cx="14" cy="-132" rx="26" ry="17" fill="#5f6d80"/><ellipse cx="-2" cy="-122" rx="38" ry="12" fill="#465364"/><path d="M6,-118 l-8,14 h8 l-6,12" stroke="#ffd34d" stroke-width="3" fill="none" stroke-linejoin="round"/>${rain}</g>${h<25?'<path d="M-30,-10 l6,8 l-4,6 M14,-12 l-5,9 l5,5" stroke="#2b1b10" stroke-width="2" fill="none" opacity=".7"/>':''}`}
 function shipSVG(eq,hull){
@@ -760,8 +819,8 @@ function drawMap(){
   const[bx,by]=P[8],bs=r*3.6;
   s+=`<image href="${IMG}boss-${boss.id}${st.beaten?'-defeated':''}.webp" x="${bx-bs/2}" y="${by-bs*.62}" width="${bs}" height="${bs}" preserveAspectRatio="xMidYMax meet"/>`;
   s+=`<text x="${bx}" y="${by+bs*.38+14}" text-anchor="middle" font-family="Fredoka,Rubik,sans-serif" font-weight="600" font-size="15" fill="#fff" style="paint-order:stroke;stroke:#0d5868;stroke-width:4px">${st.beaten?'הובס':'בוס'}</text>`;
-  shipSc=Math.max(.36,Math.min(.75,W/1450));
-  s+=`<g id="ship"><g class="bob">${shipSVG(S.eq,weekHull(ws))}</g></g>`;
+  shipSc=Math.max(.42,Math.min(.92,W/1250));
+  s+=`<g id="ship"><g class="bob">${shipMapSVG(S.eq,weekHull(ws))}</g></g>`;
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
   routeEl=svg.querySelector('#wake');wakeEl=routeEl;shipEl=svg.querySelector('#ship');
   const meas=svg.querySelector('#meas');anchors=[0];
@@ -775,7 +834,7 @@ function drawMap(){
 function voyageFrac(st){return st.per.reduce((a,p)=>a+p.dn/p.tot,0)/8+(st.beaten?1/8:0)}
 function placeShip(f){if(!routeEl)return;f=Math.max(0,Math.min(1,f));const seg=Math.min(7,Math.floor(f*8)),loc=f*8-seg;
   const L=anchors[seg]+loc*(anchors[seg+1]-anchors[seg]),p=routeEl.getPointAtLength(L);
-  shipEl.setAttribute('transform',`translate(${p.x.toFixed(1)},${(p.y-4).toFixed(1)}) scale(${-shipSc},${shipSc})`);
+  shipEl.setAttribute('transform',`translate(${p.x.toFixed(1)},${(p.y-4).toFixed(1)}) scale(${shipSc},${shipSc})`);
   wakeEl.setAttribute('stroke-dasharray',`${L.toFixed(1)} ${routeLen+10}`)}
 function sailTo(t){const from=shipFrac;if(RM||Math.abs(t-from)<.001){shipFrac=t;placeShip(t);return}
   const t0=performance.now(),dur=1500;const step=now=>{const u=Math.min(1,(now-t0)/dur),e=u<.5?2*u*u:1-((-2*u+2)**2)/2;shipFrac=from+(t-from)*e;placeShip(shipFrac);tween=u<1?requestAnimationFrame(step):null};tween=requestAnimationFrame(step)}
@@ -847,9 +906,11 @@ function renderFood(){
 ${meter('חלבון',fmt(g.n.p),150,T.pMin,T.pMax,'גרם','linear-gradient(180deg,#c3a2f0,#7b5ea7)',pn,g.p)}
 ${meter('מים',(g.n.w/1000).toFixed(2),3,2.5,3,'ליטר','linear-gradient(180deg,#7fe3ee,#1b93a8)',wn,g.w)}</div>
 ${fut?'':`<div class="water"><button class="btn sea" data-act="water" data-v="250">${ic('plus')}250 מ״ל</button><button class="btn sea" data-act="water" data-v="500">${ic('plus')}500 מ״ל</button><button class="btn soft" data-act="water" data-v="-250">${ic('minus')}250 מ״ל</button></div>`}
-${d.food.length?`<ul class="foods">${d.food.map((f,i)=>`<li><b>${esc(f.n)}</b><span>${fmt(f.k)} קל׳</span><span>${fmt(f.p)} גר׳</span><button class="x" data-act="delfood" data-v="${i}" aria-label="הסרת ${esc(f.n)}">${ic('x')}</button></li>`).join('')}</ul>`:`<p class="empty">${fut?'היום הזה עוד לא הגיע.':'עוד לא נרשם כלום. הרישום הראשון שווה 10 XP.'}</p>`}
-${fut?'':`<form class="ff" id="foodForm"><label for="f-n">מה אכלת<input id="f-n" required maxlength="60" placeholder="למשל מרק עדשים"></label><label for="f-k">קלוריות<input id="f-k" type="number" min="0" max="3000" required inputmode="numeric"></label><label for="f-p">חלבון (גרם)<input id="f-p" type="number" min="0" max="300" required inputmode="numeric"></label><button class="btn" type="submit">${ic('plus')}הוספה</button></form>
-<div class="presets">${PRESETS.map((p,i)=>`<button data-act="preset" data-v="${i}">${esc(p[0])}<span>${p[1]} קל׳, ${p[2]} גר׳</span></button>`).join('')}</div>`}`;
+${fut?'':`<form class="ftext" id="foodForm"><label for="f-text">מה אכלת, ובערך כמה<textarea id="f-text" rows="2" maxlength="600" placeholder="למשל: 2 ביצים, פרוסת לחם עם כף טחינה, סלט ירקות וכוס קפה עם חלב"></textarea></label>
+<div class="row-btns" style="margin-top:0"><button class="btn" type="submit" ${busy.food?'disabled':''}>${busy.food?'מחשב…':'חישוב והוספה'}</button><span class="hint">${getKey()?'Gemini מעריך קלוריות וחלבון. כל מספר אפשר לתקן אחרי ההוספה.':'בלי מפתח Gemini, ההערכה לפי טבלה מובנית של מאכלים נפוצים. עם מפתח היא מדויקת יותר.'}</span></div>
+${msgs.food?`<div class="msg${msgs.food.err?' err':''}">${esc(msgs.food.t)}</div>`:''}</form>`}
+${d.food.length?`<ul class="foods">${d.food.map((f,i)=>editFood===i?`<li class="editing"><b>${esc(f.n)}</b><label>קלוריות<input id="ef-k" type="number" min="0" max="5000" inputmode="numeric" value="${f.k}"></label><label>חלבון<input id="ef-p" type="number" min="0" max="400" inputmode="numeric" value="${f.p}"></label><button class="mini" data-act="savefood" data-v="${i}">שמירה</button></li>`
+  :`<li class="${f.src==='unknown'?'unknown':''}"><div><b>${esc(f.n)}</b>${f.q||f.src==='unknown'?`<small>${f.src==='unknown'?'לא זוהה. אפשר לתקן ידנית':esc(f.q)}</small>`:''}</div><span>${fmt(f.k)} קל׳</span><span>${fmt(f.p)} גר׳ חלבון</span><span class="fbtns"><button class="x" data-act="editfood" data-v="${i}" aria-label="תיקון ${esc(f.n)}">${ic('edit')}</button><button class="x" data-act="delfood" data-v="${i}" aria-label="הסרת ${esc(f.n)}">${ic('x')}</button></span></li>`).join('')}</ul>`:`<p class="empty">${fut?'היום הזה עוד לא הגיע.':'עוד לא נרשם כלום. הרישום הראשון שווה 10 XP.'}</p>`}`;
 }
 function renderBoss(){
   const ws=weekStart(viewDate),st=weekStats(ws),b=bossFor(ws),hp=Math.round((1-st.frac)*100),vid=!st.beaten;
@@ -869,7 +930,7 @@ function hullHTML(h,beaten){return `<div class="hpline"><span>גוף הספינ�
 function renderShop(){
   const g=totals().gold;
   $('#tabs').innerHTML=TABS.map(([id,l])=>`<button class="btn small" aria-pressed="${tab===id}" data-act="tab" data-v="${id}">${l}</button>`).join('');
-  const IMGS={'second-wind':'ability-second-wind',anchor:'ability-iron-belly','tailwind':'ability-tailwind',tricorn:'captain-tricorn',bandana:'captain-bandana',bicorne:'captain-bicorne',kelp:'captain-kelp',crab:'pet-crab',parrot:'pet-parrot',spoons:'flag-spoons',compass:'flag-compass',midnight:'ship-hull-midnight'};
+  const IMGS={'second-wind':'ability-second-wind',anchor:'ability-iron-belly','tailwind':'ability-tailwind',tricorn:'captain-tricorn',bandana:'captain-bandana',bicorne:'captain-bicorne',kelp:'captain-kelp',crab:'pet-crab',parrot:'pet-parrot',spoons:'flag-spoons',compass:'flag-compass',drift:'ship-drift',coralhull:'ship-coral',midnight:'ship-midnight',plain:'ship-drift',none:'ship-drift'};
   const buyBtn=i=>pendingBuy===i.id?`<button class="btn" data-act="buy" data-v="${i.id}">אישור קנייה: ${i.cost} זהב</button>`:g>=i.cost?`<button class="btn sea" data-act="buy" data-v="${i.id}">קנייה ב־${i.cost} זהב</button>`:`<button class="btn soft" disabled>חסרים ${fmt(i.cost-g)} זהב</button>`;
   $('#items').innerHTML=ITEMS.filter(i=>i.slot===tab).map(i=>{
     const own=owns(i.id),eqd=i.slot!=='ability'&&S.eq[i.slot]===i.id;let btn;
@@ -925,11 +986,11 @@ ${msgs.ideas?`<div class="msg${msgs.ideas.err?' err':''}">${esc(msgs.ideas.t)}</
 <div class="tally"><span>ב${MN[m]}: ${done} בוצעו</span><span>${skipped} לא יצאו לפועל</span></div>`;
 }
 function getKey(){try{return localStorage.getItem(KEYLS)||''}catch(e){return ''}}
-async function gemini(prompt){
+async function gemini(prompt,temp=.9){
   const key=getKey();if(!key)throw new Error('צריך קודם להוסיף מפתח Gemini בהגדרות (בתחתית העמוד).');
   const model=(S.cfg.model||DEF_CFG.model).trim();
   const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
-    body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json',temperature:.9}})});
+    body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json',temperature:temp}})});
   if(!r.ok){let m='';try{m=(await r.json()).error?.message||''}catch(e){}throw new Error(`Gemini החזיר שגיאה ${r.status}${m?': '+m.slice(0,180):''}`)}
   const j=await r.json(),txt=(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('').replace(/^\s*```(json)?|```\s*$/g,'').trim();
   try{return JSON.parse(txt)}catch(e){throw new Error('התשובה מ־Gemini לא הייתה בפורמט תקין. כדאי לנסות שוב.')}
@@ -1034,8 +1095,9 @@ document.addEventListener('click',e=>{
   if(a==='done'){const b=blocksFor(viewDate).find(x=>x.id===t.dataset.id);if(!b||lockAt(b,k)!=null)return;day(k).done[b.id]=v||true;if(b.id==='workout'&&!day(k).plan)day(k).plan=libPlan(viewDate);const fx=blockXP(b,v||true,k),r0=t.getBoundingClientRect(),ghost={getBoundingClientRect:()=>r0};touch();render();flyXP(ghost,fx);if(Date.now()-lvAt>800)say(CHEERS[Math.floor(Math.random()*CHEERS.length)].replace('{xp}',fx));return}
   if(a==='undo'){delete day(k).done[t.dataset.id];touch();render();return}
   if(a==='water'){const d=day(k);d.water=Math.max(0,d.water+(+v));touch();render();return}
-  if(a==='delfood'){day(k).food.splice(+v,1);touch();render();return}
-  if(a==='preset'){const p=PRESETS[+v];day(k).food.push({n:p[0],k:p[1],p:p[2]});touch();render();return}
+  if(a==='delfood'){day(k).food.splice(+v,1);editFood=null;touch();render();return}
+  if(a==='editfood'){editFood=+v;renderFood();$('#ef-k')?.focus();return}
+  if(a==='savefood'){const f=day(k).food[+v];if(f){f.k=Math.max(0,Math.round(+$('#ef-k').value||0));f.p=Math.max(0,Math.round(+$('#ef-p').value||0));f.src='manual'}editFood=null;touch();render();return}
   if(a==='close'){const d=day(k);d.closed=v==='1';touch();render();if(d.closed)say(`היומן נסגר. אני יוצא להרפתקה, ונחזור בבוקר עם סיפור.`);return}
   if(a==='readstory'){S.read[keyOf(new Date())]=true;touch();say('הזהב כבר בקופה. מפליגים הלאה!');renderTop();return}
   if(a==='aiplan'){askPlan();return}
@@ -1078,8 +1140,12 @@ document.addEventListener('submit',e=>{
     const key=val('#c-key');let kmsg='';if(key){try{localStorage.setItem(KEYLS,key);kmsg=' המפתח נשמר במכשיר.'}catch(err){kmsg=' הדפדפן חסם את שמירת המפתח.'}}
     save();render();renderSettings();$('#cfgMsg').textContent='ההגדרות נשמרו.'+kmsg;return}
   if(e.target.id!=='foodForm')return;e.preventDefault();
-  const n=$('#f-n').value.trim(),kc=+$('#f-k').value,p=+$('#f-p').value;if(!n||!(kc>=0)||!(p>=0))return;
-  const k=keyOf(viewDate);day(k).food.push({n:n.slice(0,60),k:kc,p});touch();render();$('#f-n').focus()});
+  const text=$('#f-text').value.trim(),k=keyOf(viewDate);if(!text||busy.food)return;
+  const add=(items,note)=>{day(k).food.push(...items);const kc=items.reduce((a,i)=>a+i.k,0),pr=items.reduce((a,i)=>a+i.p,0),unk=items.filter(i=>i.src==='unknown').length;
+    msgs.food={t:`נוספו ${items.length} פריטים: בערך ${fmt(kc)} קלוריות ו־${fmt(pr)} גרם חלבון.${unk?` ${unk} לא זוהו; אפשר לתקן אותם ידנית.`:''}${note||''}`,err:!!unk};touch();render();say(`רשמתי ביומן המטבח: ${fmt(kc)} קלוריות, ${fmt(pr)} גרם חלבון.`)};
+  if(!getKey()){add(localFood(text));return}
+  busy.food=true;msgs.food=null;renderFood();
+  estimateFood(text).then(items=>{busy.food=false;add(items)}).catch(()=>{busy.food=false;add(localFood(text),' (Gemini לא ענה, אז ההערכה לפי הטבלה המובנית.)')})});
 document.addEventListener('input',e=>{const f=e.target.dataset?.refl;if(!f)return;const k=keyOf(viewDate);day(k).refl[f]=e.target.value.slice(0,140);touch()});
 $('#conflict').addEventListener('change',e=>{S.set.conflict=e.target.value;touch();render()});
 $('#importFile').addEventListener('change',async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;
