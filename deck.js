@@ -217,7 +217,7 @@ function deckHero(mate,boss,stats,hull,weekKey){
         ${pet?`<img class="deck-gear-pet" src="assets/img/pet-${pet}.webp" alt="${esc(item(pet).name)}">`:''}
       </div>
     </div>
-    ${deckBoss(boss,stats,hull,weekKey)}
+    ${deckBoss(boss,stats,weekKey)}
     <div class="deck-figures">
       <div class="deck-actor deck-actor-mate" data-crew="${mate.id}">
         <img class="first-mate" data-mate="${mate.id}" data-portraits="${mate.id}"
@@ -228,20 +228,27 @@ function deckHero(mate,boss,stats,hull,weekKey){
         <img class="deck-captain" data-portraits="captain" src="${scenePortrait('captain',0)}" alt="הקפטן שלך">
       </div>
     </div>
-    ${deckSceneControls()}
+    <div class="deck-scene-footer">
+      ${deckBossStatus(boss,stats,hull)}
+      ${deckSceneControls()}
+    </div>
   </section>`;
 }
 
-function deckBoss(boss,stats,hull,weekKey){
-  const hp=Number((100-Math.min(stats.frac,1)*100).toFixed(1));
-  const reward=hull===0?[150,50]:[300,100];
+function deckBoss(boss,stats,weekKey){
   const portrait=stats.beaten?`assets/img/boss-${boss.id}-defeated.webp`:scenePortrait(boss.id,0);
-  return `<section class="deck-boss${stats.beaten?' defeated':''}" aria-labelledby="deckBossName">
+  return `<div class="deck-boss${stats.beaten?' defeated':''}" aria-hidden="true">
     <div class="deck-boss-art">
       <img src="${portrait}" ${stats.beaten?'':`data-portraits="${boss.id}"`} alt="">
       ${!stats.beaten?deckSpriteVideo(boss.id):boss.id==='kraken'?deckSpriteVideo('kraken-defeat',weekKey):''}
     </div>
-    <div class="deck-boss-label">
+  </div>`;
+}
+
+function deckBossStatus(boss,stats,hull){
+  const hp=Number((100-Math.min(stats.frac,1)*100).toFixed(1));
+  const reward=hull===0?[150,50]:[300,100];
+  return `<section class="deck-boss-label" aria-labelledby="deckBossName">
       <span>${stats.beaten?'הובס השבוע':'הבוס השבועי'}</span>
       <h2 id="deckBossName">${esc(boss.name)}</h2>
       <div class="deck-boss-hp">
@@ -249,8 +256,7 @@ function deckBoss(boss,stats,hull,weekKey){
         <bdi dir="ltr">${hp}/100 HP</bdi>
       </div>
       <small><bdi dir="ltr">+${reward[0]} XP</bdi> · ${reward[1]} זהב</small>
-    </div>
-  </section>`;
+    </section>`;
 }
 
 function deckMission(next,locked,today){

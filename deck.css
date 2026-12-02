@@ -123,6 +123,7 @@ body[data-active-screen=deck] .foot{color:var(--deck-ink)}
   mask-image:linear-gradient(#000 80%,transparent)
 }
 .scene-video{pointer-events:none}
+.deck-scene-footer{display:contents}
 .deck-boss-art img{
   display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom;
   filter:drop-shadow(0 10px 14px #151027ad)
@@ -275,16 +276,15 @@ img:has(+ .deck-sprite-video[data-motion-once][data-ready]){opacity:0}
   #captainsDeck,.captains-deck{border-radius:0}
   .captains-deck{
     --captain-x:20.5%;--mate-x:49%;--boss-x:80.5%;
-    --scene-top:52px;--scene-footer:82px;--scene-control-space:184px;
+    --scene-top:52px;--scene-footer:88px;
     height:clamp(388px,104vw,510px)
   }
-  .captains-deck:has(.scene-play[hidden]){--scene-control-space:140px}
   .captains-deck[data-scene=dusk]{--captain-x:20%;--mate-x:49%;--boss-x:80.5%}
   .captains-deck[data-scene=waves]{--captain-x:48%;--mate-x:19%;--boss-x:80.5%}
-  .captains-deck::after{
-    content:"";position:absolute;inset:auto 0 0;height:var(--scene-footer);
-    background:linear-gradient(#101528f2,#101528);
-    border-top:1px solid #635a7e;pointer-events:none
+  .deck-scene-footer{
+    position:absolute;z-index:7;inset:auto 0 0;height:var(--scene-footer);box-sizing:border-box;
+    display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;
+    padding:5px 8px;background:linear-gradient(#101528f2,#101528);border-top:1px solid #635a7e
   }
   .deck-scene-heading{inset:8px 10px auto}
   .deck-scene-gear img{width:33px;height:33px}
@@ -311,13 +311,12 @@ img:has(+ .deck-sprite-video[data-motion-once][data-ready]){opacity:0}
   .deck-boss-art{bottom:var(--scene-footer);mask-image:linear-gradient(#000 88%,transparent)}
   .deck-boss.defeated .deck-boss-art{height:calc(var(--boss-height) * .82)}
   .deck-boss-label{
-    right:8px;bottom:8px;width:calc(100% - var(--scene-control-space) - 24px);
-    max-width:222px;padding:4px 6px 5px
+    position:static;box-sizing:border-box;width:100%;max-width:222px;padding:4px 6px 5px
   }
   .deck-boss-label h2{font-size:clamp(.83rem,3.4vw,1.05rem);margin:2px 0 4px}
   .deck-boss-label>span,.deck-boss-label small{font-size:.67rem}
   .deck-boss-hp progress{height:17px}
-  .deck-scene-controls{left:8px;bottom:calc((var(--scene-footer) - 46px) / 2);gap:0;padding:0 3px}
+  .deck-scene-controls{position:static;gap:0;padding:0 3px}
   #deckSceneName{display:none}
   .deck-console{border-radius:16px 16px 0 0}
   .deck-journal{margin-inline:12px}

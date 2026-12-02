@@ -27,22 +27,21 @@ test('mobile keeps all three characters above the controls at phone widths',asyn
       await page.getByRole('button',{name}).click();
       const layout=await page.locator('.captains-deck').evaluate(scene=>{
         const area=scene.getBoundingClientRect();
-        const footer=area.bottom-parseFloat(getComputedStyle(scene).getPropertyValue('--scene-footer'));
+        const footer=scene.querySelector('.deck-scene-footer').getBoundingClientRect().top;
         const boss=scene.querySelector('.deck-boss-label').getBoundingClientRect();
         const controls=scene.querySelector('.deck-scene-controls').getBoundingClientRect();
         const art=[...scene.querySelectorAll('.deck-actor,.deck-boss-art')].map(el=>el.getBoundingClientRect());
         return {
-          noOverflow:scrollWidthForDocument()<=innerWidth,
+          noOverflow:document.documentElement.scrollWidth<=innerWidth,
           artFits:art.every(box=>box.left>=area.left-1&&box.right<=area.right+1&&box.bottom<=footer+1),
           controlsFit:boss.left>=controls.right+4&&boss.top>=footer&&controls.top>=footer
             &&controls.left>=area.left&&boss.right<=area.right,
           sizes:art.map(box=>box.width)
         };
-        function scrollWidthForDocument(){return document.documentElement.scrollWidth;}
       });
       expect(layout.noOverflow).toBe(true);
       expect(layout.artFits).toBe(true);
-      expect(layout.controlsFit).toBe(true);
+      expect(layout.controlsFit, JSON.stringify({width,name,...layout})).toBe(true);
       expect(layout.sizes.every(size=>size>=width*.33)).toBe(true);
       if((width===320&&index===0)||(width===393&&index===2)){
         await page.locator('.captains-deck').locator('img').evaluateAll(images=>Promise.all(images.map(img=>img.decode())));
