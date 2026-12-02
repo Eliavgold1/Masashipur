@@ -171,7 +171,7 @@ function renderCrewCabin(){
   const shortcut=member.id==='robin'?'לאקדמיה':member.ability;
   const portrait=`<img src="${crewImage(member)}" alt="">`;
   host.innerHTML=`<div data-station-room="crew">
-    <div class="cabin-roster" role="group" aria-label="חברי הצוות">${CREW.map(c=>`<button type="button" class="scene-prop" data-act="adventurecrew" data-v="${c.id}" aria-pressed="${c.id===member.id}"><img src="${crewImage(c)}" alt=""><span>${esc(crewName(c))}</span></button>`).join('')}</div>
+    <div class="cabin-roster" role="group" aria-label="חברי הצוות">${CREW.map(c=>`<button type="button" class="scene-prop" data-act="adventurecrew" data-v="${c.id}" aria-pressed="${c.id===member.id}"><span class="crew-thumbnail"><img src="${crewImage(c)}" alt=""></span><span>${esc(crewName(c))}</span></button>`).join('')}</div>
     <article class="cabin-profile">
     ${recruited&&rank>=1?`<button type="button" class="cabin-portrait cabin-reaction" data-act="adventurecheer" data-v="${member.id}" aria-label="תגובה של ${esc(crewName(member))}">${portrait}</button>`:`<div class="cabin-portrait">${portrait}</div>`}
     <div><h3>${esc(crewName(member))}</h3><p>${member.role}</p>
