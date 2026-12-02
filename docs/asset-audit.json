@@ -10,12 +10,12 @@
   },
   {
     "file": "assets/crew/luffy.webp",
-    "width": 507,
-    "height": 760,
-    "bytes": 39716,
+    "width": 252,
+    "height": 544,
+    "bytes": 41590,
     "alpha": true,
-    "transparentPercent": 81.3,
-    "solidPercent": 16.71
+    "transparentPercent": 47.47,
+    "solidPercent": 1.08
   },
   {
     "file": "assets/crew/nami.webp",
@@ -64,11 +64,11 @@
   },
   {
     "file": "assets/crew/zoro.webp",
-    "width": 507,
-    "height": 760,
-    "bytes": 55144,
+    "width": 305,
+    "height": 758,
+    "bytes": 57738,
     "alpha": true,
-    "transparentPercent": 63.49,
-    "solidPercent": 34.1
+    "transparentPercent": 39.19,
+    "solidPercent": 0.83
   }
 ]

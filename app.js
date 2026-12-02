@@ -696,6 +696,8 @@ function exportData(){const blob=new Blob([loadFailed?(localStorage.getItem(LS)|
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act,v=t.dataset.v,k=keyOf(viewDate);
   if(a==='screen'){screenRoute(v);return}
+  if(a==='scenechoice'){chooseDeckScene(v);return}
+  if(a==='sceneplay'){toggleDeckSceneRotation();return}
   if(a==='importpick'){$('#importFile').click();return}
   if(a==='guide'){const c=crewMember(S.crew.selected);if(c.id==='robin'){mode='brief';renderMode()}screenRoute(c.route);return}
   if(a==='crewAI'){askCrew();return}
@@ -771,7 +773,14 @@ const ro=new ResizeObserver(()=>drawMap());ro.observe($('#mapfig'));
 let calendarDay=keyOf(new Date());
 function checkRollover(){const now=new Date(),next=keyOf(now);if(next!==calendarDay){const followed=keyOf(viewDate)===calendarDay;cancelAI();if(followed)viewDate=now;calendarDay=next;mode=minsNow()>=17*60?'debrief':'brief';editFood=null;LEDGER=null;render();save();return true}return false}
 setInterval(()=>{if(checkRollover())return;renderQuests();renderDeck();if(!cheer)renderMate();if(mode==='brief')renderTop()},60000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkRollover()});
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden)checkRollover();
+  syncDeckSceneRotation();
+});
+sceneMotion.addEventListener('change',()=>{
+  showDeckScene();
+  syncDeckSceneRotation();
+});
 window.addEventListener('focus',checkRollover);
 
 if(RM){const v=$('#seaVid');v.removeAttribute('autoplay');v.pause()}

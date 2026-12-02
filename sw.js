@@ -1,10 +1,21 @@
 /* Voyage Log service worker: offline app shell, cache-first assets. Bump VERSION on every release. */
-const VERSION='v5-deck-2-polish';
+const VERSION='v10-mobile-deck';
 const CACHE='voyage-log-'+VERSION;
+const SCENES=['storm','dusk','waves'];
+const SCENE_ACTORS=['captain','legacy','zoro','luffy','nami','sanji','chopper','usopp','robin','vivi',
+  'snooze','kraken','doomscroll','later'];
+const SCENE_ART=SCENES.flatMap(scene=>[
+  `assets/cinematic/sea-${scene}.webp`,
+  ...SCENE_ACTORS.map(actor=>`assets/cinematic/${actor}-${scene}.webp`)
+]);
 const CORE=[
   './',
   'index.html',
   'app.js','crew.js','deck.js','deck.css',
+  ...SCENE_ART,
+  'assets/deck/weekly-workout.webp','assets/deck/weekly-protein.webp','assets/deck/weekly-water.webp',
+  'assets/deck/weekly-arabic.webp','assets/deck/weekly-studio.webp','assets/deck/weekly-family.webp',
+  'assets/deck/weekly-kids.webp','assets/deck/weekly-goal.webp',
   'assets/crew/luffy.webp','assets/crew/zoro.webp','assets/crew/nami.webp','assets/crew/sanji.webp','assets/crew/chopper.webp','assets/crew/usopp.webp','assets/crew/robin.webp','assets/crew/vivi.webp',
   'manifest.webmanifest',
   'assets/boss-doomscroll-poster.jpg',

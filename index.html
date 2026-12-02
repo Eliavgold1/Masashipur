@@ -66,19 +66,11 @@ button:disabled{cursor:default}
 .clay{background:var(--card);color:var(--ink);border-radius:var(--r-lg);box-shadow:inset 0 2px 0 var(--hi),inset 0 -4px 0 rgba(0,0,0,.05),var(--shadow)}
 
 /* header */
-.top{padding-block:22px 18px;color:var(--on-ground)}
-.top .wrap{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between}
 .brand{display:flex;gap:14px;align-items:center}
-.brand h1{font-size:44px;font-weight:700}
-.brand p{margin:2px 0 0;color:var(--on-ground-mut);font-weight:500}
 .avatar{width:74px;height:74px;border-radius:50%;flex:none;overflow:hidden;background:radial-gradient(circle at 60% 30%,#ffe08a,var(--sun) 58%,var(--sun-d));box-shadow:inset 0 -4px 0 rgba(0,0,0,.14),0 8px 18px -8px rgba(0,0,0,.6)}
 .avatar img{width:100%;height:100%;object-fit:cover;object-position:50% 8%}
 .stats{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.pill{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 16px;border-radius:999px;background:var(--card);color:var(--ink);box-shadow:inset 0 2px 0 var(--hi),var(--shadow);font-weight:600;white-space:nowrap}
-.pill img{width:28px;height:28px;object-fit:contain}
 .lv{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 60% 30%,#ffe08a,var(--sun) 55%,var(--sun-d));color:#4a2a0c;font:700 18px var(--f-display);box-shadow:inset 0 -3px 0 rgba(0,0,0,.14)}
-.xpw{display:grid;gap:3px;min-width:160px}
-.xpw small{font-size:13px;color:var(--mut);font-weight:500}
 .track{height:12px;border-radius:99px;background:var(--card-2);box-shadow:inset 0 2px 3px rgba(0,0,0,.14);overflow:hidden}
 .track>i{display:block;height:100%;border-radius:99px;background:linear-gradient(180deg,#ffd970,var(--sun-d));box-shadow:inset 0 2px 0 rgba(255,255,255,.45);transition:width .5s cubic-bezier(.16,1,.3,1)}
 .seg{display:flex;padding:4px;border-radius:999px;background:var(--ground-2);box-shadow:inset 0 2px 5px rgba(0,0,0,.3)}
@@ -323,7 +315,6 @@ label{font-weight:600;font-size:14px;display:grid;gap:6px}
 @media(prefers-reduced-motion:reduce){.bob,.bubble.cheer,.pulse{animation:none}.track>i,.mbar .f{transition:none}}
 @media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){
-.brand h1{font-size:34px}.avatar{width:58px;height:58px}
 .card{padding:16px}.scene{margin:-16px -16px 12px}
 .deck{grid-template-columns:minmax(0,1fr)}
 .q{grid-template-columns:max-content minmax(0,1fr);padding:12px}
@@ -336,7 +327,6 @@ label{font-weight:600;font-size:14px;display:grid;gap:6px}
 .item svg,.pv{height:100px}
 .mate .face{width:60px;height:60px}.bubble{font-size:17px;padding:10px 14px}
 .chip{font-size:13px;gap:8px;padding:6px 12px}
-.xpw{min-width:120px}
 }
 </style>
 <link rel="stylesheet" href="deck.css">
@@ -366,23 +356,52 @@ label{font-weight:600;font-size:14px;display:grid;gap:6px}
 <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></symbol>
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
 <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.4 3.1h5.2l.6 2.6 1.7 1 2.5-.8 2.6 4.5-2 1.8v1.6l2 1.8-2.6 4.5-2.5-.8-1.7 1-.6 2.6H9.4l-.6-2.6-1.7-1-2.5.8L2 15.6l2-1.8v-1.6l-2-1.8 2.6-4.5 2.5.8 1.7-1z"/><circle cx="12" cy="13" r="3.1"/></symbol>
 <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></symbol>
 </svg>
-<header class="band top"><div class="wrap">
-  <div class="brand"><div class="avatar"><img id="avatarImg" src="assets/img/captain-tricorn.webp" alt="הקפטן שלך"></div><div><h1>יומן מסע</h1><p id="today"></p></div></div>
-  <div class="header-actions"><button class="btn soft" data-act="screen" data-v="settings">הגדרות</button></div><div class="stats">
-    <div class="pill"><span class="lv" id="lv">1</span><div class="xpw"><span id="rank">מלח סיפון</span><div class="track"><i id="xpbar" style="width:0"></i></div><small id="xptxt" class="num"></small></div></div>
-    <div class="pill" title="זהב"><img src="assets/img/icon-gold.webp" alt=""><span id="gold" class="num">0</span></div>
-    <div class="pill"><img src="assets/img/icon-streak.webp" alt=""><span id="streak">0 ימים ברצף</span></div>
-    <div class="pill" id="hudHull" aria-label="מצב גוף הספינה"></div>
+<header class="band top">
+  <div class="wrap top-hud">
+    <div class="brand">
+      <div class="avatar"><img id="avatarImg" src="assets/img/captain-tricorn.webp" alt=""></div>
+      <div><p class="app-name">יומן מסע</p><p id="today"></p></div>
+    </div>
+    <div class="hud-level">
+      <span class="lv"><span class="sr-only">רמה </span><bdi id="lv">1</bdi></span>
+      <div>
+        <strong id="rank">מלח סיפון</strong>
+        <div class="track" aria-hidden="true"><i id="xpbar"></i></div>
+        <small id="xptxt" class="num"></small>
+      </div>
+    </div>
+    <div class="hud-stats">
+      <span class="hud-stat"><img src="assets/img/icon-gold.webp" alt=""><span id="gold" class="num">0 זהב</span></span>
+      <span class="hud-stat"><img src="assets/img/icon-streak.webp" alt=""><span id="streak">0 ימים ברצף</span></span>
+      <span class="hud-stat"><img src="assets/img/ship-drift.webp" alt=""><span class="sr-only">מצב גוף הספינה </span><bdi id="hudHull"></bdi></span>
+    </div>
+    <button class="hud-settings" data-act="screen" data-v="settings" aria-label="הגדרות" aria-controls="screen-settings">
+      <svg class="i" aria-hidden="true"><use href="#i-settings"/></svg>
+    </button>
+    <div class="status" id="status" role="status"></div>
   </div>
-  <div class="status" id="status" role="status"></div>
-</div></header>
+</header>
 
-<main id="appMain" tabindex="-1"><section class="screen band" id="screen-deck" data-screen="deck" aria-label="סיפון הקפטן" ><div class="wrap"><div id="captainsDeck"></div><section class="band mateband"><div class="wrap"><div class="clay mate"><div class="face"><img src="assets/img/mate.webp" alt=""></div><div class="bubble" id="mateSay" role="status"></div></div></div></section>
-
-    <div class="seg" role="group" aria-label="מצב תצוגה"><button id="m-brief" data-act="mode" data-v="brief">תדריך בוקר</button><button id="m-debrief" data-act="mode" data-v="debrief">סיכום ערב</button></div>
-<section class="clay card" id="modecard"></section></div></section><section class="screen band" id="screen-tasks" data-screen="tasks" aria-label="משימות היום" hidden><div class="wrap">    <section class="clay card">
+<main id="appMain" tabindex="-1">
+<section class="screen band" id="screen-deck" data-screen="deck" aria-label="סיפון הקפטן">
+  <div class="wrap">
+    <div id="captainsDeck"></div>
+    <div class="deck-journal">
+      <div class="clay deck-crew">
+        <div class="mate"><div class="face"><img src="assets/img/mate.webp" alt=""></div><div class="bubble" id="mateSay" role="status"></div></div>
+        <details class="deck-guide">
+          <summary id="guideSummary">הקצין הראשון</summary>
+          <div id="deckGuide"></div>
+        </details>
+      </div>
+      <div class="seg" role="group" aria-label="מצב תצוגה"><button id="m-brief" data-act="mode" data-v="brief">תדריך בוקר</button><button id="m-debrief" data-act="mode" data-v="debrief">סיכום ערב</button></div>
+      <section class="clay card" id="modecard"></section>
+    </div>
+  </div>
+</section><section class="screen band" id="screen-tasks" data-screen="tasks" aria-label="משימות היום" hidden><div class="wrap">    <section class="clay card">
       <div class="hd"><div><h2>משימות</h2><div class="sub" id="dayLabel"></div></div>
         <div class="nav"><button class="round" data-act="nav" data-v="-1" aria-label="היום הקודם"><svg class="i"><use href="#i-prev"/></svg></button><button class="btn soft small" data-act="nav" data-v="0">היום</button><button class="round" data-act="nav" data-v="1" aria-label="היום הבא"><svg class="i"><use href="#i-next"/></svg></button></div></div>
       <div id="quests"></div>
