@@ -649,16 +649,17 @@ function completeMission(date,mission,value,source){
   const key=keyOf(date);
   if(DD[key]?.done[mission.id]||lockAt(mission,key)!=null)return;
   const point=source.getBoundingClientRect(),before=totals().xp;
+  const checkpoint=voyageCheckpoint();
   const completion=mission.id==='workout'&&value==='home'?'home':true;
   recordMission(date,mission.id,completion);
   if(mission.id==='workout'&&!day(key).plan)day(key).plan=libPlan(date);
   touch();render();
-  rewardProgress(mission.id,key,point,before);
+  rewardProgress(mission.id,key,point,before,checkpoint);
 }
-function rewardProgress(kind,key,point,before){
+function rewardProgress(kind,key,point,before,checkpoint){
   const points=Math.max(0,totals().xp-before);
-  if(key===keyOf(new Date()))reactVoyage(kind,null,null,points);
-  if(!sceneMotion.matches&&points)flyXP({getBoundingClientRect:()=>point},points);
+  if(key===keyOf(new Date()))reactVoyage(kind,null,null,points,checkpoint);
+  if(!activeStation&&!sceneMotion.matches&&points)flyXP({getBoundingClientRect:()=>point},points);
 }
 function flyXP(fromEl,xp){
   if(sceneMotion.matches||!fromEl||!xp)return;
@@ -785,16 +786,23 @@ document.addEventListener('click',e=>{
     return;
   }
   if(a==='undo'){delete day(k).done[t.dataset.id];touch();render();return}
-  if(a==='water'){if(k>keyOf(new Date()))return;const d=day(k),was=goals(d).w;d.water=bounded(d.water+(+v),20000);touch();render();if(k===keyOf(new Date())&&!was&&goals(d).w)reactVoyage('water');return}
+  if(a==='water'){
+    if(k>keyOf(new Date()))return;
+    const d=day(k),was=goals(d).w;
+    const before=totals().xp,checkpoint=voyageCheckpoint(),point=t.getBoundingClientRect();
+    d.water=bounded(d.water+(+v),20000);touch();render();
+    if(!was&&goals(d).w)rewardProgress('water',k,point,before,checkpoint);
+    return;
+  }
   if(a==='delfood'){day(k).food.splice(+v,1);editFood=null;touch();render();return}
   if(a==='editfood'){editFood=+v;renderFood();$('#ef-k')?.focus();return}
   if(a==='savefood'){const f=day(k).food[+v];if(f){f.k=bounded($('#ef-k').value,5000);f.p=bounded($('#ef-p').value,400);f.src='manual'}editFood=null;touch();render();return}
   if(a==='close'){
     if(k>keyOf(new Date())||!['0','1'].includes(v))return;
     const d=day(k),closed=v==='1';if(d.closed===closed)return;
-    const before=totals().xp,point=t.getBoundingClientRect();
+    const before=totals().xp,point=t.getBoundingClientRect(),checkpoint=voyageCheckpoint();
     d.closed=closed;touch();render();
-    if(closed)rewardProgress('closed',k,point,before);
+    if(closed)rewardProgress('closed',k,point,before,checkpoint);
     return;
   }
   if(a==='readstory'){S.read[keyOf(new Date())]=true;touch();say('הזהב כבר בקופה. מפליגים הלאה!');renderTop();return}
@@ -807,14 +815,14 @@ document.addEventListener('click',e=>{
   if(a==='actset'||a==='actdel'){
     const date=t.dataset.k,activities=DD[date]?.acts,i=Number(t.dataset.i);
     if(!activities?.[i])return;
-    const before=totals().xp,point=t.getBoundingClientRect();
+    const before=totals().xp,point=t.getBoundingClientRect(),checkpoint=voyageCheckpoint();
     if(a==='actdel')activities.splice(i,1);
     else{
       if(!['planned','done','skipped'].includes(v)||activities[i].status===v||v!=='planned'&&date>keyOf(new Date()))return;
       activities[i].status=v;
     }
     touch();render();
-    if(v==='done')rewardProgress('family',date,point,before);
+    if(v==='done')rewardProgress('family',date,point,before,checkpoint);
     return;
   }
   if(a!=='gdel')pendingGoalDel=null;
@@ -823,22 +831,22 @@ document.addEventListener('click',e=>{
     const f=findTask(t.dataset.g,t.dataset.t);if(!f)return;
     const when=t.dataset.k||keyOf(new Date()),was=!!f.t.done;
     if(!was&&(!isDate(when)||when>keyOf(new Date())))return;
-    const before=totals().xp,point=t.getBoundingClientRect();
+    const before=totals().xp,point=t.getBoundingClientRect(),checkpoint=voyageCheckpoint();
     f.t.done=was?null:when;if(!was)day(when);
     touch();render();
-    if(!was)rewardProgress('goal',when,point,before);
+    if(!was)rewardProgress('goal',when,point,before,checkpoint);
     return;
   }
   if(a==='gsched'){const f=findTask(t.dataset.g,t.dataset.t);if(!f)return;f.t.day=keyOf(new Date());touch();render();say('שיבצתי את הצעד לרשימת המשימות של היום.');return}
   if(a==='gai'){askGoal(t.dataset.g);return}
   if(a==='gdel'){cancelAI();const id=t.dataset.g;if(pendingGoalDel!==id){pendingGoalDel=id;renderGoals();return}pendingGoalDel=null;S.goals=S.goals.filter(g=>g.id!==id);touch();render();return}
   if(a==='tab'){tab=v;renderShop();return}
-  if(a==='equip'){const i=item(v);if(i&&owns(v)){S.eq[i.slot]=v;touch();render()}return}
+  if(a==='equip'){const i=item(v);if(i&&owns(v)&&S.eq[i.slot]!==v){S.eq[i.slot]=v;touch();render();reactVoyage('equipment',null,`${i.name} בשימוש.`)}return}
   if(a==='buy'&&item(v)?.slot==='supply'){const i=item(v);if(anchorInv()>=2)return;if(pendingBuy!==v){pendingBuy=v;renderShop();return}
-    pendingBuy=null;if(totals().gold<i.cost){renderShop();return}S.anchorsBought++;touch();render();say('עוגן חדש במחסן. אם יום אחד ייפול, הרצף יישמר.');return}
+    pendingBuy=null;if(totals().gold<i.cost){renderShop();return}S.anchorsBought++;touch();render();reactVoyage('equipment',null,'עוגן חדש במחסן.');return}
   if(a==='buy'){const i=item(v);if(!i||owns(v))return;if(pendingBuy!==v){pendingBuy=v;renderShop();return}
     if(totals().gold<i.cost){pendingBuy=null;renderShop();return}
-    S.owned[v]=keyOf(new Date());if(i.slot!=='ability')S.eq[i.slot]=v;pendingBuy=null;touch();render();return}
+    S.owned[v]=keyOf(new Date());if(i.slot!=='ability')S.eq[i.slot]=v;pendingBuy=null;touch();render();reactVoyage('equipment',null,`${i.name} נוסף לציוד שלך.`);return}
   if(a==='forgetkey'){cancelAI();try{localStorage.removeItem(KEYLS)}catch(e){}renderSettings();renderVoyage();$('#cfgMsg').textContent='המפתח נמחק מהמכשיר.';return}
   if(a==='export'){exportData();return}
   if(a==='doimport'){
@@ -866,8 +874,14 @@ document.addEventListener('submit',e=>{
     save();render();renderSettings();$('#cfgMsg').textContent='ההגדרות נשמרו.'+kmsg;return}
   if(e.target.id!=='foodForm')return;e.preventDefault();
   const text=$('#f-text').value.trim(),k=keyOf(viewDate);if(!text||busy.food||k>keyOf(new Date()))return;
-  const add=(items,note)=>{const was=goals(day(k)).p;day(k).food.push(...items);const kc=items.reduce((a,i)=>a+i.k,0),pr=items.reduce((a,i)=>a+i.p,0),unk=items.filter(i=>i.src==='unknown').length;
-    msgs.food={t:`נוספו ${items.length} פריטים: בערך ${fmt(kc)} קלוריות ו־${fmt(pr)} גרם חלבון.${unk?` ${unk} לא זוהו; אפשר לתקן אותם ידנית.`:''}${note||''}`,err:!!unk};touch();render();if(k===keyOf(new Date())&&!was&&goals(day(k)).p)reactVoyage('protein');say(`רשמתי ביומן המטבח: ${fmt(kc)} קלוריות, ${fmt(pr)} גרם חלבון.`)};
+  const add=(items,note)=>{
+    const was=goals(day(k)).p,before=totals().xp,checkpoint=voyageCheckpoint();
+    day(k).food.push(...items);const kc=items.reduce((a,i)=>a+i.k,0),pr=items.reduce((a,i)=>a+i.p,0),unk=items.filter(i=>i.src==='unknown').length;
+    msgs.food={t:`נוספו ${items.length} פריטים: בערך ${fmt(kc)} קלוריות ו־${fmt(pr)} גרם חלבון.${unk?` ${unk} לא זוהו; אפשר לתקן אותם ידנית.`:''}${note||''}`,err:!!unk};
+    touch();render();
+    if(k===keyOf(new Date())&&!was&&goals(day(k)).p)reactVoyage('protein',null,null,Math.max(0,totals().xp-before),checkpoint);
+    say(`רשמתי ביומן המטבח: ${fmt(kc)} קלוריות, ${fmt(pr)} גרם חלבון.`);
+  };
   if(!getKey()||!S.cfg.aiConsent){add(localFood(text));return}
   const epoch=aiEpoch;busy.food=true;msgs.food=null;renderFood();
   estimateFood(text).then(items=>{if(epoch!==aiEpoch)return;busy.food=false;add(items)}).catch(e=>{if(epoch!==aiEpoch)return;busy.food=false;if(e.name==='AbortError')return;add(localFood(text),' (Gemini לא ענה, אז ההערכה לפי הטבלה המובנית.)')})});

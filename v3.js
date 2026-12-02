@@ -1,14 +1,65 @@
 'use strict';
 
 const ISLANDS = [
-  {id:'harbor',name:'נמל המוצא',art:'harbor',treasure:'מצפן היומן',goal:'השלמת משימה אחת ביומן',story:'במצפן של הקפטן התגלה חריץ מסתורי. רק סימן מדף אמיתי ביומן מצליח להדליק אותו.',next:'האור במצפן מסמן את הדרך אל מפרץ המילים.',test:c=>c.missions>=1},
-  {id:'words',name:'מפרץ המילים',art:'island-mon',treasure:'מפת הגאות',goal:'תרגיל ערבית מוצלח ותובנה שבועית אחת',story:'רובין מזהה מילים חרוטות בסלע. ההערה שכתבת בספרייה נותנת לה רמז איך לחבר אותן.',next:'המפה שנחשפה מראה נתיב דרך שונית הסערה.',test:c=>c.quiz&&c.insight},
-  {id:'reef',name:'שונית הסערה',art:'island-sat',treasure:'פנס השונית',goal:'הבסת הבוס השבועי וצבירת שלושה ימי חברות עם אחת הדמויות',story:'הסערה מעל השונית מחביאה את הפנס האחרון. הצוות מחזיק יחד את המפרש בזמן חציית הגלים.',next:'כשמאירים בפנס נראים איים נוספים באופק. הפרקים שכבר גילית מחכים ביומן המסע.',test:c=>c.boss&&c.bond>=3},
-  {id:'ridge',name:'רכס הנשימה',art:'island-tue',treasure:'סיכת ההתמדה',goal:'14 ימי התקדמות וארבעה אימונים',story:'זורו מחכה בשביל שמוביל לתצפית. ביומנו מסומנים גם הימים שבהם נתן לגוף לנוח.',next:'מהתצפית נראים אורות הסדנה על קו החוף.',test:c=>c.days>=14&&c.workouts>=4},
-  {id:'workshop',name:'אי הסדנה',art:'island-thu',treasure:'כלי הסדנה',goal:'30 ימי התקדמות ושישה מפגשי סטודיו',story:'אוסופ מצא סדנה ישנה. כל ביקור בסטודיו מוסיף עוד חלק לדגם שעל השולחן.',next:'הדגם מצייר את מפת מפרץ הקשרים.',test:c=>c.days>=30&&c.studio>=6},
-  {id:'cove',name:'מפרץ הקשרים',art:'island-fri',treasure:'אות המפרץ',goal:'45 ימי התקדמות ושמונה ימי משפחה',story:'ויוי מכינה מקום סביב שולחן הנמל לכל מי שהפליג איתך בדרך.',next:'מתחת לשולחן התגלה מצפן מצויר על משטח עץ.',test:c=>c.days>=45&&c.family>=8},
-  {id:'horizon',name:'אופק המצפן',art:'island-wed',treasure:'מצפן האופק',goal:'60 ימי התקדמות ו־12 צעדים ביעדים אישיים',story:'נאמי קוראת את המצפן ומוצאת עליו את המסלול שעשית, אי אחרי אי. עכשיו אפשר להביט אחורה על הדרך כולה.',next:'כל האיים והאוצרות נשמרים במפה. קרב חדש מחכה מדי שבוע.',test:c=>c.days>=60&&c.steps>=12}
+  {id:'harbor',name:'נמל המוצא',art:'harbor',treasure:'מצפן היומן',goals:{missions:1},story:'במצפן של הקפטן התגלה חריץ מסתורי. רק סימן מדף אמיתי ביומן מצליח להדליק אותו.',next:'האור במצפן מסמן את הדרך אל מפרץ המילים.'},
+  {id:'words',name:'מפרץ המילים',art:'island-mon',treasure:'מפת הגאות',goals:{quiz:1,insight:1},story:'רובין מזהה מילים חרוטות בסלע. ההערה שכתבת בספרייה נותנת לה רמז איך לחבר אותן.',next:'המפה שנחשפה מראה נתיב דרך שונית הסערה.'},
+  {id:'reef',name:'שונית הסערה',art:'island-sat',treasure:'פנס השונית',goals:{boss:1,bond:3},story:'הסערה מעל השונית מחביאה את הפנס האחרון. הצוות מחזיק יחד את המפרש בזמן חציית הגלים.',next:'כשמאירים בפנס נראים איים נוספים באופק. הפרקים שכבר גילית מחכים ביומן המסע.'},
+  {id:'ridge',name:'רכס הנשימה',art:'island-tue',treasure:'סיכת ההתמדה',goals:{days:14,workouts:4},story:'זורו מחכה בשביל שמוביל לתצפית. ביומנו מסומנים גם הימים שבהם נתן לגוף לנוח.',next:'מהתצפית נראים אורות הסדנה על קו החוף.'},
+  {id:'workshop',name:'אי הסדנה',art:'island-thu',treasure:'כלי הסדנה',goals:{days:30,studio:6},story:'אוסופ מצא סדנה ישנה. כל ביקור בסטודיו מוסיף עוד חלק לדגם שעל השולחן.',next:'הדגם מצייר את מפת מפרץ הקשרים.'},
+  {id:'cove',name:'מפרץ הקשרים',art:'island-fri',treasure:'אות המפרץ',goals:{days:45,family:8},story:'ויוי מכינה מקום סביב שולחן הנמל לכל מי שהפליג איתך בדרך.',next:'מתחת לשולחן התגלה מצפן מצויר על משטח עץ.'},
+  {id:'horizon',name:'אופק המצפן',art:'island-wed',treasure:'מצפן האופק',goals:{days:60,steps:12},story:'נאמי קוראת את המצפן ומוצאת עליו את המסלול שעשית, אי אחרי אי. עכשיו אפשר להביט אחורה על הדרך כולה.',next:'כל האיים והאוצרות נשמרים במפה. קרב חדש מחכה מדי שבוע.'}
 ];
+
+const WORLD_GOALS={
+  missions:['משימות שהושלמו','tasks','למשימות היום'],
+  quiz:['תרגיל ערבית מוצלח','academy','לתרגול עם רובין'],
+  insight:['תובנה שנשמרה','inspiration','למסע ההשראה'],
+  boss:['בוס שבועי שהובס','battle','לזירת הקרב'],
+  bond:['ימי חברות עם דמות אחת','crew','לחדר הצוות'],
+  days:['ימי התקדמות','tasks','למשימות היום'],
+  workouts:['אימונים','tasks','לתוכנית האימונים'],
+  studio:['מפגשי סטודיו','tasks','למשימות הסטודיו'],
+  family:['ימי משפחה','weekend','לתכנון סוף השבוע'],
+  steps:['צעדים ביעדים אישיים','goals','ליעדים האישיים']
+};
+
+function islandObjectives(island,progress){
+  return Object.entries(island.goals).map(([id,target])=>{
+    const [label,destination,action]=WORLD_GOALS[id];
+    const value=Math.min(Number(progress[id]||0),target);
+    return {id,label,destination,action,value,target,done:value===target};
+  });
+}
+
+function islandReady(island,progress){
+  return islandObjectives(island,progress).every(goal=>goal.done);
+}
+
+function voyageCheckpoint(){
+  const island=ISLANDS.find(stop=>!S.voyage.treasures[stop.id]);
+  if(!island)return null;
+  const progress=voyageProgress(keyOf(new Date()),Object.hasOwn(island.goals,'boss'));
+  return {island,objectives:islandObjectives(island,progress)};
+}
+
+function voyageCheckpointUpdate(before){
+  if(!before)return null;
+  const after=voyageCheckpoint();
+  if(after?.island!==before.island)return null;
+  const change=after.objectives.find((goal,index)=>goal.value>before.objectives[index].value);
+  if(!change)return null;
+  if(after.objectives.every(goal=>goal.done)){
+    return {text:'האוצר ב'+after.island.name+' מוכן לגילוי.',destination:'world',label:'למפת העולם'};
+  }
+  const count=change.target===1?'':` ${change.value}/${change.target}`;
+  return {text:after.island.name+' · '+change.label+count,destination:'world',label:'להתקדמות במפה'};
+}
+
+function followVoyage(destination){
+  if(Object.hasOwn(STATIONS,destination))openStation(destination);
+  if(['tasks','kitchen'].includes(destination))screenRoute(destination);
+  if(['weekend','goals'].includes(destination))screenRoute('voyages',true,destination);
+}
 
 const BATTLE_PHASES = [
   {name:'כניסה לסערה',move:'ייצוב הספינה',result:'הספינה התייצבה והצוות זיהה פתח בין הגלים.',line:'מייצבים את הספינה באימון ובמעקב אחר מים וחלבון.',metrics:['workout','water','protein']},
@@ -16,10 +67,16 @@ const BATTLE_PHASES = [
   {name:'חילוץ הצוות',move:'חילוץ הצוות',result:'כל הצוות חזר לספינה. פרק הקרב נרשם ביומן.',line:'פותחים נתיב הביתה בזמן משפחה ופעילות עם הילדים.',metrics:['family','kids']}
 ];
 
+const BATTLE_ACTIONS={
+  workout:['tasks','למשימות האימון'],water:['kitchen','ליומן המטבח'],protein:['kitchen','ליומן המטבח'],
+  arabic:['academy','לתרגול עם רובין'],studio:['tasks','למשימות הסטודיו'],goal:['goals','ליעדים האישיים'],
+  family:['tasks','למשימות המשפחה'],kids:['weekend','לתכנון סוף השבוע']
+};
+
 const MENTOR_FOCUS = {
-  next:{label:'בחירת הצעד הבא',detail:'בחרי פעולה אחת מתוך קטגוריות המסע.'},
-  study:{label:'התמדה בלמידה',detail:'בחרי דרך לתרגל היום במשך חמש דקות.'},
-  reflection:{label:'סיכום והתחלה מחדש',detail:'תני שאלה אחת לסיכום השבוע ופעולה אחת שאפשר להתחיל בה.'}
+  next:{label:'בחירת הצעד הבא',detail:'בחרי פעולה אחת מתוך קטגוריות המסע.',destination:'tasks',action:'למשימות היום'},
+  study:{label:'התמדה בלמידה',detail:'בחרי דרך לתרגל היום במשך חמש דקות.',destination:'academy',action:'לאקדמיה של רובין'},
+  reflection:{label:'סיכום והתחלה מחדש',detail:'תני שאלה אחת לסיכום השבוע ופעולה אחת שאפשר להתחיל בה.',destination:'journal',action:'ליומן הקפטן'}
 };
 
 function normVoyage(raw){
@@ -50,7 +107,7 @@ function normVoyage(raw){
   return voyages;
 }
 
-function voyageProgress(today){
+function voyageProgress(today,checkBoss=true){
   let missions=0,quiz=false,days=0,workouts=0,studio=0,family=0,steps=0;
   const journeySteps=ledger().cnt;
   const weeks=new Set();
@@ -67,7 +124,7 @@ function voyageProgress(today){
     const practiced=!!entry.study?.solved.length||entry.study?.drills;
     if(entries.length||familyDay||stepCount||entry.closed||practiced)days++;
     quiz||=!!practiced;
-    weeks.add(keyOf(weekStart(parse(key))));
+    if(checkBoss)weeks.add(keyOf(weekStart(parse(key))));
   }
   return {
     missions,days,workouts,studio,family,steps,
@@ -80,11 +137,13 @@ function voyageProgress(today){
 
 function battlePhases(stats,played){
   return BATTLE_PHASES.map((phase,index)=>{
-    const objectives=MS.filter(metric=>phase.metrics.includes(metric.id));
+    const objectives=MS.filter(metric=>phase.metrics.includes(metric.id)).map(metric=>({
+      ...metric,value:Math.min(metric.t,stats.c[metric.id]||0)
+    }));
     const total=objectives.reduce((sum,metric)=>sum+metric.t,0);
-    const hits=objectives.reduce((sum,metric)=>sum+Math.min(metric.t,stats.c[metric.id]||0),0);
+    const hits=objectives.reduce((sum,metric)=>sum+metric.value,0);
     const status=index<played?'passed':index===played?'active':'ahead';
-    return {...phase,total,hits,status,ready:status==='active'&&hits===total};
+    return {...phase,objectives,total,hits,status,ready:status==='active'&&hits===total};
   });
 }
 
@@ -106,11 +165,17 @@ function battleMarkup(week,stats){
     '<ol class="voyage-phases">'+battlePhases(stats,played).map((phase,index)=>{
       const confirmed=phase.status==='passed';
       const status=confirmed?'הושלם':phase.ready?'מוכנים למהלך':phase.status==='active'?'השלב הנוכחי':'בהמשך';
+      const missing=phase.objectives.find(metric=>metric.value<metric.t);
+      const action=missing&&BATTLE_ACTIONS[missing.id];
+      const goals=phase.status==='active'?'<ul class="voyage-objectives">'+phase.objectives.map(metric=>
+        '<li data-complete="'+(metric.value===metric.t)+'"><span>'+DECK_METRICS[metric.id]+'</span><b>'+metric.value+'/'+metric.t+'</b></li>'
+      ).join('')+'</ul>':'';
+      const next=phase.status==='active'&&action?'<button type="button" class="deck-action deck-action-soft" data-act="adventurefollow" data-v="'+action[0]+'">'+action[1]+'</button>':'';
       return '<li data-phase="'+phase.status+'"><h4>'+phase.name+'</h4><p>'+phase.line+'</p>'+
         '<progress value="'+phase.hits+'" max="'+phase.total+'" aria-label="'+phase.name+'"></progress>'+
-        '<span class="sub">'+status+' · '+phase.hits+' מתוך '+phase.total+'</span>'+
+        '<span class="sub">'+status+' · '+phase.hits+' מתוך '+phase.total+'</span>'+goals+
         (confirmed?'<p class="voyage-phase-result">'+phase.result+'</p>':
-          phase.ready?'<button class="deck-action" id="voyageStrike" type="button" data-act="v3strike" data-v="'+index+'">'+phase.move+'</button>':'')+'</li>';
+          phase.ready?'<button class="deck-action" id="voyageStrike" type="button" data-act="v3strike" data-v="'+index+'">'+phase.move+'</button>':next)+'</li>';
     }).join('')+'</ol>'+
     (journal.length?'<details id="voyageBattleJournal" '+($('#voyageBattleJournal')?.open?'open':'')+'><summary>יומן הקרבות ('+journal.length+')</summary>'+
       '<ul class="voyage-library">'+journal.map(([date])=>'<li>'+esc(bossFor(parse(date)).name)+' · '+fmtDay(parse(date))+' · '+parse(date).getFullYear()+'</li>').join('')+'</ul></details>':'');
@@ -141,6 +206,7 @@ function renderVoyage(){
   const battleWeek=battleWeekSelection?parse(battleWeekSelection):week;
   const stats=weekStats(battleWeek);
   const member=crewMember(S.crew.selected);
+  const mentor=MENTOR_FOCUS[S.voyage.mentorFocus];
   const markup='<div data-station-room="world"><h3 id="voyageTitle" tabindex="-1">מסע בין האיים</h3>'+progress+'</div>'+
     '<article class="study-card" data-station-room="battle">'+studyCardHeading('assets/img/icon-streak.webp','קרב השבוע','','voyageBattleTitle')+battleMarkup(battleWeek,stats)+'</article>'+
     '<article class="study-card" data-station-room="mentor">'+studyCardHeading(crewImage(member),'שיחה עם '+esc(crewName(member)))+
@@ -155,7 +221,8 @@ function renderVoyage(){
     (busy.mentor?'מכין הצעה…':'קבלת הצעה')+'</button>'+
     (getKey()&&S.cfg.aiConsent?'':'<button class="deck-action deck-action-soft" type="button" data-act="screen" data-v="settings">חיבור Gemini</button>')+'</div>'+
     '<p class="sub">'+(getKey()&&S.cfg.aiConsent?'ל־Gemini נשלחים נושא ההכוונה ומספרי ההתקדמות השבועיים.':'הצעה מקומית לפי המשימות שלך. אפשר לחבר Gemini בהגדרות.')+'</p>'+
-    '<p class="study-inset voyage-line" role="status">'+esc(msgs.mentor?.t||'')+'</p></article>';
+    '<p class="study-inset voyage-line" role="status">'+esc(msgs.mentor?.t||'')+'</p>'+
+    (msgs.mentor?.t?'<button type="button" class="deck-action deck-action-soft" data-act="adventurefollow" data-v="'+mentor.destination+'">'+mentor.action+'</button>':'')+'</article>';
   if(host.dataset.rendered!==markup){
     const focus=document.activeElement;
     const focusId=host.contains(focus)?focus.id:'';
@@ -169,9 +236,18 @@ function renderVoyage(){
 let voyageDialogue=null,reactionTimer=null;
 let voyageInsightDraft=null;
 
+function clearVoyageReaction(){
+  clearTimeout(reactionTimer);
+  for(const id of ['#deckVoyageReaction','#stationVoyageReaction']){
+    const surface=$(id);
+    surface.hidden=true;
+    surface.textContent='';
+  }
+}
+
 function clearVoyageTransient(){
   voyageDialogue=null;
-  clearTimeout(reactionTimer);
+  clearVoyageReaction();
   voyageInsightDraft=null;
   clearAcademyTransient();
   inspirationDay=null;
@@ -179,7 +255,6 @@ function clearVoyageTransient(){
   studyDay='';
   worldIsland='';cabinMember=battleWeekSelection='';
   delete msgs.mentor;
-  $('#deckVoyageReaction').textContent='';
 }
 
 function voyageJumpButton(mission){
@@ -192,32 +267,51 @@ function jumpVoyage(id){
   openStation({voyageTitle:'world',voyageBattleTitle:'battle',deckStudyTitle:'academy',inspirationTitle:'inspiration'}[id]);
 }
 
-function reactVoyage(kind,id,result,points=0){
-  const specialist={arabic:'robin',quote:'robin',workout:'zoro',water:'chopper',protein:'sanji',studio:'usopp',family:'vivi',goal:'nami',closed:'luffy'}[kind];
-  const member=crewMember(S.crew.recruited[specialist]?specialist:S.crew.selected);
-  const line=kind==='battle'?result:kind==='treasure'?'עוד אוצר נכנס ליומן המסע. נשמור עליו לסיבוב הבא.':
-    kind==='arabic'?'מילה חדשה נותנת לנו עוד סימן לקרוא במפה.':
-    kind==='quote'?'ניקח את הרעיון הזה איתנו להפלגה הבאה.':
-    kind==='workout'?'האימון הושלם. הספינה יציבה יותר מול הגלים.':
-    kind==='water'?'יעד המים הושג. הצוות מוכן להפליג.':
-    kind==='protein'?'יעד החלבון הושג. האספקה לצוות מוכנה.':
-    kind==='studio'?'עבודה בסדנה קירבה אותנו לפריצת המגן.':
-    kind==='family'?'זמן עם המשפחה מקרב את הצוות לחוף.':
-    kind==='work'?'יום העבודה מאחורינו. סימנתי את ההתקדמות ביומן.':
-    kind==='closed'?'היומן סגור. נשמור את מה שלמדנו להפלגה הבאה.':
-    kind==='goal'?'הצעד הזה מקרב אותנו ליעד שסימנת במפה.':bondScene(member);
+const VOYAGE_REACTIONS={
+  arabic:['robin','תרגול ערבית נרשם ביומן המסע.'],
+  news:['robin','התרגום נבדק ונשמר בחדר המודיעין.'],
+  vocabulary:['robin','המילה עוברת למחברת החזרות שלי.'],
+  quote:['robin','ההשראה נשמרה בספריית התובנות.'],
+  workout:['zoro','האימון הושלם. הספינה יציבה יותר מול הגלים.'],
+  water:['chopper','יעד המים הושג. הצוות מוכן להפליג.'],
+  protein:['sanji','יעד החלבון הושג. האספקה לצוות מוכנה.'],
+  studio:['usopp','מפגש הסטודיו נרשם ביומן הסדנה.'],
+  family:['vivi','עוד יום של זמן משותף נרשם במסע.'],
+  work:['legacy','יום העבודה מאחורינו. סימנתי את ההתקדמות ביומן.'],
+  closed:['luffy','היומן סגור. נשמור את מה שלמדנו להפלגה הבאה.'],
+  goal:['nami','הצעד הזה מקרב אותנו ליעד שסימנת.'],
+  rest:['chopper','מסמנים מנוחה. הספינה והרצף נשמרים.'],
+  treasure:['nami','האוצר נכנס לאוסף. אפשר לבחור את האי הבא.'],
+  equipment:['usopp','הציוד מוכן להפלגה.']
+};
+
+function reactVoyage(kind,id,result,points=0,checkpoint=null,speaker=null){
+  const [specialist,message]=VOYAGE_REACTIONS[kind]||[];
+  const guide=['arabic','news','vocabulary','quote','treasure'].includes(kind);
+  const member=speaker||crewMember(guide||S.crew.recruited[specialist]?specialist:S.crew.selected);
+  const line=result||message||bondScene(member);
   voyageDialogue={id:member.id,line};
-  const tap=$('[data-act="decktap"][data-v="mate"]');
-  if(tap)playDeckTap(tap);
-  if(['battle','workout','water','protein'].includes(kind)){
-    const bossTap=$('[data-act="decktap"][data-v="boss"]');
-    if(bossTap)playDeckTap(bossTap);
+  if(activeScreen==='deck'&&!activeStation&&!sceneMotion.matches){
+    const actor=['battle','workout','water','protein'].includes(kind)?'boss':'mate';
+    const tap=$('[data-act="decktap"][data-v="'+actor+'"]');
+    if(tap)playDeckTap(tap);
   }
   renderVoyage();
-  const status=$('#deckVoyageReaction');
-  status.innerHTML=`<img src="${crewImage(member)}" alt=""><span>${esc(crewName(member))} · ${esc(line)}</span>${points?`<bdi class="earned-xp">+${fmt(points)} XP</bdi>`:""}`;
-  clearTimeout(reactionTimer);
-  reactionTimer=setTimeout(()=>{status.textContent=''},5200);
+  if(kind!=='talk'){
+    clearVoyageReaction();
+    const status=$(activeStation?'#stationVoyageReaction':'#deckVoyageReaction');
+    const next=voyageCheckpointUpdate(checkpoint);
+    const portrait=sceneMotion.matches?crewImage(member):`assets/reactions/${member.id}.webp`;
+    status.innerHTML=`<span class="reaction-portrait" data-portrait="${member.id}"><img width="48" height="52" src="${portrait}" alt=""></span><div role="status"><strong>${esc(crewName(member))}</strong>
+      <span>${esc(line)}</span>${next?`<small>${next.text}</small>`:''}</div>
+      ${points?`<bdi class="earned-xp">+${fmt(points)} XP</bdi>`:''}
+      ${next&&activeStation!=='world'?`<button type="button" class="reaction-link" data-act="adventurefollow" data-v="${next.destination}">${next.label}</button>`:''}`;
+    status.querySelector('img').addEventListener('error',event=>{event.target.src=crewImage(member)},{once:true});
+    status.hidden=false;
+    if(!activeStation)reactionTimer=setTimeout(()=>{
+      if(!status.contains(document.activeElement))clearVoyageReaction();
+    },next?10000:5200);
+  }
   if(kind==='battle')$('.voyage-battle img')?.classList.add('boss-responding');
   if(id)document.getElementById(id)?.focus({preventScroll:true});
 }
@@ -231,11 +325,11 @@ function voyageAction(action,target){
   const index=ISLANDS.findIndex(island=>island.id===target.dataset.v);
   if(index<0)return;
   const island=ISLANDS[index],today=keyOf(new Date());
-  if(S.voyage.treasures[island.id]||(index&&!S.voyage.treasures[ISLANDS[index-1].id])||!island.test(voyageProgress(today)))return;
+  if(S.voyage.treasures[island.id]||(index&&!S.voyage.treasures[ISLANDS[index-1].id])||!islandReady(island,voyageProgress(today,Object.hasOwn(island.goals,'boss'))))return;
   worldIsland=island.id;
   S.voyage.treasures[island.id]=today;
   save();
-  reactVoyage('treasure');
+  reactVoyage('treasure',null,`${island.treasure} נוסף לאוסף.`);
   $('#voyageTitle').focus({preventScroll:true});
 }
 
@@ -296,11 +390,12 @@ function saveVoyageInsight(form){
   if(!text)return;
   const week=keyOf(weekStart(new Date()));
   const first=!S.voyage.insights[week];
+  const checkpoint=first?voyageCheckpoint():null;
   S.voyage.insights[week]=text;
   voyageInsightDraft=null;
   save();
   renderStudy();
-  if(first)reactVoyage('quote');
+  if(first)reactVoyage('quote',null,null,0,checkpoint);
   $('#voyageInsightStatus').textContent='התובנה נשמרה בספרייה.';
 }
 

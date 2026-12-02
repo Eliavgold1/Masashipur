@@ -1,9 +1,10 @@
 /* Keep REVISION aligned with the script and stylesheet URLs in index.html. */
-const REVISION=20;
+const REVISION=21;
 const VERSION='v'+REVISION+'-voyage-polish';
 const CACHE='voyage-log-'+VERSION;
 const SCENES=['storm','dusk','waves'];
-const SCENE_ACTORS=['captain','legacy','zoro','luffy','nami','sanji','chopper','usopp','robin','vivi',
+const CREW_ACTORS=['legacy','zoro','luffy','nami','sanji','chopper','usopp','robin','vivi'];
+const SCENE_ACTORS=['captain',...CREW_ACTORS,
   'snooze','kraken','doomscroll','later'];
 const SCENE_ART=SCENES.flatMap(scene=>[
   `assets/cinematic/sea-${scene}.webp`,
@@ -15,6 +16,7 @@ const CORE=[
   'index.html',
   ...SHELL.map(path=>path+'?v='+REVISION),
   ...SCENE_ART,
+  ...CREW_ACTORS.map(actor=>`assets/reactions/${actor}.webp`),
   'assets/deck/weekly-workout.webp','assets/deck/weekly-protein.webp','assets/deck/weekly-water.webp',
   'assets/deck/weekly-arabic.webp','assets/deck/weekly-studio.webp','assets/deck/weekly-family.webp',
   'assets/deck/weekly-kids.webp','assets/deck/weekly-goal.webp',

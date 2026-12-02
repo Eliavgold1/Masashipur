@@ -36,6 +36,7 @@ function switchMate(id){if(!CREW.some(c=>c.id===id)||!S.crew.recruited[id])retur
 function screenRoute(id,focus=true,panel){
   const screen=document.getElementById('screen-'+id);
   if(!screen?.matches('[data-screen]'))return;
+  if(activeScreen!==id)clearVoyageReaction();
   if(id!=='deck')closeStation(false);
   activeScreen=id;document.body.dataset.activeScreen=id;for(const el of document.querySelectorAll('[data-screen]'))el.hidden=el.dataset.screen!==id;
   for(const b of document.querySelectorAll('.bottom-nav [data-act=screen]')){if(b.dataset.v===id)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
@@ -81,10 +82,34 @@ const compactDeck=matchMedia('(max-width:760px)');
 let deckScene=0;
 let deckScenePaused=false;
 let deckSceneTimer;
+let deckSceneVisible=true;
 const finishedDeckClips=new Set();
+const deckMotionObserver=typeof IntersectionObserver==='function'?new IntersectionObserver(([entry])=>{
+  if(entry.target!==$('.captains-deck')||deckSceneVisible===entry.isIntersecting)return;
+  deckSceneVisible=entry.isIntersecting;
+  syncDeckSceneRotation();
+}):null;
 
 function scenePortrait(id,scene=deckScene){
   return `assets/cinematic/${id}-${DECK_SCENES[scene].id}.webp`;
+}
+
+function changeScenePortrait(actor,portrait){
+  const current=actor.getAttribute('src');
+  if(current===portrait)return;
+  const parent=actor.parentElement;
+  parent.querySelector('.deck-pose-fade')?.remove();
+  if(!sceneMotion.matches&&deckSceneVisible&&actor.complete&&actor.naturalWidth){
+    const outgoing=document.createElement('div');
+    outgoing.className='deck-pose-fade';
+    outgoing.setAttribute('aria-hidden','true');
+    outgoing.style.backgroundImage=`url("${current}")`;
+    actor.before(outgoing);
+    actor.src=portrait;
+    actor.decode().catch(()=>{}).then(()=>outgoing.classList.add('is-leaving'));
+    outgoing.addEventListener('transitionend',()=>outgoing.remove(),{once:true});
+    setTimeout(()=>outgoing.remove(),1500);
+  }else actor.src=portrait;
 }
 
 function deckSceneControls(){
@@ -108,8 +133,7 @@ function showDeckScene(){
   const backdrop=hero.querySelector('[data-backdrop='+scene.id+']');
   if(!backdrop.hasAttribute('src'))backdrop.src=backdrop.dataset.src;
   for(const actor of hero.querySelectorAll('[data-portraits]')){
-    const portrait=scenePortrait(actor.dataset.portraits);
-    if(actor.getAttribute('src')!==portrait)actor.src=portrait;
+    changeScenePortrait(actor,scenePortrait(actor.dataset.portraits));
   }
   for(const button of hero.querySelectorAll('.scene-choice')){
     button.setAttribute('aria-pressed',String(Number(button.dataset.v)===deckScene));
@@ -122,7 +146,8 @@ function showDeckScene(){
 }
 
 function syncSceneVideo(){
-  const motionAllowed=!sceneMotion.matches&&!deckScenePaused&&!document.hidden&&activeScreen==='deck'&&!activeStation;
+  const motionAllowed=!sceneMotion.matches&&!deckScenePaused&&!document.hidden&&deckSceneVisible&&activeScreen==='deck'&&!activeStation;
+  $('.captains-deck')?.toggleAttribute('data-motion-active',motionAllowed);
   for(const video of document.querySelectorAll('[data-scene-motion]')){
     const {motionScene,motionOnce,failed}=video.dataset;
     const sprite=video.classList.contains('deck-sprite-video');
@@ -182,7 +207,7 @@ function deckSpriteVideo(name,once){
 function syncDeckSceneRotation(){
   clearInterval(deckSceneTimer);
   syncSceneVideo();
-  if(deckScenePaused||sceneMotion.matches||document.hidden||activeScreen!=='deck'||activeStation)return;
+  if(deckScenePaused||sceneMotion.matches||document.hidden||!deckSceneVisible||activeScreen!=='deck'||activeStation)return;
   deckSceneTimer=setInterval(()=>{
     deckScene=(deckScene+1)%DECK_SCENES.length;
     showDeckScene();
@@ -223,8 +248,9 @@ function renderDeck(){
   if(sceneKey!==deckSceneKey){
     const hero=deck.querySelector('.captains-deck');
     const art=deckHero(mate,boss,stats,hull,weekKey);
-    if(hero)hero.outerHTML=art;
+    if(hero){deckMotionObserver?.unobserve(hero);hero.outerHTML=art;}
     else deck.insertAdjacentHTML('afterbegin',art);
+    deckMotionObserver?.observe(deck.querySelector('.captains-deck'));
     deckSceneKey=sceneKey;
     bossLabelMarkup=label;
     for(const video of deck.querySelectorAll('[data-scene-motion]'))watchDeckVideo(video);
@@ -315,7 +341,8 @@ function deckBossStatus(boss,stats,hull){
   const hp=Number((100-Math.min(stats.frac,1)*100).toFixed(1));
   const reward=bossReward(hull);
   return `<section class="deck-boss-label" aria-labelledby="deckBossName">
-      <span>${stats.beaten?'הובס השבוע':'הבוס השבועי'}</span>
+      <button type="button" class="deck-boss-link" data-act="station" data-v="battle" aria-label="לזירת הקרב"></button>
+      <span>${stats.beaten?'הובס השבוע':'הבוס השבועי'} <b aria-hidden="true">‹</b></span>
       <h2 id="deckBossName">${esc(boss.name)}</h2>
       <div class="deck-boss-hp">
         <progress max="100" value="${hp}" aria-label="נקודות החיים שנותרו לבוס"></progress>
@@ -329,9 +356,10 @@ function deckMission(next,locked,today){
   const mission=next||locked;
   const title=mission?esc(mission.title):'המשימות הזמינות הושלמו';
   const info=next?`<bdi dir="ltr">${hm(next.t0)}–${hm(next.t1)}</bdi> · <bdi dir="ltr">+${next.xp} XP</bdi>`
-    :locked?`נפתחת ב־<bdi dir="ltr">${hm(lockAt(locked,today))}</bdi>`:'אפשר להמשיך למטבח, למסעות או לסיכום הערב.';
+    :locked?`נפתחת ב־<bdi dir="ltr">${hm(lockAt(locked,today))}</bdi>`:'אפשר לסכם את היום ביומן הקפטן.';
   const action=next?`<button class="deck-action" data-act="deckdone" data-id="${next.id}">${next.alt?'בחירת אימון':'השלמת משימה'}</button>`
-    :'<button class="deck-action" data-act="screen" data-v="tasks">למשימות היום</button>';
+    :locked?'<button class="deck-action" data-act="screen" data-v="tasks">למשימות היום</button>'
+      :'<button class="deck-action" data-act="station" data-v="journal">ליומן הקפטן</button>';
   return `<section class="next-quest" aria-labelledby="nextQuest">
     <div class="next-quest-icon"><img src="assets/img/icon-${mission?.id||'quote'}.webp" alt=""></div>
     <div>

@@ -6,6 +6,7 @@ const STATIONS={
   mentor:'מנטור המסע', journal:'יומן הקפטן'
 };
 let activeStation='',stationOpener=null,stationOrigin='deck',worldIsland='',cabinMember='';
+let stationTransition;
 
 function syncStation(){
   const dialog=$('#deckStation');
@@ -19,9 +20,11 @@ function syncStation(){
 function openStation(id){
   if(!Object.hasOwn(STATIONS,id))return;
   const dialog=$('#deckStation');
+  const switching=dialog.open&&activeStation!==id;
   if(!dialog.open){stationOpener=document.activeElement;stationOrigin=activeScreen}
   if(activeScreen!=='deck')screenRoute('deck',false);
   if(id==='world'&&activeStation!==id)worldIsland='';
+  clearVoyageReaction();
   activeStation=id;
   $('#deckStationTitle').textContent=STATIONS[id];
   if(['academy','news','inspiration'].includes(id))renderStudy();
@@ -32,7 +35,13 @@ function openStation(id){
   syncStation();
   if(!dialog.open)dialog.showModal();
   syncDeckSceneRotation();
-  dialog.scrollTop=0;
+  const content=dialog.querySelector('.station-content');
+  content.scrollTop=0;
+  if(switching&&!sceneMotion.matches){
+    stationTransition?.cancel();
+    stationTransition=content.animate([{opacity:.4,transform:'translateY(5px)'},{opacity:1,transform:'translateY(0)'}],
+      {duration:230,easing:'cubic-bezier(.2,.7,.3,1)'});
+  }
   dialog.querySelector('.station-header button').focus({preventScroll:true});
 }
 
@@ -40,7 +49,9 @@ function closeStation(restore=true){
   const dialog=$('#deckStation');
   if(!dialog?.open)return;
   activeStation='';
+  stationTransition?.cancel();
   dialog.close();
+  clearVoyageReaction();
   if(restore&&stationOrigin!=='deck')screenRoute(stationOrigin,false);
   if(restore){
     syncDeckSceneRotation();
@@ -71,17 +82,29 @@ function worldChart(progress){
   const island=ISLANDS[selected],claimed=S.voyage.treasures[island.id];
   const [region,guide,station]=ISLAND_REGIONS[selected];
   const unlocked=selected===0||!!S.voyage.treasures[ISLANDS[selected-1].id];
-  const available=unlocked&&island.test(progress);
-  const goal=unlocked?island.goal:`קודם מגלים את האוצר ב${ISLANDS[selected-1].name}.`;
+  const objectives=islandObjectives(island,progress);
+  const remaining=objectives.find(goal=>!goal.done);
+  const available=unlocked&&!remaining;
+  const visited=Object.keys(S.voyage.treasures).length;
   return `<div class="world-chart" role="group" aria-label="איי המסע">
-    ${ISLANDS.map((stop,i)=>`<button class="world-stop" type="button" data-act="adventureisland" data-v="${stop.id}"
-      aria-pressed="${selected===i}" data-cleared="${!!S.voyage.treasures[stop.id]}">
-      <img src="assets/img/${stop.art}.webp" alt=""><span>${stop.name}</span></button>`).join('')}
+    ${ISLANDS.map((stop,i)=>{
+      const cleared=!!S.voyage.treasures[stop.id];
+      const ready=i===nextIndex&&islandReady(stop,progress);
+      const state=cleared?'האוצר נאסף':ready?'האוצר מוכן לגילוי':i===nextIndex?'היעד הנוכחי':'עדיין נעול';
+      return `<button class="world-stop" type="button" data-act="adventureisland" data-v="${stop.id}"
+        aria-label="${stop.name} · ${state}" aria-pressed="${selected===i}" data-cleared="${cleared}" data-ready="${ready}">
+        <img src="assets/img/${stop.art}.webp" alt=""><span>${stop.name}</span></button>`;
+    }).join('')}
     </div><article class="world-discovery">
       <img class="world-landmark" src="assets/img/${island.art}.webp" alt="">
-      <div><p class="sub">${region}</p><h3>${island.name}</h3><p>${island.story}</p>
+      <div><p class="sub">${region} · ${visited} מתוך ${ISLANDS.length} אוצרות</p><h3>${island.name}</h3><p>${island.story}</p></div>
+      <div class="world-details">
         ${claimed?`<p class="voyage-treasure"><img src="assets/img/icon-gold.webp" alt="">${island.treasure} · ${dm(parse(claimed))}</p><p>${island.next}</p>`:
-          `<p class="sub">${goal}</p><button type="button" class="deck-action" data-act="v3treasure" data-v="${island.id}" ${available?'':'disabled'}>גילוי האוצר</button>`}
+          `${unlocked?`<ul class="voyage-objectives">${objectives.map(goal=>`<li data-complete="${goal.done}"><span>${goal.label}</span><b>${goal.value}/${goal.target}</b></li>`).join('')}</ul>`:
+            `<p class="sub">קודם מגלים את האוצר ב${ISLANDS[selected-1].name}.</p>`}
+          <button type="button" class="deck-action" data-act="v3treasure" data-v="${island.id}" ${available?'':'disabled'}>גילוי האוצר</button>`}
+        ${claimed&&ISLANDS[selected+1]?`<button type="button" class="deck-action" data-act="adventureisland" data-v="${ISLANDS[selected+1].id}">לאי הבא</button>`:''}
+        ${unlocked&&!claimed&&remaining?`<button type="button" class="deck-action" data-act="adventurefollow" data-v="${remaining.destination}">${remaining.action}</button>`:''}
         <button type="button" class="deck-action deck-action-soft" data-act="station" data-v="${station}">מפגש עם ${esc(crewName(crewMember(guide)))}</button>
       </div></article><button type="button" class="deck-action deck-action-soft" data-act="screen" data-v="voyages" data-panel="weekly">מפת השבוע</button>`;
 }
@@ -146,9 +169,11 @@ function renderCrewCabin(){
   const recruited=!!S.crew.recruited[member.id], record=S.voyage.crewQuests[member.id];
   const count=record?crewMissionDays(member,record.started).length:0;
   const shortcut=member.id==='robin'?'לאקדמיה':member.ability;
+  const portrait=`<img src="${crewImage(member)}" alt="">`;
   host.innerHTML=`<div data-station-room="crew">
     <div class="cabin-roster" role="group" aria-label="חברי הצוות">${CREW.map(c=>`<button type="button" class="scene-prop" data-act="adventurecrew" data-v="${c.id}" aria-pressed="${c.id===member.id}"><img src="${crewImage(c)}" alt=""><span>${esc(crewName(c))}</span></button>`).join('')}</div>
-    <article class="cabin-profile">${recruited&&rank>=1?`<button class="cabin-reaction" data-act="adventurecheer" aria-label="תגובה של ${esc(crewName(member))}"><img src="${crewImage(member)}" alt=""></button>`:`<img src="${crewImage(member)}" alt="">`}
+    <article class="cabin-profile">
+    ${recruited&&rank>=1?`<button type="button" class="cabin-portrait cabin-reaction" data-act="adventurecheer" data-v="${member.id}" aria-label="תגובה של ${esc(crewName(member))}">${portrait}</button>`:`<div class="cabin-portrait">${portrait}</div>`}
     <div><h3>${esc(crewName(member))}</h3><p>${member.role}</p>
     <ol class="bond-levels" aria-label="דרגות החברות">${BOND_LEVELS.map((level,i)=>`<li ${i===rank?'aria-current="step"':''}>${level.label}<small>${level.days}</small></li>`).join('')}</ol>
     <p class="sub">${recruited?`${days} ימי חברות`:`לגיוס · ${member.requirement}`}</p>
@@ -172,6 +197,7 @@ function renderRest(){
 
 function adventureAction(action,target){
   const id=target.dataset.v;
+  if(action==='adventurefollow'){followVoyage(id);return}
   if(action==='adventurebattle'){
     const current=keyOf(weekStart(new Date())),first=firstDay();
     const week=battleWeekSelection||current,offset=Number(id);
@@ -194,17 +220,24 @@ function adventureAction(action,target){
   }
   if(action==='adventurespecialty')openCrewSpecialty(crewMember(id));
   if(action==='adventurecheer'){
+    const member=crewMember(id);
     target.classList.remove('cabin-cheer');void target.offsetWidth;target.classList.add('cabin-cheer');
+    reactVoyage('crew',null,bondScene(member),0,null,member);
   }
   if(action==='adventurequest'&&S.crew.recruited[id]&&crewBond(crewMember(id)).rank>=3){
-    const today=keyOf(new Date()),quest=S.voyage.crewQuests[id];
+    const today=keyOf(new Date()),quest=S.voyage.crewQuests[id],member=crewMember(id);
     if(!quest)S.voyage.crewQuests[id]={started:today};
-    else if(!quest.completed&&crewMissionDays(crewMember(id),quest.started).length>=2)quest.completed=today;
+    else if(!quest.completed&&crewMissionDays(member,quest.started).length>=2)quest.completed=today;
+    else return;
     save();renderCrewCabin();
+    const line=quest?`${CREW_MISSIONS[id][1]} נוסף לאוסף.`:'המשימה האישית נפתחה. נתקדם בה יחד.';
+    reactVoyage('crew',null,line,0,null,member);
   }
   if(action==='adventurerest'&&keyOf(viewDate)<=keyOf(new Date())){
     const key=keyOf(viewDate),entry=day(key);entry.rest=!entry.rest;
     if(entry.rest)delete S.anchorUsed[key];
     save();render();$('[data-act="adventurerest"]')?.focus({preventScroll:true});
+    if(entry.rest)reactVoyage('rest');
+    else clearVoyageReaction();
   }
 }

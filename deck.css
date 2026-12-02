@@ -111,17 +111,18 @@ body[data-active-screen=deck] .deck-action-soft:hover{background:#302d4d}
   --mate-x:48%;
   --boss-x:76%;
   --camera:63%;
+  --scene-rim:#d3a7fa7a;
   position:relative;isolation:isolate;overflow:hidden;
   height:clamp(428px,49vw,540px);border-radius:25px 25px 0 0;
   background:#101528;color:#fff5e6
 }
-.captains-deck[data-scene=dusk]{--captain-x:20%;--mate-x:47%;--boss-x:76%;--camera:58%}
-.captains-deck[data-scene=waves]{--captain-x:38%;--mate-x:17%;--boss-x:77%;--camera:62%}
+.captains-deck[data-scene=dusk]{--captain-x:20%;--mate-x:47%;--boss-x:76%;--camera:58%;--scene-rim:#ffc18c7a}
+.captains-deck[data-scene=waves]{--captain-x:38%;--mate-x:17%;--boss-x:77%;--camera:62%;--scene-rim:#a4e9f17a}
 .deck-scene-art,.deck-figures,.scene-backdrop{position:absolute;inset:0;pointer-events:none}
 .deck-scene-art{z-index:-2}
 .scene-backdrop{
   width:100%;height:100%;object-fit:cover;object-position:50% var(--camera);
-  opacity:0;transition:opacity .65s ease
+  opacity:0;transition:opacity .65s ease,object-position .85s cubic-bezier(.22,.68,.32,1)
 }
 [data-scene=storm] :is([data-backdrop=storm],.scene-video[data-ready]),
 [data-scene=dusk] [data-backdrop=dusk],
@@ -163,7 +164,7 @@ body[data-active-screen=deck] .deck-action-soft:hover{background:#302d4d}
 .deck-scene-footer{display:contents}
 .deck-boss-art img{
   display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom;
-  filter:drop-shadow(0 10px 14px #151027ad)
+  filter:drop-shadow(0 10px 13px #151027ad) drop-shadow(0 -1px 2px var(--scene-rim))
 }
 .deck-boss.defeated .deck-boss-art{height:65%}
 [data-scene=waves] .deck-actor-captain,[data-scene=waves] .deck-actor-mate{width:min(67%,385px)}
@@ -173,6 +174,9 @@ body[data-active-screen=deck] .deck-action-soft:hover{background:#302d4d}
   background:#141626;border:1px solid #c68176;box-shadow:0 5px 20px #09091570
 }
 .deck-boss-label>span,.deck-boss-label small{display:block;font-size:.73rem;line-height:1.25;color:#ffd1ba}
+.deck-boss-label>span b{float:inline-end;color:#ffe5d4;font-size:1.2em;line-height:1}
+.deck-boss-link{position:absolute;z-index:1;inset:0;width:100%;border:0;border-radius:inherit;background:transparent}
+.deck-boss-link:focus-visible{outline:2px solid #ffce95;outline-offset:2px}
 .deck-boss-label h2{margin:2px 0 5px;font-size:clamp(.94rem,2.1vw,1.42rem)}
 .deck-boss-hp{display:grid;align-items:center;isolation:isolate;position:relative;margin:0 0 4px;direction:ltr}
 .deck-boss-hp progress{
@@ -191,8 +195,31 @@ body[data-active-screen=deck] .deck-action-soft:hover{background:#302d4d}
 }
 .deck-actor img{
   display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom;
-  filter:drop-shadow(0 10px 13px #0c1020bd)
+  filter:drop-shadow(0 8px 10px #0c1020bd) drop-shadow(0 -1px 2px var(--scene-rim))
 }
+.deck-actor::before{
+  content:"";position:absolute;z-index:-1;inset:auto 20% 1%;height:8%;pointer-events:none;
+  background:radial-gradient(ellipse,#080912b0 0%,transparent 70%)
+}
+.deck-pose-fade{
+  position:absolute;inset:0;z-index:1;pointer-events:none;background-position:center bottom;
+  background-repeat:no-repeat;background-size:contain;transition:opacity .5s ease;
+  filter:drop-shadow(0 8px 10px #0c1020a0)
+}
+.deck-pose-fade.is-leaving{opacity:0}
+.deck-actor .deck-tap,.deck-boss-art .deck-tap{z-index:2}
+@media(prefers-reduced-motion:no-preference){
+  .deck-actor,.deck-boss-art{transition:left .6s cubic-bezier(.2,.7,.3,1),height .6s ease,width .6s ease}
+  .deck-actor [data-portraits],.deck-boss-art [data-portraits]{
+    animation:deck-breath var(--idle-duration,5.8s) var(--idle-delay,0s) ease-in-out infinite;
+    animation-play-state:paused;transform-origin:center 93%
+  }
+  [data-motion-active] :is(.deck-actor,.deck-boss-art) [data-portraits]{animation-play-state:running}
+  .deck-actor-mate{--idle-duration:5.2s;--idle-delay:-2.5s;--idle-rise:-3px}
+  .deck-boss-art{--idle-duration:6.4s;--idle-delay:-1.2s;--idle-rise:-6px}
+  @keyframes deck-breath{50%{translate:0 var(--idle-rise,-2px);scale:1 1.012}}
+}
+@media(prefers-reduced-motion:reduce){.deck-pose-fade{display:none}}
 .deck-actor-captain{--actor-x:calc(var(--captain-x) / .61);z-index:2}
 .deck-actor-mate{
   --actor-x:calc(var(--mate-x) / .61);
@@ -353,7 +380,7 @@ body[data-active-screen=deck] .next-quest .deck-action-soft:hover{background:#30
   .deck-boss-art{bottom:calc(var(--scene-footer) + 9px);mask-image:linear-gradient(#000 88%,transparent)}
   .deck-boss.defeated .deck-boss-art{height:calc(var(--boss-height) * .82)}
   .deck-boss-label{
-    position:static;box-sizing:border-box;width:100%;max-width:222px;padding:4px 6px 5px
+    position:relative;right:auto;bottom:auto;box-sizing:border-box;width:100%;max-width:222px;padding:4px 6px 5px
   }
   .deck-boss-label h2{font-size:clamp(.83rem,3.4vw,1.05rem);margin:2px 0 4px}
   .deck-boss-label>span,.deck-boss-label small{font-size:.73rem}

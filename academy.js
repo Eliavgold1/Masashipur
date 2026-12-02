@@ -134,6 +134,7 @@ function academyMarkup(date){
       <div class="academy-controls" role="group" aria-label="סוג תרגול">${Object.entries(ACADEMY_MODES).map(([mode,label])=>`<button type="button" class="deck-action deck-action-soft" data-act="academyMode" data-v="${mode}" aria-pressed="${mode===academyMode}">${label}${mode==='newsword'?` (${words})`:''}</button>`).join('')}</div>
     </details>
     ${exercise}<p class="academy-feedback" role="status">${esc(drillNote)}</p>
+    ${index<unlockedLesson()&&progress===4?`<button type="button" class="deck-action" data-act="academyContinue" data-v="${index+1}">לשיעור הבא · ${ARABIC_LESSONS[index+1].title}</button>`:''}
     <details class="academy-disclosure" id="academyPath" ${showPath?'open':''}>
       <summary>מסלול הלמידה <span>${progress} מתוך 4 תרגילים בשיעור</span></summary>
       <p class="sub">חשיפה ל־${known} מילים · שליטה ב־${mastered} · ${due} לחזרה היום</p>
@@ -146,8 +147,9 @@ function academyMarkup(date){
 
 function academyAction(action,target){
   const id=target.dataset.v;
-  if(action==='academyLesson'&&Number(id)<=unlockedLesson()){
+  if(['academyLesson','academyContinue'].includes(action)&&Number.isInteger(Number(id))&&Number(id)>=0&&Number(id)<=unlockedLesson()){
     lessonIndex=Number(id);pairState=null;drillNote=drillDraft='';
+    if(action==='academyContinue')academyMode='choice';
   }
   if(action==='academyMode'&&Object.hasOwn(ACADEMY_MODES,id)){
     academyMode=id;pairState=null;drillNote=drillDraft='';
@@ -158,7 +160,10 @@ function academyAction(action,target){
     lessonIndex=currentLesson();
     const lesson=ARABIC_LESSONS[lessonIndex],correct=Number(id)===0;
     drillNote=correct?'נכון. התשובה נשמרה.':`התשובה היא ${lesson.pairs[0][1]}.`;
-    if(correct){markAcademyPractice('choice');save();reactVoyage('arabic')}
+    if(correct){
+      const checkpoint=voyageCheckpoint();
+      markAcademyPractice('choice');save();reactVoyage('arabic',null,null,0,checkpoint);
+    }
   }
   if(action==='academyPair'&&academyMode==='pairs'){
     lessonIndex=currentLesson();
@@ -167,10 +172,14 @@ function academyAction(action,target){
     if(target.dataset.side==='ar'){pairState.selected=index;drillNote='בחרו את התרגום המתאים.'}
     else if(pairState.selected===index){
       pairState.done.push(index);pairState.selected=null;drillNote='הזוג תואם.';
-      if(pairState.done.length===3){markAcademyPractice('pairs');save();drillNote='כל הזוגות הותאמו.';reactVoyage('arabic')}
+      if(pairState.done.length===3){
+        const checkpoint=voyageCheckpoint();
+        markAcademyPractice('pairs');save();drillNote='כל הזוגות הותאמו.';reactVoyage('arabic',null,null,0,checkpoint);
+      }
     }else{drillNote='נסו שוב. מתחילים בבחירת מילה בערבית.'}
   }
   renderStudy();
+  if(action==='academyContinue')$('.study-answers button[data-act="academyLessonChoice"]')?.focus({preventScroll:false});
   document.querySelector(`[data-act="${action}"][data-v="${id}"]${target.dataset.side?`[data-side="${target.dataset.side}"]`:''}`)?.focus({preventScroll:true});
 }
 
@@ -192,14 +201,14 @@ function submitAcademy(form){
     correct=practiceText(example)===input;
     reviewWord('w'+recallWord,correct,date,true);
   }
+  const checkpoint=correct?voyageCheckpoint():null;
   if(correct){
     if(['translation','sentence'].includes(academyMode))markAcademyPractice(academyMode);
     else day(keyOf(date)).study.drills=true;
   }
   drillNote=correct?'נכון. ההתקדמות נשמרה.':`תשובה אפשרית: ${example}`;
-  drillDraft='';
-  save();renderStudy();
-  if(correct)reactVoyage('arabic');
+  drillDraft='';save();renderStudy();
+  if(correct)reactVoyage('arabic',null,null,0,checkpoint);
   $('#academyAnswer')?.focus({preventScroll:true});
 }
 

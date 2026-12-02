@@ -11,7 +11,8 @@ function inspirationChapter(date){
     <p>${index===0?voice.bio:journey.chapters[index-1]}</p>
     ${index===2?`<blockquote class="study-inset">״${esc(quote)}״</blockquote>`:''}
     <div class="station-links"><a href="${esc(primary)}" target="_blank" rel="noopener noreferrer">${primary===journey.biography?'ערך ביוגרפי · Britannica':esc(work)}</a>
-    ${primary!==journey.biography?`<a href="${esc(journey.biography)}" target="_blank" rel="noopener noreferrer">הקשר ביוגרפי · Britannica</a>`:''}</div>`;
+    ${primary!==journey.biography?`<a href="${esc(journey.biography)}" target="_blank" rel="noopener noreferrer">הקשר ביוגרפי · Britannica</a>`:''}
+    ${index<6?`<button type="button" class="deck-action deck-action-soft" data-act="adventurechapter" data-v="${index+1}">לפרק הבא</button>`:''}</div>`;
 }
 
 function chooseInspirationDay(index){

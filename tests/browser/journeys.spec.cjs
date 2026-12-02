@@ -302,14 +302,19 @@ test('a task, Arabic review and weekly insight open the next two treasures',asyn
   await expect(page.locator('[data-act=v3treasure][data-v=harbor]')).toBeDisabled();
   await page.keyboard.press('Escape');
   await page.locator('[data-act=deckdone]').click();
-  await expect(page.locator('#deckVoyageReaction')).toContainText('מילה חדשה');
-  await room(page,'world');
+  await expect(page.locator('#deckVoyageReaction')).toContainText('נמל המוצא מוכן לגילוי');
+  await page.locator('#deckVoyageReaction').getByRole('button',{name:'למפת העולם'}).click();
+  await expect(page.locator('.world-stop[data-v=harbor]')).toHaveAttribute('data-ready','true');
   await page.locator('[data-act=v3treasure][data-v=harbor]').click();
   await expect(page.locator('#deckVoyage')).toContainText('מצפן היומן');
   await room(page,'academy');
   await page.locator('#studyNextWord').click();
   const answer=await page.evaluate(()=>quizRound.word);
   await page.locator('#studyAnswer-'+answer).click();
+  await expect(page.locator('#stationVoyageReaction')).toContainText('רובין');
+  await expect(page.locator('#stationVoyageReaction')).toContainText('תרגיל ערבית מוצלח');
+  await expect(page.locator('#stationVoyageReaction')).toBeInViewport();
+  await expect(page.locator('#deckVoyageReaction')).toBeHidden();
   await room(page,'world');
   await page.locator('.world-stop[data-v=words]').click();
   await expect(page.locator('[data-act=v3treasure][data-v=words]')).toBeDisabled();
@@ -317,7 +322,9 @@ test('a task, Arabic review and weekly insight open the next two treasures',asyn
   await page.locator('#voyageInsight').fill('לתרגל מילה אחת בכל ערב');
   await page.locator('#voyageSaveInsight').click();
   await expect(page.locator('#voyageInsightStatus')).toHaveText('התובנה נשמרה בספרייה.');
-  await room(page,'world');
+  const inRoom=page.locator('#stationVoyageReaction');
+  await expect(inRoom).toContainText('מפרץ המילים מוכן לגילוי');
+  await inRoom.getByRole('button',{name:'למפת העולם'}).click();
   await page.locator('[data-act=v3treasure][data-v=words]').click();
   await page.reload();
   await room(page,'world');
@@ -330,6 +337,8 @@ test('a task, Arabic review and weekly insight open the next two treasures',asyn
   await page.locator('#voyageMentorFocus').selectOption('study');
   await page.locator('#voyageMentor').click();
   await expect(page.locator('.voyage-line').last()).toContainText('משחק התרגום');
+  await page.locator('#deckVoyage [data-act=adventurefollow][data-v=academy]').click();
+  await expect(page.locator('#deckStationTitle')).toHaveText('האקדמיה של רובין');
   if(test.info().project.name==='mobile'){
     await room(page,'world');
     for(const width of [320,393,430]){
@@ -480,6 +489,7 @@ test('quest reward keeps the scene and the expanded weekly log in place',async({
   await expect(page.locator('.captains-deck')).toHaveAttribute('data-regression-check','same-scene');
   await expect(page.locator('.deck-week-details')).toHaveAttribute('open','');
   await expect(page.locator('.earned-xp')).toHaveText('+20 XP');
+  await expect(page.locator('#deckVoyageReaction img')).toHaveAttribute('src','assets/crew/robin.webp');
   await expect(page.locator('.fly')).toHaveCount(0);
 });
 
