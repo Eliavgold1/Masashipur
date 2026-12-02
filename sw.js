@@ -1,5 +1,5 @@
 /* Voyage Log service worker: offline app shell, cache-first assets. Bump VERSION on every release. */
-const VERSION='v15-voyage-stations';
+const VERSION='v16-voyage-polish';
 const CACHE='voyage-log-'+VERSION;
 const SCENES=['storm','dusk','waves'];
 const SCENE_ACTORS=['captain','legacy','zoro','luffy','nami','sanji','chopper','usopp','robin','vivi',
@@ -88,8 +88,8 @@ self.addEventListener('fetch',e=>{
   const req=e.request,url=new URL(req.url);
   if(req.method!=='GET'||url.origin!==location.origin)return; /* Gemini and fonts go straight to the network */
   if(req.headers.has('range'))return; /* let the browser stream video ranges itself */
-  if(req.mode==='navigate'){ /* network first for the page, so updates arrive; cache when offline */
-    e.respondWith(fetch(req).then(r=>{const c=r.clone();caches.open(CACHE).then(x=>x.put('./',c));return r}).catch(()=>caches.match('./').then(r=>r||caches.match('index.html'))));
+  if(req.mode==='navigate'&&['','index.html'].includes(url.pathname.slice(new URL(self.registration.scope).pathname.length))){ /* network first for the page, so updates arrive; cache when offline */
+    e.respondWith(fetch(req).then(r=>{if(r.ok&&r.type==='basic'){const c=r.clone();caches.open(CACHE).then(x=>x.put('./',c))}return r}).catch(()=>caches.match('./').then(r=>r||caches.match('index.html'))));
     return;
   }
   e.respondWith(caches.match(req).then(hit=>hit||fetch(req).then(r=>{if(r.ok&&r.type==='basic'){const c=r.clone();caches.open(CACHE).then(x=>x.put(req,c))}return r})));

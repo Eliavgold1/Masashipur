@@ -1,6 +1,6 @@
 'use strict';
 let activeScreen='deck';
-let deckMarkup='',guideMarkup='';
+let deckMarkup='',deckSceneKey='',bossLabelMarkup='',guideMarkup='';
 const crewMember=id=>CREW.find(c=>c.id===id)||CREW[0];
 const crewName=c=>c.id==='legacy'?(S.cfg.mate||c.name):c.name;
 const crewImage=c=>c.id==='legacy'?'assets/img/mate.webp':`assets/crew/${c.id}.webp`;
@@ -35,7 +35,7 @@ function recruit(id){const c=CREW.find(c=>c.id===id);syncCrew();if(!c||!S.crew.u
 function switchMate(id){if(!CREW.some(c=>c.id===id)||!S.crew.recruited[id])return false;S.crew.selected=id;save();return true}
 function screenRoute(id,focus=true){
   if(!['deck','tasks','kitchen','voyages','shipyard','settings'].includes(id))return;
-  if(id!=='deck')closeStation();
+  if(id!=='deck')closeStation(false);
   activeScreen=id;document.body.dataset.activeScreen=id;for(const el of document.querySelectorAll('[data-screen]'))el.hidden=el.dataset.screen!==id;
   for(const b of document.querySelectorAll('.bottom-nav [data-act=screen]')){if(b.dataset.v===id)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
   if(id==='voyages')requestAnimationFrame(drawMap);
@@ -84,6 +84,8 @@ function showDeckScene(){
   const scene=DECK_SCENES[deckScene];
   hero.dataset.scene=scene.id;
   hero.querySelector('#deckSceneName').textContent=scene.name;
+  const backdrop=hero.querySelector('[data-backdrop='+scene.id+']');
+  if(!backdrop.hasAttribute('src'))backdrop.src=backdrop.dataset.src;
   for(const actor of hero.querySelectorAll('[data-portraits]')){
     const portrait=scenePortrait(actor.dataset.portraits);
     if(actor.getAttribute('src')!==portrait)actor.src=portrait;
@@ -99,7 +101,7 @@ function showDeckScene(){
 }
 
 function syncSceneVideo(){
-  const motionAllowed=!sceneMotion.matches&&!deckScenePaused&&!document.hidden&&activeScreen==='deck';
+  const motionAllowed=!sceneMotion.matches&&!deckScenePaused&&!document.hidden&&activeScreen==='deck'&&!activeStation;
   for(const video of document.querySelectorAll('[data-scene-motion]')){
     const {motionScene,motionOnce,failed}=video.dataset;
     const sprite=video.classList.contains('deck-sprite-video');
@@ -159,7 +161,7 @@ function deckSpriteVideo(name,once){
 function syncDeckSceneRotation(){
   clearInterval(deckSceneTimer);
   syncSceneVideo();
-  if(deckScenePaused||sceneMotion.matches||document.hidden||activeScreen!=='deck')return;
+  if(deckScenePaused||sceneMotion.matches||document.hidden||activeScreen!=='deck'||activeStation)return;
   deckSceneTimer=setInterval(()=>{
     deckScene=(deckScene+1)%DECK_SCENES.length;
     showDeckScene();
@@ -194,14 +196,37 @@ function renderDeck(){
   const locked=blocksFor(now).find(b=>!DD[today]?.done[b.id]&&lockAt(b,today)!=null);
   const hull=weekHull(week);
   $('#hudHull').textContent=hull+'%';
-  const markup=deckHero(mate,bossFor(week),stats,hull,keyOf(week))
-    +'<div class="deck-console">'+deckMission(next,locked,today)+'<details class="deck-week-details"><summary>התקדמות שבועית</summary>'+deckWeekly(week,stats)+'</details>'+'</div>';
-  if(markup!==deckMarkup){
-    const restoreMissionFocus=deck.querySelector('.next-quest button')===document.activeElement;
-    deck.innerHTML=deckMarkup=markup;
+  const boss=bossFor(week),weekKey=keyOf(week);
+  const sceneKey=JSON.stringify([mate.id,crewName(mate),boss.id,stats.beaten,weekKey,S.eq.hat,S.eq.hull,S.eq.pet]);
+  const label=deckBossStatus(boss,stats,hull);
+  if(sceneKey!==deckSceneKey){
+    const hero=deck.querySelector('.captains-deck');
+    const art=deckHero(mate,boss,stats,hull,weekKey);
+    if(hero)hero.outerHTML=art;
+    else deck.insertAdjacentHTML('afterbegin',art);
+    deckSceneKey=sceneKey;
+    bossLabelMarkup=label;
     for(const video of deck.querySelectorAll('[data-scene-motion]'))watchDeckVideo(video);
     showDeckScene();
-    if(restoreMissionFocus)deck.querySelector('.next-quest button')?.focus({preventScroll:true});
+  }else if(label!==bossLabelMarkup){
+    deck.querySelector('.deck-boss-label').outerHTML=bossLabelMarkup=label;
+  }
+  const markup=deckMission(next,locked,today)+'<details class="deck-week-details"><summary>התקדמות שבועית</summary>'+deckWeekly(week,stats)+'</details>';
+  if(markup!==deckMarkup){
+    let consolePanel=deck.querySelector('.deck-console');
+    if(!consolePanel){
+      consolePanel=document.createElement('div');
+      consolePanel.className='deck-console';
+      deck.append(consolePanel);
+    }
+    const details=consolePanel.querySelector('.deck-week-details');
+    const expanded=details?.open;
+    const focused=consolePanel.contains(document.activeElement);
+    const summaryFocused=details?.firstElementChild===document.activeElement;
+    consolePanel.innerHTML=deckMarkup=markup;
+    const nextDetails=consolePanel.querySelector('.deck-week-details');
+    nextDetails.open=!!expanded;
+    if(focused)(summaryFocused?nextDetails.firstElementChild:consolePanel.querySelector('.next-quest button'))?.focus({preventScroll:true});
   }
   renderDeckGuide(mate);
 }
@@ -225,7 +250,7 @@ function deckHero(mate,boss,stats,hull,weekKey){
   const pet=['crab','parrot'].includes(S.eq.pet)?S.eq.pet:null;
   return `<section class="captains-deck" data-scene="storm" aria-labelledby="deckTitle">
     <div class="deck-scene-art" aria-hidden="true">
-      ${DECK_SCENES.map(scene=>`<img class="scene-backdrop" data-backdrop="${scene.id}" src="assets/cinematic/sea-${scene.id}.webp" alt="">`).join('')}
+      ${DECK_SCENES.map(scene=>`<img class="scene-backdrop" data-backdrop="${scene.id}" ${scene.id===DECK_SCENES[deckScene].id?'src':'data-src'}="assets/cinematic/sea-${scene.id}.webp" alt="">`).join('')}
       <video class="scene-backdrop scene-video" data-scene-motion data-motion-scene="storm" src="assets/cinematic/sea-storm.mp4" muted loop playsinline preload="none" tabindex="-1"></video>
     </div>
     <div class="deck-scene-heading">
@@ -242,12 +267,12 @@ function deckHero(mate,boss,stats,hull,weekKey){
     <div class="deck-figures">
       <div class="deck-actor deck-actor-mate" data-crew="${mate.id}">
         <img class="first-mate" data-mate="${mate.id}" data-portraits="${mate.id}"
-          src="${scenePortrait(mate.id,0)}" alt="${esc(crewName(mate))}, הקצין הראשון">
+          src="${scenePortrait(mate.id)}" alt="${esc(crewName(mate))}, הקצין הראשון">
         ${mate.id==='luffy'?deckSpriteVideo(stats.beaten?'luffy-victory':'luffy',stats.beaten?weekKey:null):''}
         ${deckTap('mate',crewName(mate))}
       </div>
       <div class="deck-actor deck-actor-captain">
-        <img class="deck-captain" data-portraits="captain" src="${scenePortrait('captain',0)}" alt="הקפטן שלך">
+        <img class="deck-captain" data-portraits="captain" src="${scenePortrait('captain')}" alt="הקפטן שלך">
         ${deckTap('captain','הקפטן')}
       </div>
     </div>
@@ -259,7 +284,7 @@ function deckHero(mate,boss,stats,hull,weekKey){
 }
 
 function deckBoss(boss,stats,weekKey){
-  const portrait=stats.beaten?`assets/img/boss-${boss.id}-defeated.webp`:scenePortrait(boss.id,0);
+  const portrait=stats.beaten?`assets/img/boss-${boss.id}-defeated.webp`:scenePortrait(boss.id);
   return `<div class="deck-boss${stats.beaten?' defeated':''}">
     <div class="deck-boss-art">
       <img src="${portrait}" ${stats.beaten?'':`data-portraits="${boss.id}"`} alt="">
@@ -271,7 +296,7 @@ function deckBoss(boss,stats,weekKey){
 
 function deckBossStatus(boss,stats,hull){
   const hp=Number((100-Math.min(stats.frac,1)*100).toFixed(1));
-  const reward=hull===0?[150,50]:[300,100];
+  const reward=bossReward(hull);
   return `<section class="deck-boss-label" aria-labelledby="deckBossName">
       <span>${stats.beaten?'הובס השבוע':'הבוס השבועי'}</span>
       <h2 id="deckBossName">${esc(boss.name)}</h2>
@@ -342,7 +367,7 @@ function renderDeckGuide(mate){
     <div class="ai-answer" role="status">${esc(msgs.crew?.t||'')}</div>`;
   if(markup!==guideMarkup)guide.innerHTML=guideMarkup=markup;
 }
-function renderCrew(){const counts=syncCrew();$('#crewRoster').innerHTML=`<div class="hd"><div><h2>הצוות שלך</h2><p class="sub">מגייסים בעזרת הישגים אמיתיים. קצין ראשון אחד בכל פעם; ההחלפה חופשית.</p></div></div><p class="hint">יום עם התקדמות מוסיף יום חברות אחד לקצין שנבחר. החלפת קצין וביטול פעולה לא מכפילים חברות. יכולות הצוות הן קיצורי דרך והכוונה; הן לא משנות XP או בריאות.</p><div class="crew-grid">${CREW.map(c=>{const unlocked=S.crew.unlocked[c.id],recruited=S.crew.recruited[c.id],selected=S.crew.selected===c.id,n=counts[c.category]||0;return `<article class="crew-card${selected?' selected':''}${unlocked?'':' locked'}"><img loading="lazy" src="${crewImage(c)}" alt="${esc(crewName(c))}"><h3>${esc(crewName(c))}</h3><p>${c.role}</p><p>${c.ability}</p><p class="requirement">${c.requirement}${!unlocked?` · ${n}/${c.target}`:''}</p>${!unlocked?`<progress value="${Math.min(n,c.target)}" max="${c.target}" aria-label="התקדמות לגיוס ${esc(c.name)}"></progress>`:''}<p>${S.crew.friendship[c.id]||0} ימי חברות</p>${selected?'<button class="btn soft" disabled>הקצין הראשון שלך</button>':recruited?`<button class="btn sea" data-act="selectmate" data-v="${c.id}">בחירה ללא עלות</button>`:unlocked?`<button class="btn sea" data-act="recruit" data-v="${c.id}">גיוס לצוות</button>`:'<button class="btn soft" disabled>ההישג עוד בדרך</button>'}</article>`}).join('')}</div>${S.crew.events.length?`<details class="crew-history"><summary>יומן גיוסים (${S.crew.events.length})</summary><ul>${S.crew.events.slice().reverse().map(e=>`<li>${esc(crewName(crewMember(e.id)))} הצטרף לצוות · ${dm(parse(e.date))}</li>`).join('')}</ul></details>`:''}`}
+function renderCrew(counts=syncCrew()){$('#crewRoster').innerHTML=`<div class="hd"><div><h2>הצוות שלך</h2><p class="sub">מגייסים בעזרת הישגים אמיתיים. קצין ראשון אחד בכל פעם; ההחלפה חופשית.</p></div></div><p class="hint">יום עם התקדמות מוסיף יום חברות אחד לקצין שנבחר. החלפת קצין וביטול פעולה לא מכפילים חברות. יכולות הצוות הן קיצורי דרך והכוונה; הן לא משנות XP או בריאות.</p><div class="crew-grid">${CREW.map(c=>{const unlocked=S.crew.unlocked[c.id],recruited=S.crew.recruited[c.id],selected=S.crew.selected===c.id,n=counts[c.category]||0;return `<article class="crew-card${selected?' selected':''}${unlocked?'':' locked'}"><img loading="lazy" src="${crewImage(c)}" alt="${esc(crewName(c))}"><h3>${esc(crewName(c))}</h3><p>${c.role}</p><p>${c.ability}</p><p class="requirement">${c.requirement}${!unlocked?` · ${n}/${c.target}`:''}</p>${!unlocked?`<progress value="${Math.min(n,c.target)}" max="${c.target}" aria-label="התקדמות לגיוס ${esc(c.name)}"></progress>`:''}<p>${S.crew.friendship[c.id]||0} ימי חברות</p>${selected?'<button class="btn soft" disabled>הקצין הראשון שלך</button>':recruited?`<button class="btn sea" data-act="selectmate" data-v="${c.id}">בחירה ללא עלות</button>`:unlocked?`<button class="btn sea" data-act="recruit" data-v="${c.id}">גיוס לצוות</button>`:'<button class="btn soft" disabled>ההישג עוד בדרך</button>'}</article>`}).join('')}</div>${S.crew.events.length?`<details class="crew-history"><summary>יומן גיוסים (${S.crew.events.length})</summary><ul>${S.crew.events.slice().reverse().map(e=>`<li>${esc(crewName(crewMember(e.id)))} הצטרף לצוות · ${dm(parse(e.date))}</li>`).join('')}</ul></details>`:''}`}
 function showRecruitment(id){const c=crewMember(id),el=$('#recruitEvent');el.innerHTML=`<img src="${crewImage(c)}" alt=""><h2 id="recruitTitle">${esc(c.name)} על הסיפון!</h2><p>${esc(c.line)}</p><p>${c.requirement} — ההישג שלך פתח מקום חדש בצוות.</p><button class="btn sea" data-act="closerecruit">מפליגים יחד</button>`;el.showModal();el.querySelector('button').focus()}
 async function askCrew(){if(busy.crew)return;const epoch=aiEpoch;const member=crewMember(S.crew.selected),st=weekStats(weekStart(new Date()));busy.crew=true;msgs.crew=null;renderDeckGuide(member);
   try{const r=await gemini(`Write one brief supportive Hebrew suggestion in the friendly voice of ${member.name}, focused on ${member.role}. Weekly completed counts: ${JSON.stringify(st.c)}. Do not invent accomplishments, award points, recommend dieting or diagnose health. Suggest one optional small action. Return JSON {"advice":"one or two sentences"}.`,.6);msgs.crew={t:str(r?.advice,500)||member.line}}

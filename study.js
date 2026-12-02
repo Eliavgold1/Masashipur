@@ -1,6 +1,7 @@
 'use strict';
 
 const DAILY_QUIZ_XP=3;
+const DAILY_NEW_WORD_XP=5;
 const TRANSLATION_MAX=3;
 const GAZA_FEED='https://raw.githubusercontent.com/sapir-1/voyage-log/news-feed/data/gaza-headline.json';
 const TELEGRAM_HEADLINE=/^https:\/\/t\.me\/(?:ajpalestine|ajanews)\/\d+$/i;
@@ -71,7 +72,7 @@ function nextStudyWord(date){
   const learned=learnedWords(key);
   study.seen=wordIds([...study.seen,current,next]);
   study.word=next;
-  const credit=learned.has(next)?0:1;
+  const credit=learned.has(next)||study.earned.length>=DAILY_NEW_WORD_XP?0:1;
   if(credit)study.earned.push(next);
   return credit;
 }
@@ -146,7 +147,7 @@ function studyNewsMarkup(study){
 }
 
 function renderStudy(){
-  const host=$('#deckStudy');if(!host)return;
+  const host=$('#deckStudy');if(!host||!['academy','news','inspiration'].includes(activeStation))return;
   const date=new Date(),key=keyOf(date);
   if(key!==studyDay){studyDay=key;studyFeedback='';quizRound=null;manualHeadline=retryTranslation=false;headlineDraft=translationDraft=''}
   const study=DD[key]?.study;
@@ -160,7 +161,7 @@ function renderStudy(){
   <div class="study-grid">
     ${academyMarkup(date)}
     <article class="study-card" data-station-room="academy">
-      ${studyCardHeading('assets/img/icon-arabic.webp','מילה יומית בערבית','1 XP למילה חדשה')}
+      ${studyCardHeading('assets/img/icon-arabic.webp','מילה יומית בערבית','1 XP למילה חדשה, עד 5 ביום')}
       <button id="studyNextWord" class="study-word" type="button" data-act="studyword" aria-label="המילה הבאה בערבית">
         <span class="study-inset study-vocab">
           <span lang="ar" dir="rtl">${word}</span><strong>${meaning}</strong>
@@ -219,7 +220,7 @@ function studyAction(action,target){
     feedbackArea='word';
     credit=nextStudyWord(date);
     quizRound=null;
-    studyFeedback=credit?'נוספה מילה חדשה · ‎+1 XP':'מילה לחזרה מהמאגר שלך.';
+    studyFeedback=credit?'נוספה מילה חדשה · ‎+1 XP':'המילה זמינה לחזרה בספרייה שלך.';
   }else if(action==='studyquote'){
     const study=day(key).study;
     study.quote=(study.quote+1)%weeklyVoice(date).quotes.length;
@@ -260,6 +261,7 @@ function studyAction(action,target){
 
 async function fetchStudyFeed(){
   if(studyFeedStatus==='loading')return;
+  const requestedDay=keyOf(new Date());
   studyFeedStatus='loading';renderStudy();
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),7000);
@@ -270,9 +272,12 @@ async function fetchStudyFeed(){
     const time=Date.parse(data.published);
     if(!TELEGRAM_HEADLINE.test(data.link)||typeof data.headline!=='string'||data.headline.length>280||
       !/\p{Script=Arabic}/u.test(data.headline)||!Number.isFinite(time)||time>Date.now()+3600000||time<Date.now()-7*86400000)throw Error('invalid feed');
-    studyFeed={headline:data.headline,link:data.link,published:data.published};
-  }catch{studyFeed=null}
-  finally{clearTimeout(timeout);studyFeedStatus='ready';renderStudy()}
+    if(requestedDay===keyOf(new Date()))studyFeed={headline:data.headline,link:data.link,published:data.published};
+  }catch{if(requestedDay===keyOf(new Date()))studyFeed=null}
+  finally{
+    clearTimeout(timeout);
+    if(requestedDay===keyOf(new Date())){studyFeedStatus='ready';renderStudy()}
+  }
 }
 
 async function gradeStudyTranslation(form){

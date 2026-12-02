@@ -89,3 +89,33 @@ test('a recruited crewmate develops friendship from specialty work while another
   assert.equal(r("S.crew.selected"),'legacy');
   assert.equal(r("S.crew.friendship.zoro||0"),0);
 });
+
+test('normalizing long journals preserves every goal, milestone, step and meal',()=>{
+  const run=app();
+  run(`const milestones=Array.from({length:13},(_,i)=>({title:'Phase '+i,tasks:Array.from({length:18},(_,j)=>({title:'Step '+j}))}));
+    const state=prepareData({v:3,S:{goals:Array.from({length:14},(_,i)=>({title:'Goal '+i,milestones}))},
+      DD:{'2026-01-01':{food:Array.from({length:501},(_,i)=>({n:'Meal '+i,k:1,p:1}))}}});
+    const restored=prepareData(JSON.parse(JSON.stringify(state)));`);
+  assert.equal(run('restored.S.goals.length'),14);
+  assert.equal(run('restored.S.goals[13].milestones.length'),13);
+  assert.equal(run('restored.S.goals[13].milestones[12].tasks.length'),18);
+  assert.equal(run("restored.DD['2026-01-01'].food[500].n"),'Meal 500');
+});
+
+test('a weekend idea can be scheduled only once per weekend',()=>{
+  const run=app();
+  run(`const week=parse('2026-11-29'),[friday,saturday]=weekendKeys(week);
+    const idea={title:'טיול קצר'};`);
+  assert.equal(run("planWeekendActivity(week,'2026-12-03',idea)"),false);
+  assert.equal(run('planWeekendActivity(week,friday,idea)'),true);
+  assert.equal(run("planWeekendActivity(week,saturday,{title:'  טיול   קצר  '})"),false);
+  assert.equal(run('DD[friday].acts.length'),1);
+});
+
+test('new vocabulary XP is capped daily without subtracting old earned XP',()=>{
+  const run=app();
+  run(`const now=new Date(),key=keyOf(now);for(let i=0;i<15;i++)nextStudyWord(now)`);
+  assert.equal(run('day(key).study.earned.length'),5);
+  assert.equal(run('day(key).study.seen.length'),16);
+  assert.equal(run('studyXP(normStudy({seen:[0,1,2,3,4,5],earned:[0,1,2,3,4,5]}))'),6);
+});

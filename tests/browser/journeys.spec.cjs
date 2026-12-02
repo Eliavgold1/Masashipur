@@ -12,7 +12,7 @@ async function room(page,id){
   }
   if(id==='crew'||id==='mentor'){
     await page.locator(scene.journal).click();
-    await page.locator('#deckStation [data-act=station][data-v='+id+']').click();
+    await page.locator('#deckStation [data-station-room=journal] [data-act=station][data-v='+id+']').click();
   }
   await expect(page.locator('#deckStation')).toBeVisible();
 }
@@ -22,7 +22,7 @@ test('deck uses real stats, five RTL tabs and accessible mobile layout',async({p
   await expect(page.locator('.deck-captain')).toHaveAttribute('src','assets/cinematic/captain-storm.webp');
   await expect(page.locator('.deck-boss-hp progress')).toHaveAttribute('value','100');
   expect(await page.locator('.captains-deck + .deck-console > .next-quest').count()).toBe(1);
-  expect(await page.locator('#captainsDeck img').evaluateAll(async images=>{
+  expect(await page.locator('#captainsDeck img[src]').evaluateAll(async images=>{
     await Promise.all(images.map(image=>image.decode()));
     return images.every(image=>image.naturalWidth>0);
   })).toBe(true);
@@ -61,7 +61,7 @@ test('mobile keeps all three characters above the controls at phone widths',asyn
       expect(layout.sizes.every(size=>size>=width*.33)).toBe(true);
       expect(layout.sizes[0]).toBeGreaterThan(Math.max(...layout.sizes.slice(1)));
       if((width===320&&index===0)||(width===393&&index===2)){
-        await page.locator('.captains-deck').locator('img').evaluateAll(images=>Promise.all(images.map(img=>img.decode())));
+        await page.locator('.captains-deck').locator('img[src]').evaluateAll(images=>Promise.all(images.map(img=>img.decode())));
         await page.locator('.captains-deck').screenshot({
           path:testInfo.outputPath(`mobile-deck-${width}.jpg`),type:'jpeg',quality:56,animations:'disabled'
         });
@@ -114,6 +114,7 @@ test('deck interactions, Arabic practice and weekly quotes retain their progress
   expect(secondQuote).not.toBe(firstQuote);
 
   await page.reload();
+  await room(page,'academy');
   await expect(word).toHaveText(learned);
   await room(page,'inspiration');
   await expect(quote).toHaveText(secondQuote);
@@ -436,4 +437,32 @@ test('chapter navigation, crew collectible and rest are usable from the scene',a
   await page.reload();
   await room(page,'journal');
   await expect(page.locator('[data-act=adventurerest]')).toHaveAttribute('aria-pressed','true');
+});
+
+test('quest reward keeps the scene and the expanded weekly log in place',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.reload();
+  await page.locator('.deck-week-details summary').click();
+  await page.evaluate(()=>{document.querySelector('.captains-deck').dataset.regressionCheck='same-scene'});
+  await page.locator('[data-act=deckdone]').click();
+  await expect(page.locator('.captains-deck')).toHaveAttribute('data-regression-check','same-scene');
+  await expect(page.locator('.deck-week-details')).toHaveAttribute('open','');
+  await expect(page.locator('.earned-xp')).toHaveText('+20 XP');
+  await expect(page.locator('.fly')).toHaveCount(0);
+});
+
+test('a stale tab cannot overwrite a newer journal on the same origin',async({page,context})=>{
+  const other=await context.newPage();
+  await other.clock.install({time:new Date('2026-12-01T19:00:00+02:00')});
+  await other.goto(page.url());
+  await expect(other.locator('#xptxt')).toContainText('0 XP');
+  await page.locator('[data-act=deckdone]').click();
+  await expect(page.locator('#xptxt')).toContainText('20 XP');
+  await other.locator('.bottom-nav [data-v=kitchen]').click();
+  await other.locator('[data-act=water][data-v="500"]').click();
+  await expect(other.locator('#status')).toContainText('היומן עודכן בחלון אחר');
+  const saved=await other.evaluate(()=>JSON.parse(localStorage.getItem(LS)).DD[keyOf(new Date())]);
+  expect(saved.done.arabic).toBe(true);
+  expect(saved.water).toBe(0);
+  await other.close();
 });

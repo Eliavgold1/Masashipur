@@ -135,18 +135,18 @@ function bondScene(member){
 
 function renderVoyage(){
   const host=$('#deckVoyage');
-  if(!host)return;
+  if(!host||!['world','battle','mentor'].includes(activeStation))return;
   const now=new Date(),today=keyOf(now),week=weekStart(now);
-  const progress=voyageProgress(today);
+  const progress=activeStation==='world'?worldChart(voyageProgress(today)):'';
   const battleWeek=battleWeekSelection?parse(battleWeekSelection):week;
   const stats=weekStats(battleWeek);
   const member=crewMember(S.crew.selected);
-  const markup='<div data-station-room="world"><h3 id="voyageTitle" tabindex="-1">מסע בין האיים</h3>'+worldChart(progress)+'</div>'+
+  const markup='<div data-station-room="world"><h3 id="voyageTitle" tabindex="-1">מסע בין האיים</h3>'+progress+'</div>'+
     '<article class="study-card" data-station-room="battle">'+studyCardHeading('assets/img/icon-streak.webp','קרב השבוע','','voyageBattleTitle')+battleMarkup(battleWeek,stats)+'</article>'+
     '<article class="study-card" data-station-room="mentor">'+studyCardHeading(crewImage(member),'שיחה עם '+esc(crewName(member)))+
     '<p class="sub">'+(S.crew.friendship[member.id]||0)+' ימי חברות</p>'+
     '<div class="study-actions"><button type="button" class="deck-action" id="voyageTalk" data-act="v3talk">לדבר עם הקצין הראשון</button>'+
-    '<button type="button" class="deck-action deck-action-soft" data-act="screen" data-v="shipyard">צוות הספינה</button></div>'+
+    '<button type="button" class="deck-action deck-action-soft" data-act="station" data-v="crew">צוות הספינה</button></div>'+
     '<p class="study-inset voyage-line" id="voyageDialogue">'+esc(voyageDialogue?.id===member.id?voyageDialogue.line:'')+'</p>'+
     '<h3>מנטור המסע</h3><label for="voyageMentorFocus">מה יעזור לך היום?</label>'+
     '<select id="voyageMentorFocus">'+Object.entries(MENTOR_FOCUS).map(([id,option])=>
@@ -177,7 +177,7 @@ function clearVoyageTransient(){
   inspirationDay=null;
   retryTranslation=false;
   studyDay='';
-  worldIsland='harbor';cabinMember=battleWeekSelection='';
+  worldIsland='';cabinMember=battleWeekSelection='';
   delete msgs.mentor;
   $('#deckVoyageReaction').textContent='';
 }
@@ -189,11 +189,10 @@ function voyageJumpButton(mission){
 
 function jumpVoyage(id){
   if(!['voyageTitle','voyageBattleTitle','deckStudyTitle','inspirationTitle'].includes(id))return;
-  if(activeScreen!=='deck')screenRoute('deck',false);
   openStation({voyageTitle:'world',voyageBattleTitle:'battle',deckStudyTitle:'academy',inspirationTitle:'inspiration'}[id]);
 }
 
-function reactVoyage(kind,id,result){
+function reactVoyage(kind,id,result,points=0){
   const specialist={arabic:'robin',quote:'robin',workout:'zoro',water:'chopper',protein:'sanji',studio:'usopp',family:'vivi',goal:'nami',closed:'luffy'}[kind];
   const member=crewMember(S.crew.recruited[specialist]?specialist:S.crew.selected);
   const line=kind==='battle'?result:kind==='treasure'?'עוד אוצר נכנס ליומן המסע. נשמור עליו לסיבוב הבא.':
@@ -216,7 +215,7 @@ function reactVoyage(kind,id,result){
   }
   renderVoyage();
   const status=$('#deckVoyageReaction');
-  status.innerHTML=`<img src="${crewImage(member)}" alt=""><span>${esc(crewName(member))} · ${esc(line)}</span>`;
+  status.innerHTML=`<img src="${crewImage(member)}" alt=""><span>${esc(crewName(member))} · ${esc(line)}</span>${points?`<bdi class="earned-xp">+${fmt(points)} XP</bdi>`:""}`;
   clearTimeout(reactionTimer);
   reactionTimer=setTimeout(()=>{status.textContent=''},5200);
   if(kind==='battle')$('.voyage-battle img')?.classList.add('boss-responding');
@@ -233,6 +232,7 @@ function voyageAction(action,target){
   if(index<0)return;
   const island=ISLANDS[index],today=keyOf(new Date());
   if(S.voyage.treasures[island.id]||(index&&!S.voyage.treasures[ISLANDS[index-1].id])||!island.test(voyageProgress(today)))return;
+  worldIsland=island.id;
   S.voyage.treasures[island.id]=today;
   save();
   reactVoyage('treasure');

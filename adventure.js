@@ -5,7 +5,7 @@ const STATIONS={
   news:'חדר המודיעין', inspiration:'מסע ההשראה', crew:'חדר הצוות',
   mentor:'מנטור המסע', journal:'יומן הקפטן'
 };
-let activeStation='',stationOpener=null,worldIsland='harbor',cabinMember='';
+let activeStation='',stationOpener=null,stationOrigin='deck',worldIsland='',cabinMember='';
 
 function syncStation(){
   const dialog=$('#deckStation');
@@ -18,25 +18,34 @@ function syncStation(){
 
 function openStation(id){
   if(!Object.hasOwn(STATIONS,id))return;
-  if(activeScreen!=='deck')screenRoute('deck',false);
   const dialog=$('#deckStation');
-  if(!dialog.open)stationOpener=document.activeElement;
+  if(!dialog.open){stationOpener=document.activeElement;stationOrigin=activeScreen}
+  if(activeScreen!=='deck')screenRoute('deck',false);
+  if(id==='world'&&activeStation!==id)worldIsland='';
   activeStation=id;
   $('#deckStationTitle').textContent=STATIONS[id];
+  if(['academy','news','inspiration'].includes(id))renderStudy();
+  if(['world','battle','mentor'].includes(id))renderVoyage();
+  if(id==='news'&&studyFeedStatus==='idle')fetchStudyFeed();
   if(id==='crew')renderCrewCabin();
   if(id==='journal')renderRest();
   syncStation();
   if(!dialog.open)dialog.showModal();
+  syncDeckSceneRotation();
   dialog.scrollTop=0;
   dialog.querySelector('.station-header button').focus({preventScroll:true});
 }
 
-function closeStation(){
+function closeStation(restore=true){
   const dialog=$('#deckStation');
   if(!dialog?.open)return;
   activeStation='';
   dialog.close();
-  stationOpener?.focus({preventScroll:true});
+  if(restore&&stationOrigin!=='deck')screenRoute(stationOrigin,false);
+  if(restore){
+    syncDeckSceneRotation();
+    stationOpener?.focus({preventScroll:true});
+  }
   stationOpener=null;
 }
 
@@ -56,10 +65,14 @@ const ISLAND_REGIONS=[
 ];
 
 function worldChart(progress){
-  const selected=Math.max(0,ISLANDS.findIndex(island=>island.id===worldIsland));
+  const nextIndex=ISLANDS.findIndex(island=>!S.voyage.treasures[island.id]);
+  const defaultIndex=nextIndex<0?ISLANDS.length-1:nextIndex;
+  const selected=worldIsland?Math.max(0,ISLANDS.findIndex(island=>island.id===worldIsland)):defaultIndex;
   const island=ISLANDS[selected],claimed=S.voyage.treasures[island.id];
   const [region,guide,station]=ISLAND_REGIONS[selected];
-  const available=(selected===0||S.voyage.treasures[ISLANDS[selected-1].id])&&island.test(progress);
+  const unlocked=selected===0||!!S.voyage.treasures[ISLANDS[selected-1].id];
+  const available=unlocked&&island.test(progress);
+  const goal=unlocked?island.goal:`קודם מגלים את האוצר ב${ISLANDS[selected-1].name}.`;
   return `<div class="world-chart" role="group" aria-label="איי המסע">
     ${ISLANDS.map((stop,i)=>`<button class="world-stop" type="button" data-act="adventureisland" data-v="${stop.id}"
       aria-pressed="${selected===i}" data-cleared="${!!S.voyage.treasures[stop.id]}">
@@ -68,7 +81,7 @@ function worldChart(progress){
       <img class="world-landmark" src="assets/img/${island.art}.webp" alt="">
       <div><p class="sub">${region}</p><h3>${island.name}</h3><p>${island.story}</p>
         ${claimed?`<p class="voyage-treasure"><img src="assets/img/icon-gold.webp" alt="">${island.treasure} · ${dm(parse(claimed))}</p><p>${island.next}</p>`:
-          `<p class="sub">${island.goal}</p><button type="button" class="deck-action" data-act="v3treasure" data-v="${island.id}" ${available?'':'disabled'}>גילוי האוצר</button>`}
+          `<p class="sub">${goal}</p><button type="button" class="deck-action" data-act="v3treasure" data-v="${island.id}" ${available?'':'disabled'}>גילוי האוצר</button>`}
         <button type="button" class="deck-action deck-action-soft" data-act="station" data-v="${station}">מפגש עם ${esc(crewName(crewMember(guide)))}</button>
       </div></article><button type="button" class="deck-action deck-action-soft" data-act="screen" data-v="voyages">מפת השבוע והיעדים האישיים</button>`;
 }
