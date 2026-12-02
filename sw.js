@@ -1,5 +1,5 @@
 /* Voyage Log service worker: offline app shell, cache-first assets. Bump VERSION on every release. */
-const VERSION='v16-voyage-polish';
+const VERSION='v17-voyage-polish';
 const CACHE='voyage-log-'+VERSION;
 const SCENES=['storm','dusk','waves'];
 const SCENE_ACTORS=['captain','legacy','zoro','luffy','nami','sanji','chopper','usopp','robin','vivi',

@@ -896,7 +896,7 @@ window.addEventListener('focus',checkRollover);
 $('#deckStation').addEventListener('cancel',event=>{event.preventDefault();closeStation()});
 
 if(RM){const v=$('#seaVid');v.removeAttribute('autoplay');v.pause()}
-loadLocal();render();renderSettings();save();screenRoute('deck',false);
+loadLocal();render();renderSettings();if(storedSave===null)save();screenRoute('deck',false);
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
   window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}),{once:true});
 }
