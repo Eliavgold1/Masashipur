@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>יומן מסע</title>
 <meta name="description" content="יומן התפתחות אישית במשחק: משימות יומיות, תזונה, אימונים ובוסים שבועיים.">
-<meta name="theme-color" content="#0f4c59">
+<meta name="theme-color" content="#174c50">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
@@ -23,28 +23,34 @@
    TYPE Fredoka (rounded, clay-like, Hebrew) for headings and big numbers; Rubik for all UI and text
    LAYOUT RTL. Header with captain + stats; full-width chart; first mate; two columns (day | galley, weekend, boss); shipwright; settings */
 :root{color-scheme:light dark;
---ground:light-dark(#0f4c59,#08252d);
---ground-2:light-dark(#0b3d48,#061c22);
---on-ground:#ecf7f4;
---on-ground-mut:light-dark(#b5dcd8,#93bcbc);
---card:light-dark(#fbf3e1,#14343d);
---card-2:light-dark(#f3e4c4,#1b434d);
---card-3:light-dark(#ead6ad,#23525d);
---ink:light-dark(#2b1b10,#f5ebdb);
---mut:light-dark(#6b5140,#a9c4c4);
---line:light-dark(#e2cca2,#2c5965);
---hi:light-dark(rgba(255,255,255,.85),rgba(255,255,255,.08));
---coral:#e4553a;--coral-d:#b4391f;
---sea:#1b93a8;--sea-d:#126f80;
---sun:#ffc63a;--sun-d:#d99a12;
---leaf:#3f9e4c;--leaf-d:#2c7637;
---plum:#7b5ea7;
---ok:light-dark(#257a39,#8fe09d);
---ok-bg:light-dark(#e3f1dc,#1d4a3a);
---warn:light-dark(#9c4308,#ffc27a);
---warn-bg:light-dark(#fde2cf,#4a2d1f);
---sea-top:#5fd0dc;--sea-bot:#1a98b0;
---shadow:0 12px 28px -14px rgba(2,24,30,.7),0 2px 5px rgba(2,24,30,.22);
+--ground:light-dark(#174c50,#0d2b30);
+--ground-2:light-dark(#10383c,#092127);
+--on-ground:#f7f1e4;
+--on-ground-mut:light-dark(#d0e3da,#b9d3cd);
+--sand:light-dark(#ead6b2,#213b3b);
+--card:light-dark(#f8ead1,#203b3c);
+--card-2:light-dark(#efdfc0,#284546);
+--card-3:light-dark(#e5d0ab,#315253);
+--ink:light-dark(#39251c,#f8ead4);
+--mut:light-dark(#634838,#c4d8cf);
+--line:light-dark(#c9ae87,#567573);
+--hi:light-dark(#fff8e8b8,#e6f4e91d);
+--clay-depth:light-dark(#79503120,#071c2459);
+--clay-rim-lit:#ffdfad82;
+--clay-cast:#18272785;
+--clay-art-tone:saturate(.91) contrast(1.045) brightness(1.045);
+--clay-light:drop-shadow(-1px -1px 1px var(--clay-rim-lit)) drop-shadow(0 4px 4px var(--clay-cast));
+--clay-well:light-dark(#d3b58b60,#789d8942);
+--coral:#b64430;--coral-d:#8c3122;
+--sea:#18656b;--sea-d:#12484f;
+--sun:#efc36a;--sun-d:#c78c36;
+--leaf:#356747;--leaf-d:#28523a;
+--ok:light-dark(#2d683e,#a0dfb5);
+--ok-bg:light-dark(#dcead9,#1a4538);
+--warn:light-dark(#883b20,#ffca9f);
+--warn-bg:light-dark(#f7dfc8,#4d2d24);
+--sea-top:#85bdb7;--sea-bot:#276e71;
+--shadow:0 12px 24px -16px #081f27b8,0 3px 6px #081f273a;
 --r-lg:28px;--r-md:18px;--r-sm:12px;
 --f-display:"Fredoka","Rubik",system-ui,sans-serif;
 --f-ui:"Rubik",system-ui,sans-serif;
@@ -63,7 +69,7 @@ button:disabled{cursor:default}
 .num{font-variant-numeric:tabular-nums}
 .band{padding-inline:max(5vw,16px,env(safe-area-inset-left,0px))}
 .wrap{max-width:1240px;margin-inline:auto}
-.clay{background:var(--card);color:var(--ink);border-radius:var(--r-lg);box-shadow:inset 0 2px 0 var(--hi),inset 0 -4px 0 rgba(0,0,0,.05),var(--shadow)}
+.clay{background:linear-gradient(155deg,var(--card),var(--card-2));color:var(--ink);border-radius:var(--r-lg);box-shadow:inset 0 2px 0 var(--hi),inset 0 -3px 0 var(--clay-depth),var(--shadow)}
 
 /* header */
 .brand{display:flex;gap:14px;align-items:center}
@@ -85,9 +91,9 @@ button:disabled{cursor:default}
 .fig{position:relative;height:clamp(250px,30vw,350px);border-radius:32px;overflow:hidden;background:linear-gradient(var(--sea-top),var(--sea-bot));box-shadow:0 0 0 6px color-mix(in srgb,var(--card) 92%,transparent),var(--shadow)}
 .fig>svg,.fig>video{position:absolute;inset:0;width:100%;height:100%}
 .fig>video{object-fit:cover}
-.chip{position:absolute;inset-inline-start:14px;top:12px;z-index:2;display:flex;gap:12px;align-items:baseline;background:rgba(251,243,225,.95);color:#2b1b10;border-radius:999px;padding:7px 16px;font-size:14px;font-weight:500;box-shadow:0 6px 14px -6px rgba(0,0,0,.45)}
-.chip b{font:700 18px var(--f-display);color:var(--coral-d)}
-.chip span+span{color:#6b5140}
+.chip{position:absolute;inset-inline-start:14px;top:12px;z-index:2;display:flex;gap:12px;align-items:baseline;background:var(--card);color:var(--ink);border-radius:999px;padding:7px 16px;font-size:14px;font-weight:500;box-shadow:0 6px 14px -6px rgba(0,0,0,.45)}
+.chip b{font:700 18px var(--f-display);color:var(--ink)}
+.chip span+span{color:var(--mut)}
 
 /* first mate */
 .mateband{padding-bottom:24px}
@@ -233,11 +239,11 @@ label{font-weight:600;font-size:14px;display:grid;gap:6px}
 .boss{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;align-items:center}
 .boss h2{font-size:26px}
 .boss p{margin:4px 0 10px;color:var(--mut);font-size:15px}
-.bossvid{aspect-ratio:1;border-radius:22px;overflow:hidden;background:#2b2d5c;box-shadow:inset 0 2px 0 rgba(255,255,255,.18),0 10px 20px -10px rgba(38,32,81,.8)}
+.bossvid{aspect-ratio:1;border-radius:22px;overflow:hidden;background:radial-gradient(ellipse at 50% 60%,#4b7773,#193f43);box-shadow:inset 0 2px 0 var(--hi),var(--shadow)}
 .bossvid video{width:100%;height:100%;object-fit:cover;display:block}
 .bossvid img{width:100%;height:100%;object-fit:contain;padding:8px;display:block}
 .hp{height:16px}
-.hp>i{background:linear-gradient(180deg,#b38bea,var(--plum))}
+.hp>i{background:linear-gradient(180deg,#d77756,var(--coral-d))}
 .hullbar{height:10px;margin-top:4px}
 .hullbar>i{background:linear-gradient(180deg,#7fe3ee,var(--sea))}
 .hullbar.low>i{background:linear-gradient(180deg,#ff9b7d,var(--coral))}
@@ -327,8 +333,8 @@ label{font-weight:600;font-size:14px;display:grid;gap:6px}
 .chip{font-size:13px;gap:8px;padding:6px 12px}
 }
 </style>
-<link rel="stylesheet" href="deck.css?v=21">
-<link rel="stylesheet" href="v3.css?v=21">
+<link rel="stylesheet" href="deck.css?v=22">
+<link rel="stylesheet" href="v3.css?v=22">
 </head>
 <body>
 <a class="skip-link" href="#appMain">דילוג לתוכן</a>
@@ -468,7 +474,7 @@ label{font-weight:600;font-size:14px;display:grid;gap:6px}
 </section>
 
 <section class="screen band" id="screen-settings" data-screen="settings" aria-label="הגדרות וגיבוי" hidden><div class="wrap"><section class="shop" id="settings-band"><div class="wrap"><div class="clay card">
-  <div class="hd"><div><h2>הגדרות וגיבוי</h2><div class="sub">כל מה שכאן נשמר רק בדפדפן הזה. שום פרט אישי לא נכנס לקוד של האפליקציה.</div></div><span class="sub">גרסה 3.1</span></div>
+  <div class="hd"><div><h2>הגדרות וגיבוי</h2><div class="sub">כל מה שכאן נשמר רק בדפדפן הזה. שום פרט אישי לא נכנס לקוד של האפליקציה.</div></div><span class="sub">גרסה 3.2</span></div>
   <form class="settings" id="cfgForm"><label class="full consent"><input id="c-consent" type="checkbox">אישור שימוש ב־Gemini בבקשות שאבחר להפעיל. מזון שולח את הטקסט שהקלדתי; תוכניות ורעיונות שולחים מטרות, ציוד, גילאים, תחומי עניין ואזור שהזנתי. מנטור המסע שולח את נושא ההכוונה ומספרי ההתקדמות השבועיים. אין צורך בשמות או בכתובת מדויקת. המפתח נשמר בדפדפן ללא הצפנה ואינו נכלל בגיבוי. אפשר למחוק אותו ולבטל שיתוף בכל רגע.</label>
     <label for="c-key">מפתח Gemini API<input id="c-key" type="password" autocomplete="off" dir="ltr" placeholder="להדביק מפתח מ־Google AI Studio"><span class="hint" id="keyState"></span></label>
     <label for="c-model">מודל Gemini<input id="c-model" autocomplete="off" dir="ltr"><span class="hint">אם גוגל מוציאה את המודל משימוש, מעדכנים כאן לשם הנוכחי מ־AI Studio.</span></label>
@@ -489,14 +495,14 @@ label{font-weight:600;font-size:14px;display:grid;gap:6px}
 
 </div></section></main><nav class="bottom-nav" aria-label="ניווט ראשי"><button data-act="screen" data-v="deck" aria-controls="screen-deck" aria-current="page"><img src="assets/img/ship-drift.webp" alt=""><span>סיפון</span></button><button data-act="screen" data-v="tasks" aria-controls="screen-tasks" ><img src="assets/img/icon-quote.webp" alt=""><span>משימות</span></button><button data-act="screen" data-v="kitchen" aria-controls="screen-kitchen" ><img src="assets/img/icon-food.webp" alt=""><span>מטבח</span></button><button data-act="screen" data-v="voyages" aria-controls="screen-voyages" ><img src="assets/img/island-sun.webp" alt=""><span>מסעות</span></button><button data-act="screen" data-v="shipyard" aria-controls="screen-shipyard" ><img src="assets/img/ship-coral.webp" alt=""><span>מספנה</span></button></nav><dialog id="recruitEvent" class="recruit-event" aria-labelledby="recruitTitle"></dialog>
 
-<script src="crew.js?v=21"></script>
-<script src="deck.js?v=21"></script>
-<script src="study-content.js?v=21"></script>
-<script src="study.js?v=21"></script>
-<script src="v3.js?v=21"></script>
-<script src="adventure.js?v=21"></script>
-<script src="academy.js?v=21"></script>
-<script src="inspiration.js?v=21"></script>
-<script src="app.js?v=21"></script>
+<script src="crew.js?v=22"></script>
+<script src="deck.js?v=22"></script>
+<script src="study-content.js?v=22"></script>
+<script src="study.js?v=22"></script>
+<script src="v3.js?v=22"></script>
+<script src="adventure.js?v=22"></script>
+<script src="academy.js?v=22"></script>
+<script src="inspiration.js?v=22"></script>
+<script src="app.js?v=22"></script>
 </body>
 </html>

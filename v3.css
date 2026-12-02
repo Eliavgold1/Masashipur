@@ -9,7 +9,7 @@
 .voyage-route{grid-template-columns:repeat(3,minmax(0,1fr));margin-block-end:16px}
 .voyage-island{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:7px;
   min-width:0;padding:12px;border:1px solid var(--deck-rim);border-radius:17px;background:var(--deck-paper);
-  color:var(--deck-ink);box-shadow:inset 0 1px #fdf4da75,0 3px var(--deck-rim)}
+  color:var(--deck-ink);box-shadow:var(--deck-relief),0 3px 8px var(--clay-depth)}
 .voyage-island>img{width:100%;height:112px;object-fit:contain}
 .voyage-island h3,.voyage-battle h3,.voyage-phases h4,.voyage-library h4{margin:0}
 .voyage-island p,.voyage-phases p,.voyage-battle p,.voyage-library p{margin:5px 0;overflow-wrap:anywhere}
@@ -62,7 +62,7 @@
 .deck-week-details summary{min-height:44px;align-content:center;color:var(--deck-ink)}
 .deck-station{width:min(100% - 18px,720px);max-height:calc(100dvh - 20px);padding:0;border:1px solid var(--deck-rim);border-radius:20px;background:var(--deck-sand);color:var(--deck-ink)}
 .deck-station[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
-.deck-station::backdrop{background:#090c18bd}
+.deck-station::backdrop{background:#092327ba}
 .station-header{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--deck-sand);border-bottom:1px solid var(--deck-rim);padding:8px 14px}
 .station-header h2{margin:0}
 .station-header button{min-width:44px;min-height:44px}
@@ -72,47 +72,56 @@
 .deck-station .deck-console summary{color:var(--deck-ink);min-height:44px;align-content:center}
 .deck-station #restControl .sub,.deck-station .world-discovery .sub,.deck-station .cabin-profile .sub{color:var(--deck-muted)}
 .station-links,.cabin-roster,.academy-controls{display:flex;flex-wrap:wrap;gap:8px;margin-block:8px}
-.world-chart{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:12px 5px;border:1px solid var(--deck-rim);border-radius:16px;background:linear-gradient(#14172935,#12182e9c),url('assets/cinematic/sea-dusk.webp') center/cover}
-.world-stop{display:grid;justify-items:center;align-content:center;gap:0;min-width:0;padding:3px;border:1px solid transparent;border-radius:12px;background:#11192d52;color:#fff3e3;cursor:pointer;font:600 .8rem var(--f-ui)}
+.world-chart{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:12px 5px;border:1px solid var(--deck-rim);border-radius:16px;background:linear-gradient(#0d3c4052,#123e40ba),url('assets/cinematic/sea-dusk.webp') center/cover}
+.world-stop{display:grid;justify-items:center;align-content:center;gap:0;min-width:0;padding:3px;border:1px solid transparent;border-radius:12px;background:#112a2f78;color:var(--scene-text);cursor:pointer;font:600 .8rem var(--f-ui)}
 .world-stop:nth-child(3n+2){translate:0 8px}
-.world-stop[aria-pressed=true],.cabin-roster [aria-pressed=true]{border-color:#d8befa;background:#392653}
-.world-stop img{width:min(82px,100%);height:62px;object-fit:contain;filter:drop-shadow(0 4px 2px #08061d88)}
-.world-stop span{border-radius:5px;background:#121427;padding:3px}
-.world-stop[data-cleared=true] span{box-shadow:inset 0 -2px #ffc63a}
-.world-stop[data-ready=true]{border-color:#ffc46d;background:#513847}
+.world-stop[aria-pressed=true]{border-color:#b4d5c9;background:#235d60}
+.cabin-roster [aria-pressed=true]{border-color:var(--deck-progress);background:var(--card-3)}
+.world-stop img{width:min(82px,100%);height:62px;object-fit:contain;filter:var(--clay-art-tone) var(--clay-light)}
+.world-stop span{border-radius:5px;background:#163b40;padding:3px}
+.world-stop[data-cleared=true] span{box-shadow:inset 0 -2px var(--sun)}
+.world-stop[data-ready=true]{border-color:var(--sun);background:#4b452c}
 .world-stop[data-ready=true] span{color:#ffe2a9}
-.world-discovery,.cabin-profile{display:grid;grid-template-columns:75px minmax(0,1fr);gap:9px;align-items:start;padding:10px;background:var(--deck-paper);border:1px solid var(--deck-rim);border-radius:15px;margin-block:12px}
+.world-discovery,.cabin-profile{display:grid;grid-template-columns:75px minmax(0,1fr);gap:9px;align-items:start;padding:10px;background:var(--deck-surface);border:1px solid var(--deck-rim);border-radius:15px;box-shadow:var(--deck-relief);margin-block:12px}
 .world-details{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .world-details>p{width:100%}
 body[data-active-screen=deck] .world-details .deck-action:disabled{background:var(--deck-sand);color:var(--deck-muted);box-shadow:none;opacity:.75}
 .voyage-objectives{width:100%;list-style:none;padding:0;margin:2px 0 4px}
 .voyage-objectives li{display:flex;justify-content:space-between;align-items:center;gap:10px;border:0;border-block-start:1px solid var(--deck-rim);padding:6px 2px;border-radius:0;background:none;font-size:.87rem}
 .voyage-objectives b{direction:ltr;white-space:nowrap}
-.voyage-objectives [data-complete=true] b{color:#a8e1b8}
+.voyage-objectives [data-complete=true] b{color:var(--ok)}
 .world-landmark{width:100%;height:82px;object-fit:contain}
 .cabin-profile{grid-template-columns:clamp(78px,26vw,142px) minmax(0,1fr)}
 .cabin-portrait{
   display:grid;place-items:center;width:100%;padding:4px;border:1px solid transparent;border-radius:12px;
-  background:radial-gradient(ellipse at 53% 65%,#70558c9e,transparent 72%)
+  background:radial-gradient(ellipse at 53% 65%,var(--clay-well),transparent 74%)
 }
 .cabin-portrait img{
-  width:100%;height:clamp(102px,33vw,162px);object-fit:contain;
-  filter:drop-shadow(0 5px 4px #100d2480)
+  width:100%;height:clamp(102px,33vw,162px);object-fit:contain
 }
 .world-discovery p,.cabin-profile p{margin-block:6px}
 .cabin-roster button{flex:1 0 58px;display:grid;justify-items:center;gap:2px;min-height:64px;padding:4px;border:1px solid var(--deck-rim);border-radius:10px;background:var(--deck-paper);color:var(--deck-ink)}
-.cabin-roster img{width:38px;height:38px;object-fit:contain}
-.cabin-reaction:hover,.cabin-reaction:focus-visible{border-color:#cdb7e8}
+
+.crew-thumbnail{
+  display:block;position:relative;width:46px;height:44px;overflow:hidden;border-radius:9px;
+  background:radial-gradient(ellipse at 50% 34%,var(--clay-well),transparent 75%)
+}
+.crew-thumbnail img{width:100%;height:100%;object-fit:cover;object-position:50% 2%;scale:1.28;transform-origin:50% 0}
+.cabin-roster :is([data-v=robin],[data-v=sanji],[data-v=nami],[data-v=usopp],[data-v=vivi]) img{scale:1.53}
+.cabin-roster [data-v=chopper] img{object-position:50% 37%;transform-origin:50% 41%}
+.cabin-roster [data-v=legacy] img{object-position:50% 15%;transform-origin:50% 14%}
+
+.cabin-reaction:hover,.cabin-reaction:focus-visible{border-color:var(--deck-progress)}
 .bond-levels{display:flex;flex-wrap:wrap;gap:3px;list-style:none;padding:0}
 .bond-levels li{font-size:.75rem;border:1px solid var(--deck-rim);padding:4px;border-radius:6px}
-.bond-levels li[aria-current]{background:#543476;color:#fff3e3}
+.bond-levels li[aria-current]{background:var(--sea-d);color:var(--scene-text)}
 .bond-levels small{display:block}
 @media(prefers-reduced-motion:no-preference){.cabin-cheer img{animation:voyage-crew-reaction .6s ease-out}}
 .academy-path,.academy-controls{display:flex;gap:6px;flex-wrap:wrap;margin-block:8px}
 .academy-disclosure{border-block-start:1px solid var(--deck-rim);font-size:.9rem}
 .academy-disclosure summary{cursor:pointer}
 .academy-disclosure summary span{margin-inline-start:4px;color:var(--deck-muted);font-weight:500}
-.academy-controls [aria-pressed=true],.academy-path [aria-pressed=true],.academy-match [aria-pressed=true]{box-shadow:inset 0 0 0 2px #d8befa}
+.academy-controls [aria-pressed=true],.academy-path [aria-pressed=true],.academy-match [aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--deck-progress)}
 .academy-match{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .academy-match>div{display:grid;gap:4px}
 .academy-feedback:empty{display:none}
@@ -124,23 +133,23 @@ body[data-active-screen=deck] .world-details .deck-action:disabled{background:va
 .news-rubric dd{margin:0}
 .inspiration-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
 .inspiration-days .deck-action{padding-inline:0;min-width:0}
-.inspiration-days [aria-current=step]{box-shadow:inset 0 0 0 2px #d8befa}
+.inspiration-days [aria-current=step]{box-shadow:inset 0 0 0 2px var(--deck-progress)}
 .deck-voyage-reaction{
   position:fixed;z-index:10;inset-inline:12px;bottom:calc(76px + env(safe-area-inset-bottom));max-width:440px;margin-inline:auto;
   display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:2px 10px;padding:8px 12px;
-  background:#232840;color:#fff3e3;border:1px solid #85789f;border-radius:14px;box-shadow:0 5px 16px #08071695;
+  background:var(--deck-paper);color:var(--deck-ink);border:1px solid var(--deck-rim);border-radius:14px;box-shadow:var(--deck-relief),var(--shadow);
   line-height:1.35;font-size:.88rem;overflow-wrap:anywhere;pointer-events:none
 }
 .reaction-portrait{
   width:48px;height:52px;overflow:hidden;border-radius:10px;
-  background:radial-gradient(ellipse at 55% 65%,#70558c8e,transparent 75%)
+  background:radial-gradient(ellipse at 55% 48%,var(--clay-well),transparent 75%)
 }
 .reaction-portrait img{display:block;width:100%;height:100%;object-fit:contain}
 .reaction-portrait:not([data-portrait=legacy]) img{scale:1.55;transform-origin:center 16%}
 .deck-voyage-reaction :is(strong,span,small){display:block}
-.deck-voyage-reaction small{color:#ffe1ad;font-size:.8rem;margin-block-start:4px}
+.deck-voyage-reaction small{color:var(--deck-highlight);font-size:.8rem;margin-block-start:4px}
 .deck-voyage-reaction .reaction-link{
-  grid-column:2/-1;justify-self:start;min-height:44px;padding:5px 0;border:0;background:transparent;color:#ffe1ad;
+  grid-column:2/-1;justify-self:start;min-height:44px;padding:5px 0;border:0;background:transparent;color:var(--deck-highlight);
   font-weight:700;text-decoration:underline;text-underline-offset:3px;pointer-events:auto
 }
 .station-reaction{position:static;inset:auto;max-width:none;margin:0;border-width:1px 0 0;border-radius:0;box-shadow:none}
@@ -153,23 +162,19 @@ body[data-active-screen=deck] .world-details .deck-action:disabled{background:va
 
 
 /* Reuse the deck finish inside the rooms and leave the scene visible on reward. */
-.deck-station{box-shadow:0 12px 40px #080a17a8}
+.deck-station{box-shadow:0 12px 40px #092327a8}
 .deck-station .station-header button{
   color:var(--deck-ink);border:1px solid var(--deck-rim);background:var(--deck-paper);
   box-shadow:0 2px 0 var(--deck-rim);font-size:1.2rem;
 }
 .deck-station #deckVoyage,.deck-station #deckStudy,.deck-station #crewCabin{background:transparent;box-shadow:none}
-.deck-journal{
-  --card:var(--deck-paper);--card-2:var(--deck-sand);
-  --ink:var(--deck-ink);--mut:var(--deck-muted);--line:var(--deck-rim);
-}
 .deck-journal .deck-guide summary{color:var(--deck-ink)}
-.deck-journal .bubble b{color:#eac2ff}
-.deck-journal .haul>strong{color:#ffae95}
+.deck-journal .bubble b{color:var(--deck-link)}
+.deck-journal .haul>strong{color:var(--deck-highlight)}
 .voyage-battle{grid-template-columns:clamp(94px,28vw,148px) minmax(0,1fr)}
 .voyage-battle>img{
-  width:100%;height:clamp(94px,29vw,138px);filter:drop-shadow(0 5px 4px #0a091e88);
-  background:radial-gradient(ellipse at 50% 66%,#75416178,transparent 68%);
+  width:100%;height:clamp(94px,29vw,138px);filter:var(--clay-art-tone) var(--clay-light);
+  background:radial-gradient(ellipse at 50% 66%,var(--clay-well),transparent 70%);
 }
 .deck-voyage-reaction .earned-xp{
   flex:none;padding:4px 8px;background:linear-gradient(#ffe196,#f0b745);
@@ -180,12 +185,12 @@ body .lvup{
 }
 body .lvup .badge{
   grid-template-columns:40px minmax(0,1fr);grid-template-rows:auto auto;justify-items:start;align-items:center;
-  padding:8px 14px;border:1px solid #9c794d;border-radius:16px;background:#232840;color:#fff3e3;
+  padding:8px 14px;border:1px solid #9c794d;border-radius:16px;background:var(--deck-paper);color:var(--deck-ink);
   text-align:start;column-gap:9px;row-gap:1px;
 }
 body .lvup .ring{grid-row:1/3;width:40px;height:40px;font-size:1.3rem}
 body .lvup h2{font-size:1rem;margin:0}
-body .lvup p{color:#dacde1;font-size:.78rem}
+body .lvup p{color:var(--deck-muted);font-size:.78rem}
 body .lvup .bit{width:24px;height:24px}
 @media(prefers-reduced-motion:no-preference){
   .deck-station[open]{animation:station-open .19s cubic-bezier(.2,.7,.3,1) both}

@@ -4,7 +4,7 @@
 
 A personal, game-style daily dashboard: a weekly sea voyage where finished quests move your boat, a routine and schedule engine, a nutrition log, workout plans, weekend activity planning with the kids, weekly boss fights and unlockable gear.
 
-It is a static app with no production build step and no server. Voyage Log 3.1 connects the Captain's Deck, Robin's Academy, the inspiration library, and the weekly battle to a persistent world map. Crew reactions show which actions advanced the next island, and the map shows what remains to discover its treasure. Original saves use the same browser storage key.
+It is a static app with no production build step and no server. Voyage Log 3.2 uses a shared clay lighting treatment and a warm sand and deep teal palette across its screens. It connects the Captain's Deck, Robin's Academy, the inspiration library, and the weekly battle to a persistent world map. Crew reactions show which actions advanced the next island, and the map shows what remains to discover its treasure. Original saves use the same browser storage key.
 
 ## Install on a phone
 
