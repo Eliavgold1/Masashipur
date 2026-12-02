@@ -167,10 +167,12 @@ body[data-active-screen=deck] .foot{color:var(--deck-ink)}
   position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;
   pointer-events:none;opacity:0
 }
-[data-scene=dusk] .deck-sprite-video[data-motion-scene][data-ready],
 .deck-sprite-video[data-motion-once][data-ready]{opacity:1}
-[data-scene=dusk] img:has(+ .deck-sprite-video[data-motion-scene][data-ready]),
 img:has(+ .deck-sprite-video[data-motion-once][data-ready]){opacity:0}
+@media (width > 760px){
+  [data-scene=dusk] .deck-sprite-video[data-motion-scene][data-ready]{opacity:1}
+  [data-scene=dusk] img:has(+ .deck-sprite-video[data-motion-scene][data-ready]){opacity:0}
+}
 .deck-boss.defeated .deck-boss-art:has(.deck-sprite-video[data-ready]){height:var(--boss-height)}
 .deck-scene-controls{
   position:absolute;z-index:7;bottom:8px;left:12px;display:flex;align-items:center;gap:9px;
@@ -300,10 +302,6 @@ img:has(+ .deck-sprite-video[data-motion-once][data-ready]){opacity:0}
     width:36%;height:94%;mask-image:linear-gradient(#000 83%,transparent)
   }
   [data-scene=waves] .deck-actor-mate[data-crew=chopper]{height:82%}
-  .deck-actor-mate .deck-sprite-video[data-motion-scene]{
-    inset:auto 0 8%;height:auto;max-height:88%;
-    mask-image:linear-gradient(#000 80%,transparent)
-  }
   .deck-boss{
     --boss-size:38%;
     --boss-height:calc(100% - var(--scene-top) - var(--scene-footer))

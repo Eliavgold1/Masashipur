@@ -777,6 +777,7 @@ document.addEventListener('visibilitychange',()=>{
   if(!document.hidden)checkRollover();
   syncDeckSceneRotation();
 });
+compactDeck.addEventListener('change',syncSceneVideo);
 sceneMotion.addEventListener('change',()=>{
   showDeckScene();
   syncDeckSceneRotation();
