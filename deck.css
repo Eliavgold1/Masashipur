@@ -273,21 +273,52 @@ img:has(+ .deck-sprite-video[data-motion-once][data-ready]){opacity:0}
   .screen{padding-top:16px}
   #screen-deck{padding:0}
   #captainsDeck,.captains-deck{border-radius:0}
-  .captains-deck{--captain-x:23%;--mate-x:47%;--boss-x:76%;height:clamp(365px,105vw,475px)}
-  .captains-deck[data-scene=dusk]{--captain-x:18%;--mate-x:49%;--boss-x:77%}
-  .captains-deck[data-scene=waves]{--captain-x:39%;--mate-x:15%;--boss-x:78%}
-  .deck-scene-heading{inset:10px 10px auto}
+  .captains-deck{
+    --captain-x:20.5%;--mate-x:49%;--boss-x:80.5%;
+    --scene-top:52px;--scene-footer:82px;--scene-control-space:184px;
+    height:clamp(388px,104vw,510px)
+  }
+  .captains-deck:has(.scene-play[hidden]){--scene-control-space:140px}
+  .captains-deck[data-scene=dusk]{--captain-x:20%;--mate-x:49%;--boss-x:80.5%}
+  .captains-deck[data-scene=waves]{--captain-x:48%;--mate-x:19%;--boss-x:80.5%}
+  .captains-deck::after{
+    content:"";position:absolute;inset:auto 0 0;height:var(--scene-footer);
+    background:linear-gradient(#101528f2,#101528);
+    border-top:1px solid #635a7e;pointer-events:none
+  }
+  .deck-scene-heading{inset:8px 10px auto}
   .deck-scene-gear img{width:33px;height:33px}
-  .deck-boss{--boss-size:56%;--boss-height:72%}
-  .deck-boss-art{bottom:16%}
-  .deck-figures{margin-right:36%}
-  .deck-actor{width:89%;height:calc(100% - 85px)}
-  [data-scene=waves] .deck-actor-captain,[data-scene=waves] .deck-actor-mate{width:83%}
-  .deck-actor-captain{--actor-x:calc(var(--captain-x) / .64)}
-  .deck-actor-mate{--actor-x:calc(var(--mate-x) / .64);height:calc(79% - 67px)}
-  .deck-boss-label{right:8px;bottom:62px;width:38%;padding:6px 7px}
-  .deck-boss-hp progress{height:18px}
-  .deck-scene-controls{left:8px}
+  .deck-figures{top:var(--scene-top);bottom:var(--scene-footer);margin-right:0}
+  .deck-actor{
+    left:var(--actor-x);width:var(--actor-width);height:100%;bottom:0;
+    mask-image:none
+  }
+  .deck-actor-captain{--actor-x:var(--captain-x);--actor-width:39%}
+  .deck-actor-mate{--actor-x:var(--mate-x);--actor-width:34%;height:88%}
+  .deck-actor-mate[data-crew=chopper]{height:68%}
+  [data-scene=waves] .deck-actor-captain,[data-scene=waves] .deck-actor-mate{
+    width:36%;height:94%;mask-image:linear-gradient(#000 83%,transparent)
+  }
+  [data-scene=waves] .deck-actor-mate[data-crew=chopper]{height:82%}
+  .deck-actor-mate .deck-sprite-video[data-motion-scene]{
+    inset:auto 0 8%;height:auto;max-height:88%;
+    mask-image:linear-gradient(#000 80%,transparent)
+  }
+  .deck-boss{
+    --boss-size:38%;
+    --boss-height:calc(100% - var(--scene-top) - var(--scene-footer))
+  }
+  .deck-boss-art{bottom:var(--scene-footer);mask-image:linear-gradient(#000 88%,transparent)}
+  .deck-boss.defeated .deck-boss-art{height:calc(var(--boss-height) * .82)}
+  .deck-boss-label{
+    right:8px;bottom:8px;width:calc(100% - var(--scene-control-space) - 24px);
+    max-width:222px;padding:4px 6px 5px
+  }
+  .deck-boss-label h2{font-size:clamp(.83rem,3.4vw,1.05rem);margin:2px 0 4px}
+  .deck-boss-label>span,.deck-boss-label small{font-size:.67rem}
+  .deck-boss-hp progress{height:17px}
+  .deck-scene-controls{left:8px;bottom:calc((var(--scene-footer) - 46px) / 2);gap:0;padding:0 3px}
+  #deckSceneName{display:none}
   .deck-console{border-radius:16px 16px 0 0}
   .deck-journal{margin-inline:12px}
   .deck-action{padding-inline:9px;font-size:.87rem}

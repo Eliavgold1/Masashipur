@@ -14,6 +14,47 @@ test('deck uses real stats, five RTL tabs and accessible mobile layout',async({p
   for(const id of ['tasks','kitchen','voyages','shipyard','settings','deck']){await page.locator(`header [data-act=screen][data-v=${id}],.bottom-nav [data-act=screen][data-v=${id}]`).first().click();await expect(page.locator(`#screen-${id}`)).toBeVisible()}
   await page.screenshot({path:`test-results/deck-${test.info().project.name}.png`,fullPage:true});
 });
+test('mobile keeps all three characters above the controls at phone widths',async({page},testInfo)=>{
+  test.skip(testInfo.project.name!=='mobile','Mobile framing');
+  await page.evaluate(()=>{
+    S.crew.unlocked.luffy=S.crew.recruited.luffy=true;
+    switchMate('luffy'); renderDeck();
+  });
+  const shots=['סערה כפולה','סערת שקיעה','גלי הסערה'];
+  for(const width of [320,360,393,430]){
+    await page.setViewportSize({width,height:852});
+    for(const [index,name] of shots.entries()){
+      await page.getByRole('button',{name}).click();
+      const layout=await page.locator('.captains-deck').evaluate(scene=>{
+        const area=scene.getBoundingClientRect();
+        const footer=area.bottom-parseFloat(getComputedStyle(scene).getPropertyValue('--scene-footer'));
+        const boss=scene.querySelector('.deck-boss-label').getBoundingClientRect();
+        const controls=scene.querySelector('.deck-scene-controls').getBoundingClientRect();
+        const art=[...scene.querySelectorAll('.deck-actor,.deck-boss-art')].map(el=>el.getBoundingClientRect());
+        return {
+          noOverflow:scrollWidthForDocument()<=innerWidth,
+          artFits:art.every(box=>box.left>=area.left-1&&box.right<=area.right+1&&box.bottom<=footer+1),
+          controlsFit:boss.left>=controls.right+4&&boss.top>=footer&&controls.top>=footer
+            &&controls.left>=area.left&&boss.right<=area.right,
+          sizes:art.map(box=>box.width)
+        };
+        function scrollWidthForDocument(){return document.documentElement.scrollWidth;}
+      });
+      expect(layout.noOverflow).toBe(true);
+      expect(layout.artFits).toBe(true);
+      expect(layout.controlsFit).toBe(true);
+      expect(layout.sizes.every(size=>size>=width*.33)).toBe(true);
+      if((width===320&&index===0)||(width===393&&index===2)){
+        await page.locator('.captains-deck').locator('img').evaluateAll(images=>Promise.all(images.map(img=>img.decode())));
+        const proof=await page.locator('.captains-deck').screenshot({
+          path:testInfo.outputPath(`mobile-deck-${width}.jpg`),type:'jpeg',quality:56,animations:'disabled'
+        });
+        const chunks=proof.toString('base64').match(/.{1,6000}/g);
+        for(const [part,chunk] of chunks.entries())console.log(`MOBILE_FRAME_${width}_${part}:${chunk}`);
+      }
+    }
+  }
+});
 test('deck rotates backgrounds and camera angles, and manual choice stops rotation',async({page})=>{
   const deck=page.locator('.captains-deck');
   await page.clock.fastForward(12100);
