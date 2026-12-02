@@ -433,9 +433,15 @@ function renderQuests(){
     return `<li class="q k-${b.kind}${v?' is-done':''}${isNow?' is-now':''}"><div class="qt"><span>${hm(b.t0)}</span><small>עד ${hm(b.t1)}</small></div><div class="qh"><img class="qi" src="assets/img/icon-${b.id}.webp" alt=""><div><div class="qn">${esc(b.title)}${b.protect?'<span class="tag">מוגן</span>':''}${isNow?'<span class="tag now">עכשיו</span>':''}</div><div class="qs">${esc(b.sub)}</div></div></div><div class="qa">${act}</div>${b.id==='workout'?planHTML(k,d):''}</li>`}).join('');
   h+=goalRows(k);
   const g=d?goals(d):{n:{k:0,p:0,w:0}};
+  const tasks=$('#quests');
+  let nutrition='';
   [['k','קלוריות בטווח',`${fmt(g.n.k)} מתוך 1,500–1,600`,40],['p','110 גרם חלבון',`${fmt(g.n.p)} גרם נרשמו`,40],['w','2.5 ליטר מים',`${(g.n.w/1000).toFixed(2)} ליטר עד עכשיו`,30]].forEach(([id,t,sub,xp])=>{
-    h+=`<li class="q k-food${g[id]?' is-done':''}"><div class="qt"><span>כל היום</span><small>יומן אוכל</small></div><div class="qh"><img class="qi" src="assets/img/icon-${id==='w'?'water':'food'}.webp" alt=""><div><div class="qn">${t}</div><div class="qs">${sub}</div></div></div><div class="qa">${g[id]?`<span class="got">${ic('check')}הושג <span class="num">+${xp}</span></span>`:'<span class="lock">מתעדכן לבד</span>'}</div></li>`});
-  $('#quests').innerHTML=h+'</ol>';
+    nutrition+=`<li class="q k-food${g[id]?' is-done':''}"><div class="qt"><span>כל היום</span><small>יומן אוכל</small></div><div class="qh"><img class="qi" src="assets/img/icon-${id==='w'?'water':'food'}.webp" alt=""><div><div class="qn">${t}</div><div class="qs">${sub}</div></div></div><div class="qa">${g[id]?`<span class="got">${ic('check')}הושג <span class="num">+${xp}</span></span>`:'<span class="lock">מתעדכן לבד</span>'}</div></li>`});
+  tasks.innerHTML=h+`</ol><details id="taskNutrition"${$('#taskNutrition')?.open?' open':''}>
+    <summary>יעדי תזונה ומים <span class="when">${['k','p','w'].filter(id=>g[id]).length}/3</span></summary>
+    <ul class="qlist">${nutrition}</ul>
+    <button type="button" class="btn soft" data-act="screen" data-v="kitchen">ליומן המטבח</button>
+  </details>`;
 }
 function renderMode(){
   const k=keyOf(viewDate),d=DD[k]||normDay(),el=$('#modecard');
@@ -483,7 +489,7 @@ function renderBoss(){
   const f=$('#bossFig'),fk=b.id+wk+(vid?':v':dv?':dv':':d');
   if(f.dataset.k!==fk){f.dataset.k=fk;f.innerHTML=dv?`<div class="bossvid"><video muted playsinline preload="none" aria-hidden="true"><source src="assets/boss-${b.id}-defeat.mp4" type="video/mp4"><source src="assets/boss-${b.id}-defeat.webm" type="video/webm"></video></div>`:vid?`<div class="bossvid"><video poster="assets/boss-${b.id}-poster.jpg" muted loop playsinline preload="none" aria-hidden="true"><source src="assets/boss-${b.id}.mp4" type="video/mp4"><source src="assets/boss-${b.id}.webm" type="video/webm"></video></div>`
     :`<div class="bossvid"><img src="assets/img/boss-${b.id}-defeated.webp" alt=""></div>`;
-    const v=f.querySelector('video');if(v&&!RM&&activeScreen==='voyages'){v.muted=true;v.play().catch(()=>{})}
+    const v=f.querySelector('video');if(v&&!RM&&!v.closest('[hidden]')){v.muted=true;v.play().catch(()=>{})}
     if(dv)v.addEventListener('ended',()=>{S.seen[wk]=true;save()},{once:true})}
   $('#bossTop').innerHTML=`<h2>${esc(b.name)}</h2><p>${esc(b.line)}</p>
 <div class="track hp"><i style="width:${hp}%"></i></div><div class="hpline">${st.beaten?`<span>הובס: +${points} XP ו־${gold} זהב</span>`:`<span>הבוס של השבוע. ניצחון שווה ${points} XP ו־${gold} זהב</span><b dir="ltr">${hp}/100 HP</b>`}</div><div class="hull">${hullHTML(hull,st.beaten)}</div>`;
@@ -495,6 +501,8 @@ function renderShop(balance=totals()){
   const g=balance.gold;
   $('#tabs').innerHTML=TABS.map(([id,l])=>`<button class="btn small" aria-pressed="${tab===id}" data-act="tab" data-v="${id}">${l}</button>`).join('');
   const IMGS={'second-wind':'ability-second-wind',anchor:'ability-iron-belly','tailwind':'ability-tailwind',tricorn:'captain-tricorn',bandana:'captain-bandana',bicorne:'captain-bicorne',kelp:'captain-kelp',crab:'pet-crab',parrot:'pet-parrot',spoons:'flag-spoons',compass:'flag-compass',drift:'ship-drift',coralhull:'ship-coral',midnight:'ship-midnight',plain:'ship-drift',none:'ship-drift'};
+  const equipped=[S.eq.hat,S.eq.pet].filter(id=>id!=='none'&&item(id));
+  $('#equippedItems').innerHTML=equipped.map(id=>`<span><img src="assets/img/${IMGS[id]}.webp" alt="" class="${id===S.eq.hat?'deck-gear-hat':'deck-gear-pet'}">${esc(item(id).name)}</span>`).join('');
   const buyBtn=i=>pendingBuy===i.id?`<button class="btn" data-act="buy" data-v="${i.id}">אישור קנייה: ${i.cost} זהב</button>`:g>=i.cost?`<button class="btn sea" data-act="buy" data-v="${i.id}">קנייה ב־${i.cost} זהב</button>`:`<button class="btn soft" disabled>חסרים ${fmt(i.cost-g)} זהב</button>`;
   $('#items').innerHTML=(balance.debt?'<p class="gold-debt">הציוד נשאר שלך. '+balance.debt+' מטבעות מההתקדמות הבאה יכסו תגמולים שבוטלו.</p>':'')+ITEMS.filter(i=>i.slot===tab).map(i=>{
     const own=owns(i.id),eqd=i.slot!=='ability'&&S.eq[i.slot]===i.id;let btn;
@@ -518,7 +526,7 @@ function planFor(k){return DD[k]?.plan||libPlan(parse(k))}
 function exTable(p){return `<div class="scroll"><table class="ex"><thead><tr><th>תרגיל</th><th>סטים × חזרות</th><th>מנוחה</th></tr></thead><tbody>${p.main.map(e=>`<tr><td><b>${esc(e.name)}</b>${e.note?`<span class="nt">${esc(e.note)}</span>`:''}</td><td class="n">${esc(e.sets)} × ${esc(e.reps)}</td><td class="n">${esc(e.rest)}</td></tr>`).join('')}</tbody></table></div>`}
 function planBody(p){return `${p.focus?`<div class="sub">${esc(p.focus)}</div>`:''}${p.warmup.length?`<h4>חימום</h4><ul>${p.warmup.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`:''}<h4>עיקר האימון</h4>${exTable(p)}${p.finisher?`<h4>סיום</h4><div>${esc(p.finisher)}</div>`:''}${p.cooldown?`<h4>שחרור</h4><div>${esc(p.cooldown)}</div>`:''}`}
 function planHTML(k,d){const p=planFor(k),fut=k>keyOf(new Date());
-  return `<details class="plan"${d?.done?.workout?'':' open'}><summary>תוכנית האימון: ${esc(p.title)}<span class="src">${p.src==='gemini'?'Gemini':'מובנית'}</span></summary>${planBody(p)}
+  return `<details class="plan"${d?.done?.workout?'':' open'}><summary>תוכנית האימון: ${esc(p.title)}<span class="src">${p.src==='gemini'?'Gemini':'מובנית'}</span></summary><p class="hint">מתאימים את המשקלים לרמה שלך ועוצרים אם משהו כואב.</p>${planBody(p)}
 <div class="row-btns"><button class="btn sea small" data-act="aiplan" ${busy.plan?'disabled':''}>${busy.plan?'שואל את Gemini…':'תוכנית חדשה מ־Gemini'}</button>${p.src==='gemini'?'<button class="btn soft small" data-act="libplan">חזרה לתוכנית המובנית</button>':''}</div>
 ${msgs.plan?`<div class="msg${msgs.plan.err?' err':''}">${esc(msgs.plan.t)}</div>`:''}
 <details style="margin-top:10px"><summary>גרסת הגיבוי הביתית (30 דק׳)</summary>${planBody({...WORKOUTS.home,src:'library'})}</details>${fut?'<div class="hint" style="margin-top:6px">אפשר להכין את התוכנית מראש; המשימה עצמה נפתחת ביום שלה.</div>':''}</details>`}
@@ -737,7 +745,8 @@ function exportData(){const blob=new Blob([loadFailed?(localStorage.getItem(LS)|
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act,v=t.dataset.v,k=keyOf(viewDate);
-  if(a==='screen'){screenRoute(v);return}
+  if(a==='screen'){screenRoute(v,true,t.dataset.panel);return}
+  if(a==='screenpanel'){selectScreenPanel(t);syncScreenVideo();return}
   if(a==='scenechoice'){chooseDeckScene(v);return}
   if(a==='sceneplay'){toggleDeckSceneRotation();return}
   if(a==='decktap'){

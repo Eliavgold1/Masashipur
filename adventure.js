@@ -52,9 +52,9 @@ function closeStation(restore=true){
 function openCrewSpecialty(member){
   if(member.id==='robin'){openStation('academy');return}
   if(member.id==='nami'){openStation('world');return}
-  screenRoute(member.route);
-  const destination={zoro:'#quests',vivi:'#weekend',usopp:'#goals'}[member.id];
-  if(destination)$(destination)?.scrollIntoView({block:'start'});
+  const panel={vivi:'weekend',usopp:'goals'}[member.id];
+  screenRoute(member.route,true,panel);
+  if(member.id==='zoro')$('#quests').scrollIntoView({block:'start'});
 }
 
 const ISLAND_REGIONS=[
@@ -83,7 +83,7 @@ function worldChart(progress){
         ${claimed?`<p class="voyage-treasure"><img src="assets/img/icon-gold.webp" alt="">${island.treasure} · ${dm(parse(claimed))}</p><p>${island.next}</p>`:
           `<p class="sub">${goal}</p><button type="button" class="deck-action" data-act="v3treasure" data-v="${island.id}" ${available?'':'disabled'}>גילוי האוצר</button>`}
         <button type="button" class="deck-action deck-action-soft" data-act="station" data-v="${station}">מפגש עם ${esc(crewName(crewMember(guide)))}</button>
-      </div></article><button type="button" class="deck-action deck-action-soft" data-act="screen" data-v="voyages">מפת השבוע והיעדים האישיים</button>`;
+      </div></article><button type="button" class="deck-action deck-action-soft" data-act="screen" data-v="voyages" data-panel="weekly">מפת השבוע</button>`;
 }
 
 const BOND_LEVELS=[
@@ -159,7 +159,7 @@ function renderCrewCabin(){
       `<button class="deck-action" data-act="adventurequest" data-v="${member.id}" ${record&&count<2?'disabled':''}>${record?count>=2?'איסוף הפריט':`${count} מתוך 2 ימים`:'קבלת המשימה'}</button>`}`:''}
     ${recruited&&rank===4?`<p>״גם כשמפליגים בנפרד, אנחנו זוכרים את הדרך שעשינו יחד.״</p>`:''}
     <div class="study-actions"><button type="button" class="deck-action" data-act="adventurespecialty" data-v="${member.id}">${shortcut}</button>
-    <button type="button" class="deck-action deck-action-soft" data-act="screen" data-v="shipyard">גיוס וניהול הצוות</button></div></div></article></div>`;
+    <button type="button" class="deck-action deck-action-soft" data-act="screen" data-v="shipyard" data-panel="crew">גיוס וניהול הצוות</button></div></div></article></div>`;
   syncStation();
 }
 

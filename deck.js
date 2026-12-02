@@ -33,15 +33,36 @@ function recruit(id){const c=CREW.find(c=>c.id===id);syncCrew();if(!c||!S.crew.u
   S.crew.recruited[id]=true;S.crew.selected=id;S.crew.events.push({id,date:keyOf(new Date())});save();return true;
 }
 function switchMate(id){if(!CREW.some(c=>c.id===id)||!S.crew.recruited[id])return false;S.crew.selected=id;save();return true}
-function screenRoute(id,focus=true){
-  if(!['deck','tasks','kitchen','voyages','shipyard','settings'].includes(id))return;
+function screenRoute(id,focus=true,panel){
+  const screen=document.getElementById('screen-'+id);
+  if(!screen?.matches('[data-screen]'))return;
   if(id!=='deck')closeStation(false);
   activeScreen=id;document.body.dataset.activeScreen=id;for(const el of document.querySelectorAll('[data-screen]'))el.hidden=el.dataset.screen!==id;
   for(const b of document.querySelectorAll('.bottom-nav [data-act=screen]')){if(b.dataset.v===id)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
-  if(id==='voyages')requestAnimationFrame(drawMap);
+  const choices=[...screen.querySelectorAll('[data-act=screenpanel]')];
+  const selected=choices.find(choice=>choice.dataset.v===panel)||
+    choices.find(choice=>choice.getAttribute('aria-pressed')==='true');
+  if(selected)selectScreenPanel(selected);
   syncDeckSceneRotation();
-  for(const v of document.querySelectorAll('video:not([data-scene-motion])')){if(RM||v.closest('[hidden]'))v.pause();else v.play().catch(()=>{})}
+  syncScreenVideo();
   if(focus){window.scrollTo({top:0,behavior:'instant'});$('#appMain').focus({preventScroll:true})}
+}
+
+function selectScreenPanel(button){
+  const screen=button.closest('[data-screen]');
+  for(const choice of screen.querySelectorAll('[data-act=screenpanel]')){
+    const selected=choice===button;
+    choice.setAttribute('aria-pressed',String(selected));
+    document.getElementById(choice.getAttribute('aria-controls')).hidden=!selected;
+  }
+  if(button.dataset.v==='weekly')requestAnimationFrame(drawMap);
+}
+
+function syncScreenVideo(){
+  for(const video of document.querySelectorAll('video:not([data-scene-motion])')){
+    if(RM||video.closest('[hidden]'))video.pause();
+    else if(video.paused)video.play().catch(()=>{});
+  }
 }
 function nextAvailableQuest(){const dt=new Date(),k=keyOf(dt),d=DD[k];return blocksFor(dt).find(b=>!d?.done[b.id]&&lockAt(b,k)==null)||null}
 const DECK_METRICS={
@@ -197,7 +218,7 @@ function renderDeck(){
   const hull=weekHull(week);
   $('#hudHull').textContent=hull+'%';
   const boss=bossFor(week),weekKey=keyOf(week);
-  const sceneKey=JSON.stringify([mate.id,crewName(mate),boss.id,stats.beaten,weekKey,S.eq.hat,S.eq.hull,S.eq.pet]);
+  const sceneKey=JSON.stringify([mate.id,crewName(mate),boss.id,stats.beaten,weekKey,S.eq.hull]);
   const label=deckBossStatus(boss,stats,hull);
   if(sceneKey!==deckSceneKey){
     const hero=deck.querySelector('.captains-deck');
@@ -245,9 +266,7 @@ function playDeckTap(button){
 }
 
 function deckHero(mate,boss,stats,hull,weekKey){
-  const hat=['tricorn','bandana','bicorne','kelp'].includes(S.eq.hat)?S.eq.hat:'tricorn';
   const ship=HULLIMG[S.eq.hull]||'ship-drift';
-  const pet=['crab','parrot'].includes(S.eq.pet)?S.eq.pet:null;
   return `<section class="captains-deck" data-scene="storm" aria-labelledby="deckTitle">
     <div class="deck-scene-art" aria-hidden="true">
       ${DECK_SCENES.map(scene=>`<img class="scene-backdrop" data-backdrop="${scene.id}" ${scene.id===DECK_SCENES[deckScene].id?'src':'data-src'}="assets/cinematic/sea-${scene.id}.webp" alt="">`).join('')}
@@ -255,13 +274,11 @@ function deckHero(mate,boss,stats,hull,weekKey){
     </div>
     <div class="deck-scene-heading">
       <h1 id="deckTitle" class="deck-heading">סיפון הקפטן</h1>
-      <div class="deck-scene-gear">
-        <button type="button" class="scene-prop" data-act="station" data-v="world" aria-label="מפת העולם"><img class="deck-gear-ship" src="assets/img/${ship}.webp" alt=""></button>
-        <button type="button" class="scene-prop" data-act="station" data-v="academy" aria-label="האקדמיה של רובין"><img class="deck-gear-ship" src="assets/crew/robin.webp" alt=""></button>
-        <button type="button" class="scene-prop" data-act="station" data-v="inspiration" aria-label="מסע ההשראה"><img class="deck-gear-ship" src="assets/img/icon-quote.webp" alt=""></button>
-        <img class="deck-gear-hat" src="assets/img/captain-${hat}.webp" alt="${esc(item(hat).name)}">
-        ${pet?`<img class="deck-gear-pet" src="assets/img/pet-${pet}.webp" alt="${esc(item(pet).name)}">`:''}
-      </div>
+      <nav class="deck-shortcuts" aria-label="חדרי הסיפון">
+        <button type="button" class="scene-prop" data-act="station" data-v="world" aria-label="מפת העולם"><span class="shortcut-art"><img src="assets/img/${ship}.webp" alt=""></span><span>מפת העולם</span></button>
+        <button type="button" class="scene-prop" data-act="station" data-v="academy" aria-label="האקדמיה של רובין"><span class="shortcut-art"><img src="assets/crew/robin.webp" alt=""></span><span>האקדמיה</span></button>
+        <button type="button" class="scene-prop" data-act="station" data-v="inspiration" aria-label="מסע ההשראה"><span class="shortcut-art"><img src="assets/img/icon-quote.webp" alt=""></span><span>השראה</span></button>
+      </nav>
     </div>
     ${deckBoss(boss,stats,weekKey)}
     <div class="deck-figures">
@@ -347,7 +364,7 @@ function deckWeekly(week,stats){
     }).join('')}</ul>
     <div class="study-actions">
       <button class="deck-action deck-action-soft" data-act="v3jump" data-v="voyageBattleTitle">שלבי הקרב</button>
-      <button class="deck-action deck-action-soft" data-act="screen" data-v="voyages">מפת המסע השבועית</button>
+      <button class="deck-action deck-action-soft" data-act="screen" data-v="voyages" data-panel="weekly">מפת המסע השבועית</button>
     </div>
   </section>`;
 }
@@ -360,7 +377,7 @@ function renderDeckGuide(mate){
     <h2>${name} לצידך</h2><p>${esc(mate.line)}</p>
     <div class="row-btns">
       <button class="btn soft small" data-act="guide">${mate.ability}</button>
-      <button class="btn soft small" data-act="screen" data-v="shipyard">החלפת קצין</button>
+      <button class="btn soft small" data-act="screen" data-v="shipyard" data-panel="crew">החלפת קצין</button>
       <button class="btn sea small" data-act="crewAI" ${busy.crew?'disabled':''}>${busy.crew?'מכין עצה…':'עצה אישית עם Gemini'}</button>
     </div>
     <p class="hint">בקשה זו משתפת רק שם דמות ומספרי התקדמות שבועיים, ללא יומן אישי.</p>
