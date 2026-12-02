@@ -1,5 +1,5 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const vm=require('node:vm');
-function app(){const nodes=new Map();const c=vm.createContext({console,Date,Math,JSON,Set,Map,DOMException,AbortController,setTimeout,clearTimeout,matchMedia:()=>({matches:true}),localStorage:{getItem:()=>null,setItem(){}},document:{querySelector:s=>{if(!nodes.has(s))nodes.set(s,{textContent:'',style:{}});return nodes.get(s)}},fetch:()=>{throw Error('unexpected network')}});vm.runInContext(fs.readFileSync('crew.js','utf8')+'\n'+fs.readFileSync('deck.js','utf8')+'\n'+fs.readFileSync('study-content.js','utf8')+'\n'+fs.readFileSync('study.js','utf8')+'\n'+fs.readFileSync('v3.js','utf8'),c);vm.runInContext(fs.readFileSync('app.js','utf8').split('/* ---------- events ---------- */')[0].replace(/^\{/,''),c);return x=>vm.runInContext(x,c)}
+function app(){const nodes=new Map();const c=vm.createContext({console,Date,Math,JSON,Set,Map,DOMException,AbortController,setTimeout,clearTimeout,matchMedia:()=>({matches:true}),localStorage:{getItem:()=>null,setItem(){}},document:{querySelector:s=>{if(!nodes.has(s))nodes.set(s,{textContent:'',style:{}});return nodes.get(s)}},fetch:()=>{throw Error('unexpected network')}});vm.runInContext(fs.readFileSync('crew.js','utf8')+'\n'+fs.readFileSync('deck.js','utf8')+'\n'+fs.readFileSync('study-content.js','utf8')+'\n'+fs.readFileSync('study.js','utf8')+'\n'+fs.readFileSync('v3.js','utf8')+'\n'+fs.readFileSync('adventure.js','utf8')+'\n'+fs.readFileSync('academy.js','utf8')+'\n'+fs.readFileSync('inspiration.js','utf8'),c);vm.runInContext(fs.readFileSync('app.js','utf8').split('/* ---------- events ---------- */')[0].replace(/^\{/,''),c);return x=>vm.runInContext(x,c)}
 test('legacy profile and original equipment migrate without losing history',()=>{const run=app();run(`applyData({S:{owned:{bandana:'2026-01-01'},eq:{hat:'bandana'},cfg:{mate:'סאמי'},goals:[]},DD:{'2026-01-01':{done:{arabic:true},water:750}}});`);assert.equal(run('S.eq.hat'),'bandana');assert.equal(run("DD['2026-01-01'].water"),750);assert.equal(run('S.v'),3)});
 test('invalid import is atomic, including null food and invalid real dates',()=>{const r=app();r(`DD['2026-01-01']=normDay({water:500});S.cfg.mate='original';`);for(const day of [{food:[null]},{water:-1},{water:'bad'}]){assert.throws(()=>r(`applyData({S:{cfg:{mate:'changed'}},DD:{'2026-01-01':${JSON.stringify(day)}}})`));assert.equal(r('S.cfg.mate'),'original');assert.equal(r("DD['2026-01-01'].water"),500)}assert.throws(()=>r(`applyData({S:{},DD:{'2026-02-30':{}}})`));assert.throws(()=>r(`applyData({S:{},DD:null})`))});
 test('migration tolerates null food and clamps bad numeric data',()=>{const r=app();assert.equal(r('normDay({food:[null],water:-3}).food.length'),0);assert.equal(r('normDay({water:-3}).water'),0);assert.equal(r('normDay({water:Infinity}).water'),0)});
@@ -56,4 +56,36 @@ test('Arabic review prioritizes misses until a later success',()=>{
   r("DD['2026-11-30']=normDay({study:{solved:[0]}});");
   assert.equal(r("academyReview('2026-12-01',[0,1,2]).join(',')"),'2');
   assert.equal(r("academyReview('2026-12-01',[0,1]).join(',')"),'1');
+});
+
+test('rest preserves the hull and streak without spending an anchor',()=>{
+  const r=app();
+  r(`const now=new Date(),yesterday=keyOf(addDays(now,-1)),earlier=keyOf(addDays(now,-2));
+    DD[earlier]=normDay({closed:true,done:Object.fromEntries(blocksFor(parse(earlier)).map(block=>[block.id,true]))});DD[yesterday]=normDay({rest:true});S.anchorsBought=1;applyAnchors()`);
+  assert.equal(r('streak()'),1);
+  assert.equal(r('anchorInv()'),1);
+  assert.equal(r('weekHull(weekStart(parse(yesterday)))'),100);
+});
+test('spaced review separates exposure from mastery and blocks same-day promotion',()=>{
+  const r=app();
+  r("reviewWord('w0',true,parse('2026-12-01'));reviewWord('w0',true,parse('2026-12-01'));");
+  assert.equal(r("S.voyage.academy.reviews.w0.level"),1);
+  assert.equal(r("S.voyage.academy.reviews.w0.due"),'2026-12-02');
+  r("reviewWord('w0',true,parse('2026-12-02'));reviewWord('w0',false,parse('2026-12-03'));");
+  assert.equal(r("S.voyage.academy.reviews.w0.level"),0);
+  assert.equal(r("S.voyage.academy.reviews.w0.due"),'2026-12-04');
+});
+test('news review preserves the high score and accepts only words in the original source',()=>{
+  const r=app();
+  r("const grade=normalizeNewsGrade({score:1,bestScore:3,headline:'أين الميناء؟',words:[{word:'أين',meaning:'איפה'},{word:'ماء',meaning:'מים'}]});");
+  assert.equal(r('grade.words.length'),1);
+  assert.equal(r('grade.words[0].word'),'أين');
+  assert.equal(r('studyXP(normStudy({grade}))'),3);
+});
+test('a recruited crewmate develops friendship from specialty work while another is selected',()=>{
+  const r=app();
+  r("S.crew.recruited.zoro=true;for(const key of ['2026-11-29','2026-12-01','2026-12-04'])DD[key]=normDay({done:{workout:true}});");
+  assert.equal(r("crewMissionDays(crewMember('zoro'),'2026-11-29','2026-12-04').length"),3);
+  assert.equal(r("S.crew.selected"),'legacy');
+  assert.equal(r("S.crew.friendship.zoro||0"),0);
 });

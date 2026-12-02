@@ -35,6 +35,7 @@ function recruit(id){const c=CREW.find(c=>c.id===id);syncCrew();if(!c||!S.crew.u
 function switchMate(id){if(!CREW.some(c=>c.id===id)||!S.crew.recruited[id])return false;S.crew.selected=id;save();return true}
 function screenRoute(id,focus=true){
   if(!['deck','tasks','kitchen','voyages','shipyard','settings'].includes(id))return;
+  if(id!=='deck')closeStation();
   activeScreen=id;document.body.dataset.activeScreen=id;for(const el of document.querySelectorAll('[data-screen]'))el.hidden=el.dataset.screen!==id;
   for(const b of document.querySelectorAll('.bottom-nav [data-act=screen]')){if(b.dataset.v===id)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
   if(id==='voyages')requestAnimationFrame(drawMap);
@@ -194,7 +195,7 @@ function renderDeck(){
   const hull=weekHull(week);
   $('#hudHull').textContent=hull+'%';
   const markup=deckHero(mate,bossFor(week),stats,hull,keyOf(week))
-    +'<div class="deck-console">'+deckMission(next,locked,today)+deckWeekly(week,stats)+'</div>';
+    +'<div class="deck-console">'+deckMission(next,locked,today)+'<details class="deck-week-details"><summary>התקדמות שבועית</summary>'+deckWeekly(week,stats)+'</details>'+'</div>';
   if(markup!==deckMarkup){
     const restoreMissionFocus=deck.querySelector('.next-quest button')===document.activeElement;
     deck.innerHTML=deckMarkup=markup;
@@ -207,7 +208,7 @@ function renderDeck(){
 
 function deckTap(kind,name){
   return `<button type="button" class="deck-tap" data-act="decktap" data-v="${kind}"
-    aria-label="${esc(kind==='mate'?'שיחה עם '+name:'אפקט של '+name)}"><span aria-hidden="true"></span></button>`;
+    aria-label="${esc(kind==='mate'?'תחום ההתמחות של '+name:kind==='boss'?'קרב מול '+name:'יומן הקפטן')}"><span aria-hidden="true"></span></button>`;
 }
 
 function playDeckTap(button){
@@ -230,7 +231,9 @@ function deckHero(mate,boss,stats,hull,weekKey){
     <div class="deck-scene-heading">
       <h1 id="deckTitle" class="deck-heading">סיפון הקפטן</h1>
       <div class="deck-scene-gear">
-        <img class="deck-gear-ship" src="assets/img/${ship}.webp" alt="הספינה שלך">
+        <button type="button" class="scene-prop" data-act="station" data-v="world" aria-label="מפת העולם"><img class="deck-gear-ship" src="assets/img/${ship}.webp" alt=""></button>
+        <button type="button" class="scene-prop" data-act="station" data-v="academy" aria-label="האקדמיה של רובין"><img class="deck-gear-ship" src="assets/crew/robin.webp" alt=""></button>
+        <button type="button" class="scene-prop" data-act="station" data-v="inspiration" aria-label="מסע ההשראה"><img class="deck-gear-ship" src="assets/img/icon-quote.webp" alt=""></button>
         <img class="deck-gear-hat" src="assets/img/captain-${hat}.webp" alt="${esc(item(hat).name)}">
         ${pet?`<img class="deck-gear-pet" src="assets/img/pet-${pet}.webp" alt="${esc(item(pet).name)}">`:''}
       </div>

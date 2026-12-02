@@ -387,18 +387,17 @@ label{font-weight:600;font-size:14px;display:grid;gap:6px}
 </header>
 
 <main id="appMain" tabindex="-1">
+<p id="deckVoyageReaction" class="deck-voyage-reaction" role="status"></p>
 <section class="screen band" id="screen-deck" data-screen="deck" aria-label="סיפון הקפטן">
   <div class="wrap">
     <div id="captainsDeck"></div>
-    <div class="voyage-jump" role="group" aria-label="תחנות בסיפון">
-      <button type="button" class="deck-action" data-act="v3jump" data-v="voyageTitle">מסע בין האיים</button>
-      <button type="button" class="deck-action deck-action-soft" data-act="v3jump" data-v="deckStudyTitle">האקדמיה של רובין</button>
-      <button type="button" class="deck-action deck-action-soft" data-act="v3jump" data-v="inspirationTitle">השראה ותובנות</button>
-    </div>
-    <p id="deckVoyageReaction" class="deck-voyage-reaction" role="status"></p>
-    <section id="deckVoyage" class="deck-console deck-voyage" aria-labelledby="voyageTitle"></section>
-    <section id="deckStudy" class="deck-console deck-study" aria-labelledby="deckStudyTitle"></section>
-    <div class="deck-journal">
+    <dialog id="deckStation" class="deck-station" aria-labelledby="deckStationTitle">
+      <header class="station-header"><h2 id="deckStationTitle"></h2><button type="button" class="round" data-act="stationclose" aria-label="חזרה לסיפון">×</button></header>
+      <section id="deckVoyage" class="deck-console deck-voyage"></section>
+      <section id="deckStudy" class="deck-console deck-study"></section>
+      <section id="crewCabin" class="deck-console deck-voyage" aria-label="חדר הצוות"></section>
+      <div class="deck-journal" data-station-room="journal">
+      <div id="restControl"></div>
       <div class="clay deck-crew">
         <div class="mate"><div class="face"><img src="assets/img/mate.webp" alt=""></div><div class="bubble" id="mateSay" role="status"></div></div>
         <details class="deck-guide">
@@ -408,7 +407,13 @@ label{font-weight:600;font-size:14px;display:grid;gap:6px}
       </div>
       <div class="seg" role="group" aria-label="מצב תצוגה"><button id="m-brief" data-act="mode" data-v="brief">תדריך בוקר</button><button id="m-debrief" data-act="mode" data-v="debrief">סיכום ערב</button></div>
       <section class="clay card" id="modecard"></section>
-    </div>
+      <nav class="station-links" aria-label="חדרי הספינה">
+        <button type="button" class="deck-action" data-act="station" data-v="crew">חדר הצוות</button>
+        <button type="button" class="deck-action" data-act="station" data-v="mentor">מנטור המסע</button>
+        <button type="button" class="deck-action deck-action-soft" data-act="screen" data-v="tasks">משימות היום</button>
+      </nav>
+      </div>
+    </dialog>
   </div>
 </section><section class="screen band" id="screen-tasks" data-screen="tasks" aria-label="משימות היום" hidden><div class="wrap">    <section class="clay card">
       <div class="hd"><div><h2>משימות</h2><div class="sub" id="dayLabel"></div></div>
@@ -455,6 +460,9 @@ label{font-weight:600;font-size:14px;display:grid;gap:6px}
 <script src="study-content.js"></script>
 <script src="study.js"></script>
 <script src="v3.js"></script>
+<script src="adventure.js"></script>
+<script src="academy.js"></script>
+<script src="inspiration.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

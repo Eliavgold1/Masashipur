@@ -170,7 +170,7 @@ function normProfile(v){const f=fresh();v=v||{};const sugg={};
 function normDay(v){v=v||{};const acts=Array.isArray(v.acts)?v.acts.slice(0,100).map(a=>{const i=normIdea(a);return i&&{...i,status:['planned','done','skipped'].includes(a.status)?a.status:'planned'}}).filter(Boolean):[];
   const done={};for(const id of ['arabic','quote','workout','work','studio','family'])if(v.done?.[id])done[id]=id==='workout'&&v.done[id]==='home'?'home':true;
   const refl={};for(const k of ['win','lesson','next'])refl[k]=str(v.refl?.[k],140);
-  return{done,food:Array.isArray(v.food)?v.food.filter(f=>f&&typeof f==='object').slice(0,500).map(f=>({n:str(f.n,80)||'מזון',q:str(f.q,40),k:bounded(f.k,5000),p:bounded(f.p,400),src:['gemini','local','unknown','manual'].includes(f.src)?f.src:'manual'})):[],water:bounded(v.water,20000),refl,closed:!!v.closed,plan:normPlan(v.plan),acts,study:normStudy(v.study)}}
+  return{done,food:Array.isArray(v.food)?v.food.filter(f=>f&&typeof f==='object').slice(0,500).map(f=>({n:str(f.n,80)||'מזון',q:str(f.q,40),k:bounded(f.k,5000),p:bounded(f.p,400),src:['gemini','local','unknown','manual'].includes(f.src)?f.src:'manual'})):[],water:bounded(v.water,20000),refl,closed:!!v.closed,rest:v.rest===true,plan:normPlan(v.plan),acts,study:normStudy(v.study)}}
 
 const day=k=>DD[k]||(DD[k]=normDay());
 const has=(id,k)=>!!S.owned[id]&&S.owned[id]<=k;
@@ -280,18 +280,18 @@ const anchorInv=()=>Math.max(0,S.anchorsBought-Object.keys(S.anchorUsed).length)
 function firstDay(){let f=null;for(const k in DD)if(!f||k<f)f=k;return f}
 /* storm damage: every scheduled quest missed on a past day costs 6 hull, every closed log repairs 10; anchored days are spared */
 function weekHull(ws){const tk=keyOf(new Date()),f=firstDay();if(!f)return 100;let missed=0,closed=0;
-  for(let i=0;i<7;i++){const dt=addDays(ws,i),k=keyOf(dt);if(k>=tk||k<f||S.anchorUsed[k])continue;const d=DD[k];
+  for(let i=0;i<7;i++){const dt=addDays(ws,i),k=keyOf(dt);if(k>=tk||k<f||S.anchorUsed[k]||DD[k]?.rest)continue;const d=DD[k];
     missed+=blocksFor(dt).filter(b=>!d?.done[b.id]).length;if(d?.closed)closed++}
   return Math.max(0,Math.min(100,100-6*missed+10*closed))}
 /* anchors are dropped automatically on unclosed past days that follow the last closed day */
 function applyAnchors(){const tk=keyOf(new Date());let d=addDays(new Date(),-1),last=null;
   for(let i=0;i<90;i++){const k=keyOf(d);if(DD[k]?.closed){last=d;break}d=addDays(d,-1)}
   if(!last)return;let changed=false;
-  for(let x=addDays(last,1);keyOf(x)<tk;x=addDays(x,1)){const k=keyOf(x);if(DD[k]?.closed||S.anchorUsed[k])continue;if(anchorInv()>0){S.anchorUsed[k]=true;changed=true}else break}
+  for(let x=addDays(last,1);keyOf(x)<tk;x=addDays(x,1)){const k=keyOf(x);if(DD[k]?.closed||DD[k]?.rest||S.anchorUsed[k])continue;if(anchorInv()>0){S.anchorUsed[k]=true;changed=true}else break}
   if(changed)save()}
 const need=n=>75*n*(n-1);
 function levelOf(xp){let n=1;while(xp>=need(n+1))n++;return n}
-function streak(){let n=0,d=new Date();if(!DD[keyOf(d)]?.closed)d=addDays(d,-1);for(let i=0;i<3650;i++){const k=keyOf(d);if(DD[k]?.closed)n++;else if(!S.anchorUsed[k])break;d=addDays(d,-1)}return n}
+function streak(){let n=0,d=new Date();if(!DD[keyOf(d)]?.closed)d=addDays(d,-1);for(let i=0;i<3650;i++){const k=keyOf(d);if(DD[k]?.closed)n++;else if(!S.anchorUsed[k]&&!DD[k]?.rest)break;d=addDays(d,-1)}return n}
 function bossFor(ws){return BOSSES[((Math.round(ws.getTime()/6048e5)%4)+4)%4]}
 function lockAt(b,k){const t=keyOf(new Date());if(k>t)return 'future';if(k<t)return null;const u=b.unlock??(b.t0-30);return minsNow()<u?u:null}
 
@@ -648,7 +648,7 @@ function levelUp(lv,rank){
     const ang=Math.PI*2*i/22+Math.random()*.3,dist=160+Math.random()*180,dx=Math.cos(ang)*dist,dy=Math.sin(ang)*dist;
     b.animate([{transform:'translate(0,0) scale(.3) rotate(0)',opacity:0},{transform:`translate(${dx*.7}px,${dy*.7}px) scale(1) rotate(${i*40}deg)`,opacity:1,offset:.35},{transform:`translate(${dx}px,${dy+120}px) scale(.8) rotate(${i*80}deg)`,opacity:0}],{duration:1600+Math.random()*500,easing:'cubic-bezier(.2,.7,.3,1)',fill:'forwards'})}
 }
-function render(){applyAnchors();syncCrew();$('#avatarImg').src='assets/img/captain-'+(['tricorn','bandana','bicorne','kelp'].includes(S.eq.hat)?S.eq.hat:'tricorn')+'.webp';renderMate();renderTop();renderMode();renderQuests();renderFood();renderWeekend();renderBoss();renderShop();renderGoals();$('#conflict').value=S.set.conflict;renderDeck();renderStudy();renderVoyage();renderCrew();drawMap()}
+function render(){applyAnchors();syncCrew();$('#avatarImg').src='assets/img/captain-'+(['tricorn','bandana','bicorne','kelp'].includes(S.eq.hat)?S.eq.hat:'tricorn')+'.webp';renderMate();renderTop();renderMode();renderQuests();renderFood();renderWeekend();renderBoss();renderShop();renderGoals();$('#conflict').value=S.set.conflict;renderDeck();renderStudy();renderVoyage();renderCrew();renderCrewCabin();renderRest();drawMap()}
 
 /* ---------- storage ---------- */
 let saveWarned=false,loadFailed=false;
@@ -664,7 +664,7 @@ function prepareData(j,strict=true){
     if(strict){
       if(v.water!=null&&(!Number.isFinite(v.water)||v.water<0||v.water>20000))throw Error('Invalid water');
       if(v.food!=null&&(!Array.isArray(v.food)||v.food.some(f=>!obj(f)||['k','p'].some(n=>f[n]!=null&&(!Number.isFinite(f[n])||f[n]<0||f[n]>(n==='k'?5000:400))))))throw Error('Invalid food');
-      if(k>keyOf(new Date())&&(v.closed||Object.values(v.done||{}).some(Boolean)||v.acts?.some(a=>a?.status==='done')))throw Error('Future completion');
+      if(k>keyOf(new Date())&&(v.rest||v.closed||Object.values(v.done||{}).some(Boolean)||v.acts?.some(a=>a?.status==='done')))throw Error('Future completion');
     }
   }
   if(strict){
@@ -688,11 +688,21 @@ document.addEventListener('click',e=>{
   if(a==='screen'){screenRoute(v);return}
   if(a==='scenechoice'){chooseDeckScene(v);return}
   if(a==='sceneplay'){toggleDeckSceneRotation();return}
-  if(a==='decktap'){if(v==='mate')reactVoyage('talk');else playDeckTap(t);return}
+  if(a==='decktap'){
+    playDeckTap(t);
+    if(v==='boss')openStation('battle');
+    if(v==='captain')openStation('journal');
+    if(v==='mate')openCrewSpecialty(crewMember(S.crew.selected));
+    return;
+  }
+  if(a==='station'){openStation(v);return}
+  if(a==='stationclose'){closeStation();return}
+  if(a.startsWith('academy')){academyAction(a,t);return}
+  if(a.startsWith('adventure')){adventureAction(a,t);return}
   if(a.startsWith('v3')){voyageAction(a,t);return}
   if(a.startsWith('study')){studyAction(a,t);return}
   if(a==='importpick'){$('#importFile').click();return}
-  if(a==='guide'){const c=crewMember(S.crew.selected);if(c.id==='robin')jumpVoyage('deckStudyTitle');else screenRoute(c.route);return}
+  if(a==='guide'){openCrewSpecialty(crewMember(S.crew.selected));return}
   if(a==='crewAI'){askCrew();return}
   if(a==='selectmate'){cancelAI();msgs.crew=null;if(switchMate(v))render();return}
   if(a==='recruit'){cancelAI();msgs.crew=null;if(recruit(v)){render();showRecruitment(v)}return}
@@ -704,7 +714,7 @@ document.addEventListener('click',e=>{
   if(a==='nav'){cancelAI();editFood=null;viewDate=v==='0'?new Date():addDays(viewDate,+v);msgs={};render();return}
   if(a==='done'){const b=blocksFor(viewDate).find(x=>x.id===t.dataset.id);if(!b||lockAt(b,k)!=null)return;recordMission(viewDate,b.id,v||true);if(b.id==='workout'&&!day(k).plan)day(k).plan=libPlan(viewDate);const fx=blockXP(b,v||true,k),r0=t.getBoundingClientRect(),ghost={getBoundingClientRect:()=>r0};touch();render();if(k===keyOf(new Date()))reactVoyage(b.id);flyXP(ghost,fx);if(Date.now()-lvAt>800)say(CHEERS[Math.floor(Math.random()*CHEERS.length)].replace('{xp}',fx));return}
   if(a==='undo'){delete day(k).done[t.dataset.id];touch();render();return}
-  if(a==='water'){if(k>keyOf(new Date()))return;const d=day(k);d.water=bounded(d.water+(+v),20000);touch();render();return}
+  if(a==='water'){if(k>keyOf(new Date()))return;const d=day(k),was=goals(d).w;d.water=bounded(d.water+(+v),20000);touch();render();if(k===keyOf(new Date())&&!was&&goals(d).w)reactVoyage('water');return}
   if(a==='delfood'){day(k).food.splice(+v,1);editFood=null;touch();render();return}
   if(a==='editfood'){editFood=+v;renderFood();$('#ef-k')?.focus();return}
   if(a==='savefood'){const f=day(k).food[+v];if(f){f.k=Math.max(0,Math.round(+$('#ef-k').value||0));f.p=Math.max(0,Math.round(+$('#ef-p').value||0));f.src='manual'}editFood=null;touch();render();return}
@@ -717,7 +727,7 @@ document.addEventListener('click',e=>{
   if(a==='accept'){const ws=weekStart(viewDate),ideas=S.sugg[keyOf(ws)]||libIdeas(ws),i=ideas[+t.dataset.i],dk=t.dataset.k;
     if(i&&/^\d{4}-\d\d-\d\d$/.test(dk)){if(!S.sugg[keyOf(ws)])S.sugg[keyOf(ws)]=ideas;day(dk).acts.push({...i,status:'planned'});touch();render()}return}
   if(a==='actset'||a==='actdel'){const d=DD[t.dataset.k],i=+t.dataset.i;if(!d||!d.acts[i])return;
-    if(a==='actdel')d.acts.splice(i,1);else{if(v!=='planned'&&t.dataset.k>keyOf(new Date()))return;d.acts[i].status=v}const r0=t.getBoundingClientRect();touch();render();if(v==='done')flyXP({getBoundingClientRect:()=>r0},40);if(v==='done'&&Date.now()-lvAt>800)say('האוצר הכי טוב: זמן עם הילדים. +40 XP.');return}
+    if(a==='actdel')d.acts.splice(i,1);else{if(v!=='planned'&&t.dataset.k>keyOf(new Date()))return;d.acts[i].status=v}const r0=t.getBoundingClientRect();touch();render();if(v==='done'&&t.dataset.k===keyOf(new Date()))reactVoyage('family');if(v==='done')flyXP({getBoundingClientRect:()=>r0},40);if(v==='done'&&Date.now()-lvAt>800)say('האוצר הכי טוב: זמן עם הילדים. +40 XP.');return}
   if(a!=='gdel')pendingGoalDel=null;
   if(a==='gex'){$('#g-title').value='לפתוח עסק קטן להכנסה פסיבית';$('#g-why').focus();return}
   if(a==='gtask'){const f=findTask(t.dataset.g,t.dataset.t);if(!f)return;const when=t.dataset.k||keyOf(new Date());if(!f.t.done&&when>keyOf(new Date()))return;
@@ -740,6 +750,7 @@ document.addEventListener('click',e=>{
     pendingReset=false;cancelAI();loadFailed=false;const cfg=S.cfg;S=fresh();S.cfg=cfg;DD={};clearVoyageTransient();shipFrac=0;touch();render();t.textContent='איפוס כל ההתקדמות'}
 });
 document.addEventListener('submit',e=>{
+  if(e.target.id==='academyDrill'){e.preventDefault();submitAcademy(e.target);return}
   if(e.target.id==='voyageInsightForm'){e.preventDefault();saveVoyageInsight(e.target);return}
   if(e.target.id==='studyTranslationForm'){e.preventDefault();gradeStudyTranslation(e.target);return}
   if(e.target.id==='goalForm'){e.preventDefault();const title=$('#g-title').value.trim();if(!title)return;const how=e.submitter?.dataset.v||'tpl';
@@ -753,12 +764,13 @@ document.addEventListener('submit',e=>{
     save();render();renderSettings();$('#cfgMsg').textContent='ההגדרות נשמרו.'+kmsg;return}
   if(e.target.id!=='foodForm')return;e.preventDefault();
   const text=$('#f-text').value.trim(),k=keyOf(viewDate);if(!text||busy.food||k>keyOf(new Date()))return;
-  const add=(items,note)=>{day(k).food.push(...items);const kc=items.reduce((a,i)=>a+i.k,0),pr=items.reduce((a,i)=>a+i.p,0),unk=items.filter(i=>i.src==='unknown').length;
-    msgs.food={t:`נוספו ${items.length} פריטים: בערך ${fmt(kc)} קלוריות ו־${fmt(pr)} גרם חלבון.${unk?` ${unk} לא זוהו; אפשר לתקן אותם ידנית.`:''}${note||''}`,err:!!unk};touch();render();say(`רשמתי ביומן המטבח: ${fmt(kc)} קלוריות, ${fmt(pr)} גרם חלבון.`)};
+  const add=(items,note)=>{const was=goals(day(k)).p;day(k).food.push(...items);const kc=items.reduce((a,i)=>a+i.k,0),pr=items.reduce((a,i)=>a+i.p,0),unk=items.filter(i=>i.src==='unknown').length;
+    msgs.food={t:`נוספו ${items.length} פריטים: בערך ${fmt(kc)} קלוריות ו־${fmt(pr)} גרם חלבון.${unk?` ${unk} לא זוהו; אפשר לתקן אותם ידנית.`:''}${note||''}`,err:!!unk};touch();render();if(k===keyOf(new Date())&&!was&&goals(day(k)).p)reactVoyage('protein');say(`רשמתי ביומן המטבח: ${fmt(kc)} קלוריות, ${fmt(pr)} גרם חלבון.`)};
   if(!getKey()||!S.cfg.aiConsent){add(localFood(text));return}
   const epoch=aiEpoch;busy.food=true;msgs.food=null;renderFood();
   estimateFood(text).then(items=>{if(epoch!==aiEpoch)return;busy.food=false;add(items)}).catch(e=>{if(epoch!==aiEpoch)return;busy.food=false;if(e.name==='AbortError')return;add(localFood(text),' (Gemini לא ענה, אז ההערכה לפי הטבלה המובנית.)')})});
 document.addEventListener('input',e=>{
+  if(e.target.id==='academyAnswer')drillDraft=e.target.value;
   if(e.target.id==='voyageInsight')voyageInsightDraft=e.target.value;
   if(e.target.id==='studyHeadline'){headlineDraft=e.target.value;manualHeadline=true}
   if(e.target.id==='studyTranslation')translationDraft=e.target.value;
@@ -788,6 +800,7 @@ sceneMotion.addEventListener('change',()=>{
   syncDeckSceneRotation();
 });
 window.addEventListener('focus',checkRollover);
+$('#deckStation').addEventListener('cancel',event=>{event.preventDefault();closeStation()});
 
 if(RM){const v=$('#seaVid');v.removeAttribute('autoplay');v.pause()}
 loadLocal();render();renderSettings();save();screenRoute('deck',false);fetchStudyFeed();

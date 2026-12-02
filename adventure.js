@@ -1,0 +1,197 @@
+'use strict';
+
+const STATIONS={
+  world:'מפת העולם', battle:'זירת הקרב', academy:'האקדמיה של רובין',
+  news:'חדר המודיעין', inspiration:'מסע ההשראה', crew:'חדר הצוות',
+  mentor:'מנטור המסע', journal:'יומן הקפטן'
+};
+let activeStation='',stationOpener=null,worldIsland='harbor',cabinMember='';
+
+function syncStation(){
+  const dialog=$('#deckStation');
+  if(!dialog?.querySelectorAll)return;
+  for(const room of dialog.querySelectorAll('[data-station-room]'))room.hidden=room.dataset.stationRoom!==activeStation||room.hasAttribute('data-station-secondary');
+  for(const host of dialog.querySelectorAll('#deckVoyage,#deckStudy,#crewCabin')){
+    host.hidden=!host.querySelector('[data-station-room]:not([hidden])');
+  }
+}
+
+function openStation(id){
+  if(!Object.hasOwn(STATIONS,id))return;
+  if(activeScreen!=='deck')screenRoute('deck',false);
+  const dialog=$('#deckStation');
+  if(!dialog.open)stationOpener=document.activeElement;
+  activeStation=id;
+  $('#deckStationTitle').textContent=STATIONS[id];
+  if(id==='crew')renderCrewCabin();
+  if(id==='journal')renderRest();
+  syncStation();
+  if(!dialog.open)dialog.showModal();
+  dialog.scrollTop=0;
+  dialog.querySelector('.station-header button').focus({preventScroll:true});
+}
+
+function closeStation(){
+  const dialog=$('#deckStation');
+  if(!dialog?.open)return;
+  activeStation='';
+  dialog.close();
+  stationOpener?.focus({preventScroll:true});
+  stationOpener=null;
+}
+
+function openCrewSpecialty(member){
+  if(member.id==='robin'){openStation('academy');return}
+  if(member.id==='nami'){openStation('world');return}
+  screenRoute(member.route);
+  const destination={zoro:'#quests',vivi:'#weekend',usopp:'#goals'}[member.id];
+  if(destination)$(destination)?.scrollIntoView({block:'start'});
+}
+
+const ISLAND_REGIONS=[
+  ['ניווט','legacy','journal'],['למידה','robin','academy'],
+  ['התמדה','nami','battle'],['כוח ומנוחה','zoro','journal'],
+  ['יצירה','usopp','mentor'],['משפחה','vivi','inspiration'],
+  ['המסע האישי','nami','mentor']
+];
+
+function worldChart(progress){
+  const selected=Math.max(0,ISLANDS.findIndex(island=>island.id===worldIsland));
+  const island=ISLANDS[selected],claimed=S.voyage.treasures[island.id];
+  const [region,guide,station]=ISLAND_REGIONS[selected];
+  const available=(selected===0||S.voyage.treasures[ISLANDS[selected-1].id])&&island.test(progress);
+  return `<div class="world-chart" role="group" aria-label="איי המסע">
+    ${ISLANDS.map((stop,i)=>`<button class="world-stop" type="button" data-act="adventureisland" data-v="${stop.id}"
+      aria-pressed="${selected===i}" data-cleared="${!!S.voyage.treasures[stop.id]}">
+      <img src="assets/img/${stop.art}.webp" alt=""><span>${stop.name}</span></button>`).join('')}
+    </div><article class="world-discovery">
+      <img class="world-landmark" src="assets/img/${island.art}.webp" alt="">
+      <div><p class="sub">${region}</p><h3>${island.name}</h3><p>${island.story}</p>
+        ${claimed?`<p class="voyage-treasure"><img src="assets/img/icon-gold.webp" alt="">${island.treasure} · ${dm(parse(claimed))}</p><p>${island.next}</p>`:
+          `<p class="sub">${island.goal}</p><button type="button" class="deck-action" data-act="v3treasure" data-v="${island.id}" ${available?'':'disabled'}>גילוי האוצר</button>`}
+        <button type="button" class="deck-action deck-action-soft" data-act="station" data-v="${station}">מפגש עם ${esc(crewName(crewMember(guide)))}</button>
+      </div></article><button type="button" class="deck-action deck-action-soft" data-act="screen" data-v="voyages">מפת השבוע והיעדים האישיים</button>`;
+}
+
+const BOND_LEVELS=[
+  {days:0,label:'היכרות'}, {days:3,label:'חברים לסיפון'}, {days:7,label:'שותפים למסע'},
+  {days:15,label:'צוות של ממש'}, {days:30,label:'חברות לכל מסע'}
+];
+const CREW_MISSIONS={
+  legacy:['סוגרים יומן בשני ימים שונים','יומן הסיפון','icon-quote','closed'],
+  luffy:['סוגרים יומן בשני ימים שונים','דגל ההרפתקה','flag-compass','closed'],
+  zoro:['מתאמנים בשני ימים שונים','בנדנת האימון','captain-bandana','workout'],
+  nami:['מתקדמים לעבר יעד בשני ימים שונים','מצפן הנווטת','flag-compass','goal'],
+  sanji:['רושמים ארוחה בשני ימים שונים','כפות המטבח','flag-spoons','food'],
+  chopper:['מתעדים שתייה בשני ימים שונים','בקבוק ההתאוששות','icon-water','drink'],
+  usopp:['עובדים בסטודיו בשני ימים שונים','חותם הסדנה','icon-studio','studio'],
+  robin:['פותרים תרגיל בערבית בשני ימים שונים','מגילת הלמידה','icon-arabic','academy'],
+  vivi:['מקדישים זמן למשפחה בשני ימים שונים','אות המשפחה','icon-family','family']
+};
+const CREW_STORIES={
+  legacy:'בלילה הראשון בספינה רשמתי את הכיוון בשולי היומן. בבוקר גיליתי שדווקא ההערה הקטנה עזרה לנו למצוא את הנמל.',
+  luffy:'פעם הגעתי לאי בלי מפה ועם מעט צידה. מצאתי את הדרך כששאלתי את הצוות מה כל אחד כבר הבחין בו.',
+  zoro:'יום אחד הנחתי את האימון בצד כדי לנוח. למחרת גיליתי שההפוגה הייתה חלק מהדרך חזרה לכוח.',
+  nami:'על מפה ישנה מצאתי שני קווים סותרים. בחרתי להתקדם עד לנקודה הראשונה שאפשר היה לזהות מהסיפון.',
+  sanji:'במסע הראשון נשארו לנו רק כמה מצרכים. כשביקשתי מהצוות לחלוק רעיונות, מצאנו ארוחה שהספיקה לכולם.',
+  chopper:'כשהים היה שקט, הזכרתי לכולם להצטייד במים. כשהגיעו הגלים, הודינו לעצמנו על ההכנה הקטנה.',
+  usopp:'בניתי דגם רעוע מפריטים שמצאתי בסיפון. הוא נשבר מיד, אבל חשף בדיוק איפה צריך לחזק את הדגם הבא.',
+  robin:'פתחתי מפה שהכרתי מזמן ושמתי לב למילה שמעולם לא שאלתי עליה. אותה מילה הפכה את כל הדרך לקריאה מחדש.',
+  vivi:'כשניסינו לקבוע מסלול אחד לכולם, כל חבר צוות הציע תחנה אחרת. רק אחרי ששמענו את כולם נולדה דרך שאפשר להפליג בה יחד.'
+};
+
+function crewMissionDays(member,from='',today=keyOf(new Date())){
+  const kind=CREW_MISSIONS[member.id][3],steps=kind==='goal'?ledger().cnt:null;
+  return Object.keys(DD).filter(key=>{
+    if(key<from||key>today)return false;
+    const entry=DD[key];
+    if(kind==='goal')return !!steps[key];
+    if(kind==='food')return entry.food.some(item=>item.src!=='unknown'&&(item.k>0||item.p>0));
+    if(kind==='drink')return entry.water>0;
+    if(kind==='academy')return !!entry.study.solved.length||entry.study.drills;
+    if(kind==='family')return !!entry.done.family||entry.acts.some(act=>act.status==='done');
+    if(kind==='closed')return entry.closed;
+    return !!entry.done[kind];
+  });
+}
+
+function crewBond(member){
+  const recruited=!!S.crew.recruited[member.id];
+  const joined=S.crew.events.find(event=>event.id===member.id)?.date||'';
+  const shared=recruited?crewMissionDays(member,joined).filter(key=>S.crew.bondDays[key]!==member.id).length:0;
+  const days=(S.crew.friendship[member.id]||0)+shared;
+  const rank=BOND_LEVELS.findLastIndex(level=>days>=level.days);
+  return {days,rank};
+}
+
+function renderCrewCabin(){
+  const host=$('#crewCabin');
+  if(!host)return;
+  const member=crewMember(cabinMember||S.crew.selected);
+  const {days,rank}=crewBond(member);
+  const [challenge,treasure,art]=CREW_MISSIONS[member.id];
+  const recruited=!!S.crew.recruited[member.id], record=S.voyage.crewQuests[member.id];
+  const count=record?crewMissionDays(member,record.started).length:0;
+  const shortcut=member.id==='robin'?'לאקדמיה':member.ability;
+  host.innerHTML=`<div data-station-room="crew">
+    <div class="cabin-roster" role="group" aria-label="חברי הצוות">${CREW.map(c=>`<button type="button" class="scene-prop" data-act="adventurecrew" data-v="${c.id}" aria-pressed="${c.id===member.id}"><img src="${crewImage(c)}" alt=""><span>${esc(crewName(c))}</span></button>`).join('')}</div>
+    <article class="cabin-profile">${recruited&&rank>=1?`<button class="cabin-reaction" data-act="adventurecheer" aria-label="תגובה של ${esc(crewName(member))}"><img src="${crewImage(member)}" alt=""></button>`:`<img src="${crewImage(member)}" alt="">`}
+    <div><h3>${esc(crewName(member))}</h3><p>${member.role}</p>
+    <ol class="bond-levels" aria-label="דרגות החברות">${BOND_LEVELS.map((level,i)=>`<li ${i===rank?'aria-current="step"':''}>${level.label}<small>${level.days}</small></li>`).join('')}</ol>
+    <p class="sub">${recruited?`${days} ימי חברות`:`לגיוס · ${member.requirement}`}</p>
+    <p>${member.line}</p>
+    ${recruited&&rank>=2?`<details><summary>סיפור מהסיפון</summary><p>${CREW_STORIES[member.id]}</p></details>`:''}
+    ${recruited&&rank>=3?`<p><strong>משימה אישית</strong> · ${challenge}</p>
+      ${record?.completed?`<p class="voyage-treasure"><img src="assets/img/${art}.webp" alt="">${treasure} נוסף לאוסף</p>`:
+      `<button class="deck-action" data-act="adventurequest" data-v="${member.id}" ${record&&count<2?'disabled':''}>${record?count>=2?'איסוף הפריט':`${count} מתוך 2 ימים`:'קבלת המשימה'}</button>`}`:''}
+    ${recruited&&rank===4?`<p>״גם כשמפליגים בנפרד, אנחנו זוכרים את הדרך שעשינו יחד.״</p>`:''}
+    <div class="study-actions"><button type="button" class="deck-action" data-act="adventurespecialty" data-v="${member.id}">${shortcut}</button>
+    <button type="button" class="deck-action deck-action-soft" data-act="screen" data-v="shipyard">גיוס וניהול הצוות</button></div></div></article></div>`;
+  syncStation();
+}
+
+function renderRest(){
+  const host=$('#restControl');
+  if(!host)return;
+  const date=keyOf(viewDate),rest=!!DD[date]?.rest;
+  host.innerHTML=date>keyOf(new Date())?'':`<button class="deck-action deck-action-soft" type="button" aria-pressed="${rest}" data-act="adventurerest">${rest?'יום מנוחה מסומן · ביטול':'סימון יום מנוחה'}</button><p class="sub">${fmtDay(viewDate)} · יום מנוחה שומר על הרצף והספינה.</p>`;
+}
+
+function adventureAction(action,target){
+  const id=target.dataset.v;
+  if(action==='adventurebattle'){
+    const current=keyOf(weekStart(new Date())),first=firstDay();
+    const week=battleWeekSelection||current,offset=Number(id);
+    if(first&&[-1,1].includes(offset)){
+      const next=keyOf(addDays(parse(week),offset*7));
+      if(next<=current&&next>=keyOf(weekStart(parse(first)))){
+        battleWeekSelection=next===current?'':next;renderVoyage();
+        $('#voyageBattleTitle')?.focus({preventScroll:true});
+      }
+    }
+  }
+  if(action==='adventurechapter')chooseInspirationDay(Number(id));
+  if(action==='adventureisland'&&ISLANDS.some(island=>island.id===id)){
+    worldIsland=id;renderVoyage();
+    document.querySelector(`[data-act="adventureisland"][aria-pressed="true"]`)?.focus({preventScroll:true});
+  }
+  if(action==='adventurecrew'&&CREW.some(member=>member.id===id)){
+    cabinMember=id;renderCrewCabin();
+    $('.cabin-roster [aria-pressed="true"]')?.focus({preventScroll:true});
+  }
+  if(action==='adventurespecialty')openCrewSpecialty(crewMember(id));
+  if(action==='adventurecheer'){
+    target.classList.remove('cabin-cheer');void target.offsetWidth;target.classList.add('cabin-cheer');
+  }
+  if(action==='adventurequest'&&S.crew.recruited[id]&&crewBond(crewMember(id)).rank>=3){
+    const today=keyOf(new Date()),quest=S.voyage.crewQuests[id];
+    if(!quest)S.voyage.crewQuests[id]={started:today};
+    else if(!quest.completed&&crewMissionDays(crewMember(id),quest.started).length>=2)quest.completed=today;
+    save();renderCrewCabin();
+  }
+  if(action==='adventurerest'&&keyOf(viewDate)<=keyOf(new Date())){
+    const key=keyOf(viewDate),entry=day(key);entry.rest=!entry.rest;
+    if(entry.rest)delete S.anchorUsed[key];
+    save();render();$('[data-act="adventurerest"]')?.focus({preventScroll:true});
+  }
+}
