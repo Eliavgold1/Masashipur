@@ -1,5 +1,5 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const vm=require('node:vm');
-function app(){const nodes=new Map();const c=vm.createContext({console,Date,Math,JSON,Set,Map,DOMException,AbortController,setTimeout,clearTimeout,matchMedia:()=>({matches:true}),localStorage:{getItem:()=>null,setItem(){}},document:{querySelector:s=>{if(!nodes.has(s))nodes.set(s,{textContent:'',style:{}});return nodes.get(s)}},fetch:()=>{throw Error('unexpected network')}});vm.runInContext(fs.readFileSync('crew.js','utf8')+'\n'+fs.readFileSync('deck.js','utf8')+'\n'+fs.readFileSync('study-content.js','utf8')+'\n'+fs.readFileSync('study.js','utf8'),c);vm.runInContext(fs.readFileSync('app.js','utf8').split('/* ---------- events ---------- */')[0].replace(/^\{/,''),c);return x=>vm.runInContext(x,c)}
+function app(){const nodes=new Map();const c=vm.createContext({console,Date,Math,JSON,Set,Map,DOMException,AbortController,setTimeout,clearTimeout,matchMedia:()=>({matches:true}),localStorage:{getItem:()=>null,setItem(){}},document:{querySelector:s=>{if(!nodes.has(s))nodes.set(s,{textContent:'',style:{}});return nodes.get(s)}},fetch:()=>{throw Error('unexpected network')}});vm.runInContext(fs.readFileSync('crew.js','utf8')+'\n'+fs.readFileSync('deck.js','utf8')+'\n'+fs.readFileSync('study-content.js','utf8')+'\n'+fs.readFileSync('study.js','utf8')+'\n'+fs.readFileSync('v3.js','utf8'),c);vm.runInContext(fs.readFileSync('app.js','utf8').split('/* ---------- events ---------- */')[0].replace(/^\{/,''),c);return x=>vm.runInContext(x,c)}
 test('legacy profile and original equipment migrate without losing history',()=>{const run=app();run(`applyData({S:{owned:{bandana:'2026-01-01'},eq:{hat:'bandana'},cfg:{mate:'סאמי'},goals:[]},DD:{'2026-01-01':{done:{arabic:true},water:750}}});`);assert.equal(run('S.eq.hat'),'bandana');assert.equal(run("DD['2026-01-01'].water"),750);assert.equal(run('S.v'),3)});
 test('invalid import is atomic, including null food and invalid real dates',()=>{const r=app();r(`DD['2026-01-01']=normDay({water:500});S.cfg.mate='original';`);for(const day of [{food:[null]},{water:-1},{water:'bad'}]){assert.throws(()=>r(`applyData({S:{cfg:{mate:'changed'}},DD:{'2026-01-01':${JSON.stringify(day)}}})`));assert.equal(r('S.cfg.mate'),'original');assert.equal(r("DD['2026-01-01'].water"),500)}assert.throws(()=>r(`applyData({S:{},DD:{'2026-02-30':{}}})`));assert.throws(()=>r(`applyData({S:{},DD:null})`))});
 test('migration tolerates null food and clamps bad numeric data',()=>{const r=app();assert.equal(r('normDay({food:[null],water:-3}).food.length'),0);assert.equal(r('normDay({water:-3}).water'),0);assert.equal(r('normDay({water:Infinity}).water'),0)});
@@ -20,3 +20,35 @@ test('friendship is capped across switching, undo and redo',()=>{const r=app();r
 test('crew save roundtrip retains recruitment and friendship',()=>{const r=app();r(`S.crew.recruited.robin=true;S.crew.unlocked.robin=true;S.crew.selected='robin';S.crew.friendship.robin=7;applyData(JSON.parse(JSON.stringify({S,DD})));`);assert.equal(r('S.crew.selected'),'robin');assert.equal(r('S.crew.friendship.robin'),7)});
 test('nested invalid dates reject an import before replacing data',()=>{const r=app();assert.throws(()=>r(`applyData({S:{goals:[{title:'x',due:'2026-02-30'}]},DD:{}})`));assert.throws(()=>r(`applyData({S:{owned:{bandana:'broken'}},DD:{}})`))});
 test('long goal steps survive backups with missing day shells',()=>{const r=app();r(`applyData({S:{goals:[{title:'x',milestones:[{title:'m',tasks:[{title:'step',done:'2026-01-01'},{title:'next'}]}]}]},DD:{}});`);assert.equal(r("dayXP('2026-01-01')"),25)});
+
+test('world progress lifts from real saved missions, learning, insight and friendship',()=>{
+  const r=app();
+  r("applyData({S:{crew:{friendship:{legacy:3}}},DD:{'2026-11-29':{done:{arabic:true},study:{solved:[0]}}}})");
+  assert.equal(r("ISLANDS[0].test(voyageProgress('2026-12-01'))"),true);
+  assert.equal(r("ISLANDS[1].test(voyageProgress('2026-12-01'))"),false);
+  r("S.voyage.insights['2026-11-29']='Take one small step';");
+  assert.equal(r("ISLANDS[1].test(voyageProgress('2026-12-01'))"),true);
+  assert.equal(r("ISLANDS[2].test(voyageProgress('2026-12-01'))"),false);
+  r("S.voyage.treasures.harbor='2026-12-01';const copy=JSON.parse(JSON.stringify({S,DD}));applyData(copy)");
+  assert.equal(r("S.voyage.treasures.harbor"),'2026-12-01');
+  assert.equal(r("S.voyage.insights['2026-11-29']"),'Take one small step');
+});
+test('battle stages count each underlying completed objective once',()=>{
+  const r=app();
+  const status="battlePhases({c:stats}).map(p=>p.status).join(',')";
+  r("const stats={arabic:100,studio:100,goal:100}");
+  assert.equal(r(status),'active,ahead,ahead');
+  r("Object.assign(stats,{workout:100,water:100,protein:100})");
+  assert.equal(r(status),'passed,passed,active');
+  r("Object.assign(stats,{family:100,kids:100})");
+  assert.equal(r(status),'passed,passed,passed');
+  assert.equal(r("battlePhases({c:stats}).every(p=>p.hits===p.total)"),true);
+});
+test('Arabic review prioritizes misses until a later success',()=>{
+  const r=app();
+  r("DD['2026-11-29']=normDay({study:{missed:[0,0,999],solved:[1]}});");
+  assert.equal(r("academyReview('2026-12-01',[0,1,2]).join(',')"),'0');
+  r("DD['2026-11-30']=normDay({study:{solved:[0]}});");
+  assert.equal(r("academyReview('2026-12-01',[0,1,2]).join(',')"),'2');
+  assert.equal(r("academyReview('2026-12-01',[0,1]).join(',')"),'1');
+});

@@ -1,4 +1,4 @@
 const fs=require('node:fs'),path=require('node:path');const target=path.resolve('preview');fs.mkdirSync(target,{recursive:true});
-for(const file of ['index.html','app.js','crew.js','deck.js','deck.css','study-content.js','study.js','sw.js','manifest.webmanifest','README.md','THIRD_PARTY_NOTICES.md'])fs.copyFileSync(file,path.join(target,file));
+for(const file of ['index.html','app.js','crew.js','deck.js','deck.css','study-content.js','study.js','v3.js','v3.css','sw.js','manifest.webmanifest','README.md','THIRD_PARTY_NOTICES.md'])fs.copyFileSync(file,path.join(target,file));
 fs.cpSync('assets',path.join(target,'assets'),{recursive:true});
 console.log('Static preview prepared in preview/; serve over HTTP, including at /voyage-log/.');

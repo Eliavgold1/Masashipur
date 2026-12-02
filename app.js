@@ -150,7 +150,7 @@ let S=fresh(), DD={}, viewDate=new Date(), mode=minsNow()>=17*60?'debrief':'brie
 let busy={}, msgs={}, importData=null, shuffleN=0;
 let anchors=[], routeEl=null, wakeEl=null, shipEl=null, routeLen=0, shipSc=.5, shipFrac=0, tween=null;
 
-function fresh(){return{v:3,crew:newCrew(),owned:{},eq:{hat:'tricorn',flag:'plain',hull:'drift',pet:'none'},set:{conflict:'asis'},cfg:{...DEF_CFG},sugg:{},seen:{},anchorsBought:0,anchorUsed:{},read:{},goals:[]}}
+function fresh(){return{v:3,crew:newCrew(),voyage:normVoyage(),owned:{},eq:{hat:'tricorn',flag:'plain',hull:'drift',pet:'none'},set:{conflict:'asis'},cfg:{...DEF_CFG},sugg:{},seen:{},anchorsBought:0,anchorUsed:{},read:{},goals:[]}}
 const str=(x,n)=>String(x??'').slice(0,n);
 const arr=(x,n,m)=>Array.isArray(x)?x.slice(0,n).map(s=>str(s,m)).filter(Boolean):[];
 function normPlan(p){if(!p||typeof p!=='object')return null;
@@ -166,7 +166,7 @@ function normProfile(v){const f=fresh();v=v||{};const sugg={};
   const owned={};for(const i of ITEMS)if(i.cost>0&&i.slot!=='supply'&&isDate(v.owned?.[i.id]))owned[i.id]=v.owned[i.id];
   const eq={...f.eq};for(const slot in eq){const i=item(v.eq?.[slot]);if(i&&i.slot===slot&&(i.cost===0||owned[i.id]))eq[slot]=i.id}
   cfg.aiConsent=v.cfg?.aiConsent===true;
-  return{v:3,crew:normalizeCrew(v.crew),owned,eq,set:{conflict:['asis','early','late'].includes(v.set?.conflict)?v.set.conflict:'asis'},cfg,sugg,seen:dates(v.seen),anchorsBought:Math.max(0,Math.min(999,parseInt(v.anchorsBought)||0)),anchorUsed:dates(v.anchorUsed),read:dates(v.read),goals:Array.isArray(v.goals)?v.goals.map(normGoal).filter(Boolean).slice(0,12):[]}}
+  return{v:3,crew:normalizeCrew(v.crew),voyage:normVoyage(v.voyage),owned,eq,set:{conflict:['asis','early','late'].includes(v.set?.conflict)?v.set.conflict:'asis'},cfg,sugg,seen:dates(v.seen),anchorsBought:Math.max(0,Math.min(999,parseInt(v.anchorsBought)||0)),anchorUsed:dates(v.anchorUsed),read:dates(v.read),goals:Array.isArray(v.goals)?v.goals.map(normGoal).filter(Boolean).slice(0,12):[]}}
 function normDay(v){v=v||{};const acts=Array.isArray(v.acts)?v.acts.slice(0,100).map(a=>{const i=normIdea(a);return i&&{...i,status:['planned','done','skipped'].includes(a.status)?a.status:'planned'}}).filter(Boolean):[];
   const done={};for(const id of ['arabic','quote','workout','work','studio','family'])if(v.done?.[id])done[id]=id==='workout'&&v.done[id]==='home'?'home':true;
   const refl={};for(const k of ['win','lesson','next'])refl[k]=str(v.refl?.[k],140);
@@ -428,6 +428,7 @@ function renderQuests(){
     else if(lk!=null)act=`<span class="lock">${ic('lock')}נפתח ב־${hm(lk)}</span>`;
     else if(b.alt)act=`<button class="mini" data-act="done" data-id="${b.id}" data-v="gym">${esc(b.alt[0])}</button><button class="mini alt" data-act="done" data-id="${b.id}" data-v="home">${esc(b.alt[1])}</button>`;
     else act=`<button class="mini" data-act="done" data-id="${b.id}">סימון כבוצע <span class="xp">+${b.xp}</span></button>`;
+    if(k===tk&&['arabic','quote'].includes(b.id))act+=voyageJumpButton(b.id);
     return `<li class="q k-${b.kind}${v?' is-done':''}${isNow?' is-now':''}"><div class="qt"><span>${hm(b.t0)}</span><small>עד ${hm(b.t1)}</small></div><div class="qh"><img class="qi" src="assets/img/icon-${b.id}.webp" alt=""><div><div class="qn">${esc(b.title)}${b.protect?'<span class="tag">מוגן</span>':''}${isNow?'<span class="tag now">עכשיו</span>':''}</div><div class="qs">${esc(b.sub)}</div></div></div><div class="qa">${act}</div>${b.id==='workout'?planHTML(k,d):''}</li>`}).join('');
   h+=goalRows(k);
   const g=d?goals(d):{n:{k:0,p:0,w:0}};
@@ -647,7 +648,7 @@ function levelUp(lv,rank){
     const ang=Math.PI*2*i/22+Math.random()*.3,dist=160+Math.random()*180,dx=Math.cos(ang)*dist,dy=Math.sin(ang)*dist;
     b.animate([{transform:'translate(0,0) scale(.3) rotate(0)',opacity:0},{transform:`translate(${dx*.7}px,${dy*.7}px) scale(1) rotate(${i*40}deg)`,opacity:1,offset:.35},{transform:`translate(${dx}px,${dy+120}px) scale(.8) rotate(${i*80}deg)`,opacity:0}],{duration:1600+Math.random()*500,easing:'cubic-bezier(.2,.7,.3,1)',fill:'forwards'})}
 }
-function render(){applyAnchors();syncCrew();$('#avatarImg').src='assets/img/captain-'+(['tricorn','bandana','bicorne','kelp'].includes(S.eq.hat)?S.eq.hat:'tricorn')+'.webp';renderMate();renderTop();renderMode();renderQuests();renderFood();renderWeekend();renderBoss();renderShop();renderGoals();$('#conflict').value=S.set.conflict;renderDeck();renderStudy();renderCrew();drawMap()}
+function render(){applyAnchors();syncCrew();$('#avatarImg').src='assets/img/captain-'+(['tricorn','bandana','bicorne','kelp'].includes(S.eq.hat)?S.eq.hat:'tricorn')+'.webp';renderMate();renderTop();renderMode();renderQuests();renderFood();renderWeekend();renderBoss();renderShop();renderGoals();$('#conflict').value=S.set.conflict;renderDeck();renderStudy();renderVoyage();renderCrew();drawMap()}
 
 /* ---------- storage ---------- */
 let saveWarned=false,loadFailed=false;
@@ -676,7 +677,7 @@ function prepareData(j,strict=true){
   for(const g of profile.goals)for(const m of g.milestones)for(const t of m.tasks)if(t.done&&!days[t.done])days[t.done]=normDay();
   return {S:profile,DD:days};
 }
-function applyData(j,strict=true){const prepared=prepareData(j,strict);cancelAI();S=prepared.S;DD=prepared.DD;LEDGER=null;loadFailed=false}
+function applyData(j,strict=true){const prepared=prepareData(j,strict);cancelAI();S=prepared.S;DD=prepared.DD;clearVoyageTransient();LEDGER=null;loadFailed=false}
 
 function exportData(){const blob=new Blob([loadFailed?(localStorage.getItem(LS)||'{}'):JSON.stringify({app:'voyage-log',v:3,exported:new Date().toISOString(),S,DD},null,1)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='voyage-log-backup-'+keyOf(new Date())+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
@@ -687,26 +688,27 @@ document.addEventListener('click',e=>{
   if(a==='screen'){screenRoute(v);return}
   if(a==='scenechoice'){chooseDeckScene(v);return}
   if(a==='sceneplay'){toggleDeckSceneRotation();return}
-  if(a==='decktap'){playDeckTap(t);return}
+  if(a==='decktap'){if(v==='mate')reactVoyage('talk');else playDeckTap(t);return}
+  if(a.startsWith('v3')){voyageAction(a,t);return}
   if(a.startsWith('study')){studyAction(a,t);return}
   if(a==='importpick'){$('#importFile').click();return}
-  if(a==='guide'){const c=crewMember(S.crew.selected);if(c.id==='robin'){mode='brief';renderMode()}screenRoute(c.route);return}
+  if(a==='guide'){const c=crewMember(S.crew.selected);if(c.id==='robin')jumpVoyage('deckStudyTitle');else screenRoute(c.route);return}
   if(a==='crewAI'){askCrew();return}
   if(a==='selectmate'){cancelAI();msgs.crew=null;if(switchMate(v))render();return}
   if(a==='recruit'){cancelAI();msgs.crew=null;if(recruit(v)){render();showRecruitment(v)}return}
   if(a==='closerecruit'){$('#recruitEvent').close();return}
-  if(a==='deckdone'){cancelAI();viewDate=new Date();const b=nextAvailableQuest();if(!b||b.id!==t.dataset.id)return;if(b.alt){screenRoute('tasks');render();return}recordMission(viewDate,b.id,true);touch();render();say('עוד צעד אמיתי בדרך. כל הכבוד על ההתמדה.');return}
+  if(a==='deckdone'){cancelAI();viewDate=new Date();const b=nextAvailableQuest();if(!b||b.id!==t.dataset.id)return;if(b.alt){screenRoute('tasks');render();return}recordMission(viewDate,b.id,true);touch();render();reactVoyage(b.id);say('עוד צעד אמיתי בדרך. כל הכבוד על ההתמדה.');return}
 
   if(a!=='buy')pendingBuy=null;if(a!=='reset'&&pendingReset){pendingReset=false;$('#resetBtn').textContent='איפוס כל ההתקדמות'}
   if(a==='mode'){mode=v;renderTop();renderMode();renderMate();return}
   if(a==='nav'){cancelAI();editFood=null;viewDate=v==='0'?new Date():addDays(viewDate,+v);msgs={};render();return}
-  if(a==='done'){const b=blocksFor(viewDate).find(x=>x.id===t.dataset.id);if(!b||lockAt(b,k)!=null)return;recordMission(viewDate,b.id,v||true);if(b.id==='workout'&&!day(k).plan)day(k).plan=libPlan(viewDate);const fx=blockXP(b,v||true,k),r0=t.getBoundingClientRect(),ghost={getBoundingClientRect:()=>r0};touch();render();flyXP(ghost,fx);if(Date.now()-lvAt>800)say(CHEERS[Math.floor(Math.random()*CHEERS.length)].replace('{xp}',fx));return}
+  if(a==='done'){const b=blocksFor(viewDate).find(x=>x.id===t.dataset.id);if(!b||lockAt(b,k)!=null)return;recordMission(viewDate,b.id,v||true);if(b.id==='workout'&&!day(k).plan)day(k).plan=libPlan(viewDate);const fx=blockXP(b,v||true,k),r0=t.getBoundingClientRect(),ghost={getBoundingClientRect:()=>r0};touch();render();if(k===keyOf(new Date()))reactVoyage(b.id);flyXP(ghost,fx);if(Date.now()-lvAt>800)say(CHEERS[Math.floor(Math.random()*CHEERS.length)].replace('{xp}',fx));return}
   if(a==='undo'){delete day(k).done[t.dataset.id];touch();render();return}
   if(a==='water'){if(k>keyOf(new Date()))return;const d=day(k);d.water=bounded(d.water+(+v),20000);touch();render();return}
   if(a==='delfood'){day(k).food.splice(+v,1);editFood=null;touch();render();return}
   if(a==='editfood'){editFood=+v;renderFood();$('#ef-k')?.focus();return}
   if(a==='savefood'){const f=day(k).food[+v];if(f){f.k=Math.max(0,Math.round(+$('#ef-k').value||0));f.p=Math.max(0,Math.round(+$('#ef-p').value||0));f.src='manual'}editFood=null;touch();render();return}
-  if(a==='close'){if(k>keyOf(new Date()))return;const d=day(k);d.closed=v==='1';touch();render();if(d.closed)say(`היומן נסגר. אני יוצא להרפתקה, ונחזור בבוקר עם סיפור.`);return}
+  if(a==='close'){if(k>keyOf(new Date()))return;const d=day(k);d.closed=v==='1';touch();render();if(d.closed&&k===keyOf(new Date()))reactVoyage('closed');if(d.closed)say(`היומן נסגר. אני יוצא להרפתקה, ונחזור בבוקר עם סיפור.`);return}
   if(a==='readstory'){S.read[keyOf(new Date())]=true;touch();say('הזהב כבר בקופה. מפליגים הלאה!');renderTop();return}
   if(a==='aiplan'){askPlan();return}
   if(a==='libplan'){cancelAI();day(k).plan=libPlan(viewDate);msgs.plan={t:'חזרנו לתוכנית המובנית.'};touch();renderQuests();return}
@@ -720,7 +722,7 @@ document.addEventListener('click',e=>{
   if(a==='gex'){$('#g-title').value='לפתוח עסק קטן להכנסה פסיבית';$('#g-why').focus();return}
   if(a==='gtask'){const f=findTask(t.dataset.g,t.dataset.t);if(!f)return;const when=t.dataset.k||keyOf(new Date());if(!f.t.done&&when>keyOf(new Date()))return;
     const was=!!f.t.done;f.t.done=was?null:when;if(!was)day(when);const r0=t.getBoundingClientRect();touch();render();
-    if(!was){flyXP({getBoundingClientRect:()=>r0},25);const nx=nextTask(f.g);if(Date.now()-lvAt>800)say(nx?`צעד נוסף במסע "${f.g.title}". הבא בתור: ${nx.t.title}.`:`השלמנו את המסע "${f.g.title}"! +300 XP.`)}return}
+    if(!was){if(when===keyOf(new Date()))reactVoyage('goal');flyXP({getBoundingClientRect:()=>r0},25);const nx=nextTask(f.g);if(Date.now()-lvAt>800)say(nx?`צעד נוסף במסע "${f.g.title}". הבא בתור: ${nx.t.title}.`:`השלמנו את המסע "${f.g.title}"! +300 XP.`)}return}
   if(a==='gsched'){const f=findTask(t.dataset.g,t.dataset.t);if(!f)return;f.t.day=keyOf(new Date());touch();render();say('שיבצתי את הצעד לרשימת המשימות של היום.');return}
   if(a==='gai'){askGoal(t.dataset.g);return}
   if(a==='gdel'){cancelAI();const id=t.dataset.g;if(pendingGoalDel!==id){pendingGoalDel=id;renderGoals();return}pendingGoalDel=null;S.goals=S.goals.filter(g=>g.id!==id);touch();render();return}
@@ -731,13 +733,14 @@ document.addEventListener('click',e=>{
   if(a==='buy'){const i=item(v);if(!i||owns(v))return;if(pendingBuy!==v){pendingBuy=v;renderShop();return}
     if(totals().gold<i.cost){pendingBuy=null;renderShop();return}
     S.owned[v]=keyOf(new Date());if(i.slot!=='ability')S.eq[i.slot]=v;pendingBuy=null;touch();render();return}
-  if(a==='forgetkey'){cancelAI();try{localStorage.removeItem(KEYLS)}catch(e){}renderSettings();$('#cfgMsg').textContent='המפתח נמחק מהמכשיר.';return}
+  if(a==='forgetkey'){cancelAI();try{localStorage.removeItem(KEYLS)}catch(e){}renderSettings();renderVoyage();$('#cfgMsg').textContent='המפתח נמחק מהמכשיר.';return}
   if(a==='export'){exportData();return}
   if(a==='doimport'){if(importData){applyData(importData);importData=null;$('#importAsk').textContent='';shipFrac=0;save();render();renderSettings();$('#cfgMsg').textContent='הגיבוי יובא.'}return}
   if(a==='reset'){if(!pendingReset){pendingReset=true;t.textContent='לחיצה נוספת תמחק את כל ההתקדמות (ההגדרות והמפתח נשארים)';return}
-    pendingReset=false;cancelAI();loadFailed=false;const cfg=S.cfg;S=fresh();S.cfg=cfg;DD={};shipFrac=0;touch();render();t.textContent='איפוס כל ההתקדמות'}
+    pendingReset=false;cancelAI();loadFailed=false;const cfg=S.cfg;S=fresh();S.cfg=cfg;DD={};clearVoyageTransient();shipFrac=0;touch();render();t.textContent='איפוס כל ההתקדמות'}
 });
 document.addEventListener('submit',e=>{
+  if(e.target.id==='voyageInsightForm'){e.preventDefault();saveVoyageInsight(e.target);return}
   if(e.target.id==='studyTranslationForm'){e.preventDefault();gradeStudyTranslation(e.target);return}
   if(e.target.id==='goalForm'){e.preventDefault();const title=$('#g-title').value.trim();if(!title)return;const how=e.submitter?.dataset.v||'tpl';
     const g=normGoal({id:uid(),title,why:$('#g-why').value.trim(),due:$('#g-due').value||null,created:keyOf(new Date()),milestones:fromTpl(tplFor(title)),src:'template'});
@@ -756,9 +759,16 @@ document.addEventListener('submit',e=>{
   const epoch=aiEpoch;busy.food=true;msgs.food=null;renderFood();
   estimateFood(text).then(items=>{if(epoch!==aiEpoch)return;busy.food=false;add(items)}).catch(e=>{if(epoch!==aiEpoch)return;busy.food=false;if(e.name==='AbortError')return;add(localFood(text),' (Gemini לא ענה, אז ההערכה לפי הטבלה המובנית.)')})});
 document.addEventListener('input',e=>{
+  if(e.target.id==='voyageInsight')voyageInsightDraft=e.target.value;
   if(e.target.id==='studyHeadline'){headlineDraft=e.target.value;manualHeadline=true}
   if(e.target.id==='studyTranslation')translationDraft=e.target.value;
   const f=e.target.dataset?.refl;if(!f)return;const k=keyOf(viewDate);day(k).refl[f]=e.target.value.slice(0,140);touch()});
+document.addEventListener('change',e=>{
+  if(e.target.id!=='voyageMentorFocus'||!Object.hasOwn(MENTOR_FOCUS,e.target.value))return;
+  S.voyage.mentorFocus=e.target.value;
+  msgs.mentor=null;
+  save();renderVoyage();
+});
 $('#conflict').addEventListener('change',e=>{S.set.conflict=e.target.value;touch();render()});
 $('#importFile').addEventListener('change',async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;
   try{if(f.size>10000000)throw Error('Too large');const j=JSON.parse(await f.text());if(j?.app!=='voyage-log')throw 0;prepareData(j);importData=j;
@@ -766,7 +776,7 @@ $('#importFile').addEventListener('change',async e=>{const f=e.target.files?.[0]
   catch(err){importData=null;$('#importAsk').textContent='הקובץ הזה הוא לא גיבוי של יומן מסע.'}});
 const ro=new ResizeObserver(()=>drawMap());ro.observe($('#mapfig'));
 let calendarDay=keyOf(new Date());
-function checkRollover(){const now=new Date(),next=keyOf(now);if(next!==calendarDay){const followed=keyOf(viewDate)===calendarDay;cancelAI();if(followed)viewDate=now;calendarDay=next;mode=minsNow()>=17*60?'debrief':'brief';editFood=null;LEDGER=null;render();save();fetchStudyFeed();return true}return false}
+function checkRollover(){const now=new Date(),next=keyOf(now);if(next!==calendarDay){const followed=keyOf(viewDate)===calendarDay;cancelAI();clearVoyageTransient();if(followed)viewDate=now;calendarDay=next;mode=minsNow()>=17*60?'debrief':'brief';editFood=null;LEDGER=null;render();save();fetchStudyFeed();return true}return false}
 setInterval(()=>{if(checkRollover())return;renderQuests();renderDeck();if(!cheer)renderMate();if(mode==='brief')renderTop()},60000);
 document.addEventListener('visibilitychange',()=>{
   if(!document.hidden)checkRollover();

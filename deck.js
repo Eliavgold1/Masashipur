@@ -207,7 +207,7 @@ function renderDeck(){
 
 function deckTap(kind,name){
   return `<button type="button" class="deck-tap" data-act="decktap" data-v="${kind}"
-    aria-label="${esc('אפקט של '+name)}"><span aria-hidden="true"></span></button>`;
+    aria-label="${esc(kind==='mate'?'שיחה עם '+name:'אפקט של '+name)}"><span aria-hidden="true"></span></button>`;
 }
 
 function playDeckTap(button){
@@ -294,7 +294,10 @@ function deckMission(next,locked,today){
       <h2 id="nextQuest">${title}</h2>
       <small>${info}</small>
     </div>
-    ${action}
+    <div class="voyage-mission-actions">
+      ${action}
+      ${['arabic','quote'].includes(mission?.id)?voyageJumpButton(mission.id):''}
+    </div>
   </section>`;
 }
 
@@ -314,7 +317,10 @@ function deckWeekly(week,stats){
         <progress max="${t}" value="${Math.min(t,count)}" aria-label="${esc(label)}"></progress>
       </li>`;
     }).join('')}</ul>
-    <button class="deck-action deck-action-soft" data-act="screen" data-v="voyages">מפת המסע השבועית</button>
+    <div class="study-actions">
+      <button class="deck-action deck-action-soft" data-act="v3jump" data-v="voyageBattleTitle">שלבי הקרב</button>
+      <button class="deck-action deck-action-soft" data-act="screen" data-v="voyages">מפת המסע השבועית</button>
+    </div>
   </section>`;
 }
 

@@ -1,0 +1,44 @@
+
+/* The voyage panels use the deck's raised clay cards, tokens, and original art. */
+.voyage-jump{display:flex;flex-wrap:wrap;gap:8px;margin-block:12px}
+.voyage-jump .deck-action{font-size:.9rem;min-height:44px}
+.deck-voyage,.deck-study{scroll-margin-block-start:7rem}
+.deck-voyage-reaction:empty,.voyage-line:empty{display:none}
+.deck-voyage-reaction{margin-block:8px;color:var(--on-ground);overflow-wrap:anywhere}
+.voyage-route,.voyage-phases,.voyage-library{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.voyage-route{grid-template-columns:repeat(3,minmax(0,1fr));margin-block-end:16px}
+.voyage-island{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:7px;
+  min-width:0;padding:12px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--card);
+  color:var(--ink);box-shadow:inset 0 1px var(--hi),0 3px var(--line)}
+.voyage-island>img{width:100%;height:112px;object-fit:contain}
+.voyage-island h3,.voyage-battle h3,.voyage-phases h4,.voyage-library h4{margin:0}
+.voyage-island p,.voyage-phases p,.voyage-battle p,.voyage-library p{margin:5px 0;overflow-wrap:anywhere}
+.voyage-treasure{display:flex;align-items:center;gap:5px;color:var(--ok);font-weight:600}
+.voyage-treasure img{width:26px;height:26px;object-fit:contain}
+.voyage-battle{display:grid;grid-template-columns:68px minmax(0,1fr);align-items:center;gap:8px}
+.voyage-battle>img{width:68px;height:68px;object-fit:contain}
+.voyage-phases li,.voyage-library li{padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-sm);
+  background:var(--card-2);color:var(--ink)}
+.voyage-phases li[data-phase=active]{border-inline-start:4px solid var(--plum)}
+.voyage-phases progress{display:block;width:100%;height:10px;accent-color:var(--sea-d);margin-block:7px 3px}
+.voyage-stations .study-card{min-width:0}
+.voyage-stations select{width:100%;min-height:44px}
+.voyage-line{overflow-wrap:anywhere}
+.voyage-library{margin-block-start:8px}
+.voyage-library p{white-space:pre-wrap}
+#voyageLibrary summary{min-height:44px;align-content:center}
+@media(max-width:680px){
+  .voyage-route{grid-template-columns:minmax(0,1fr)}
+  .voyage-island{grid-template-columns:70px minmax(0,1fr);align-items:start}
+  .voyage-island>img{height:72px}
+  .voyage-stations{grid-template-columns:minmax(0,1fr)}
+}
+
+.voyage-mission-actions{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+#voyageTitle,#voyageBattleTitle,#deckStudyTitle,#inspirationTitle{scroll-margin-block-start:6rem}
+
+.deck-voyage{padding:clamp(12px,2vw,20px);margin-inline:12px}
+.voyage-insight-status{color:var(--deck-muted)}
+@media(max-width:620px){
+  .next-quest .voyage-mission-actions{grid-column:1/-1}
+}

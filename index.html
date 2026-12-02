@@ -330,6 +330,7 @@ label{font-weight:600;font-size:14px;display:grid;gap:6px}
 }
 </style>
 <link rel="stylesheet" href="deck.css">
+<link rel="stylesheet" href="v3.css">
 </head>
 <body>
 <a class="skip-link" href="#appMain">דילוג לתוכן</a>
@@ -389,6 +390,13 @@ label{font-weight:600;font-size:14px;display:grid;gap:6px}
 <section class="screen band" id="screen-deck" data-screen="deck" aria-label="סיפון הקפטן">
   <div class="wrap">
     <div id="captainsDeck"></div>
+    <div class="voyage-jump" role="group" aria-label="תחנות בסיפון">
+      <button type="button" class="deck-action" data-act="v3jump" data-v="voyageTitle">מסע בין האיים</button>
+      <button type="button" class="deck-action deck-action-soft" data-act="v3jump" data-v="deckStudyTitle">האקדמיה של רובין</button>
+      <button type="button" class="deck-action deck-action-soft" data-act="v3jump" data-v="inspirationTitle">השראה ותובנות</button>
+    </div>
+    <p id="deckVoyageReaction" class="deck-voyage-reaction" role="status"></p>
+    <section id="deckVoyage" class="deck-console deck-voyage" aria-labelledby="voyageTitle"></section>
     <section id="deckStudy" class="deck-console deck-study" aria-labelledby="deckStudyTitle"></section>
     <div class="deck-journal">
       <div class="clay deck-crew">
@@ -423,7 +431,7 @@ label{font-weight:600;font-size:14px;display:grid;gap:6px}
 
 </div></section><section class="screen band" id="screen-settings" data-screen="settings" aria-label="הגדרות וגיבוי" hidden><div class="wrap"><section class="band shop" id="settings-band"><div class="wrap"><div class="clay card">
   <div class="hd"><div><h2>הגדרות וגיבוי</h2><div class="sub">כל מה שכאן נשמר רק בדפדפן הזה. שום פרט אישי לא נכנס לקוד של האפליקציה.</div></div></div>
-  <form class="settings" id="cfgForm"><label class="full consent"><input id="c-consent" type="checkbox">אישור שימוש ב־Gemini בבקשות שאבחר להפעיל. מזון שולח את הטקסט שהקלדתי; תוכניות ורעיונות שולחים מטרות, ציוד, גילאים, תחומי עניין ואזור שהזנתי. אין צורך בשמות או בכתובת מדויקת. המפתח נשמר בדפדפן ללא הצפנה ואינו נכלל בגיבוי. אפשר למחוק אותו ולבטל שיתוף בכל רגע.</label>
+  <form class="settings" id="cfgForm"><label class="full consent"><input id="c-consent" type="checkbox">אישור שימוש ב־Gemini בבקשות שאבחר להפעיל. מזון שולח את הטקסט שהקלדתי; תוכניות ורעיונות שולחים מטרות, ציוד, גילאים, תחומי עניין ואזור שהזנתי. מנטור המסע שולח את נושא ההכוונה ומספרי ההתקדמות השבועיים. אין צורך בשמות או בכתובת מדויקת. המפתח נשמר בדפדפן ללא הצפנה ואינו נכלל בגיבוי. אפשר למחוק אותו ולבטל שיתוף בכל רגע.</label>
     <label for="c-key">מפתח Gemini API<input id="c-key" type="password" autocomplete="off" dir="ltr" placeholder="להדביק מפתח מ־Google AI Studio"><span class="hint" id="keyState"></span></label>
     <label for="c-model">מודל Gemini<input id="c-model" autocomplete="off" dir="ltr"><span class="hint">אם גוגל מוציאה את המודל משימוש, מעדכנים כאן לשם הנוכחי מ־AI Studio.</span></label>
     <label for="c-mate">שם הקצין הראשון<input id="c-mate" maxlength="30"></label>
@@ -446,6 +454,7 @@ label{font-weight:600;font-size:14px;display:grid;gap:6px}
 <script src="deck.js"></script>
 <script src="study-content.js"></script>
 <script src="study.js"></script>
+<script src="v3.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

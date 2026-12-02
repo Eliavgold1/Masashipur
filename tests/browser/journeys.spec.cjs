@@ -240,3 +240,34 @@ test('legacy migration retains data and equipment, and exports exclude keys',asy
   await page.evaluate(()=>{localStorage.setItem('voyage-log-v1',JSON.stringify({S:{v:2,owned:{bandana:'2026-11-01'},eq:{hat:'bandana'},cfg:{mate:'הקצין הוותיק'}},DD:{'2026-11-30':{done:{arabic:true},water:500,food:[{n:'ארוחה',k:500,p:20}],refl:{win:'הצלחתי'},closed:true}}}));localStorage.setItem('voyage-gemini-key','never-export-this')});await page.reload();await expect(page.locator('#avatarImg')).toHaveAttribute('src','assets/img/captain-bandana.webp');expect(await page.evaluate(()=>DD['2026-11-30'].refl.win)).toBe('הצלחתי');
   await page.locator('header [data-v=settings]').click();const download=page.waitForEvent('download');await page.locator('[data-act=export]').click();const stream=await(await download).createReadStream();let out='';for await(const b of stream)out+=b;expect(out).not.toContain('never-export-this');expect(JSON.parse(out).S.crew.selected).toBe('legacy');
 });
+
+test('a task, Arabic review and weekly insight open the next two treasures',async({page})=>{
+  await expect(page.locator('[data-act=v3treasure][data-v=harbor]')).toBeDisabled();
+  await page.locator('[data-act=deckdone]').click();
+  await expect(page.locator('#deckVoyageReaction')).toContainText('מילה חדשה');
+  await page.locator('[data-act=v3treasure][data-v=harbor]').click();
+  await expect(page.locator('#deckVoyage')).toContainText('מצפן היומן');
+  await page.locator('#studyNextWord').click();
+  const answer=await page.evaluate(()=>quizRound.word);
+  await page.locator('#studyAnswer-'+answer).click();
+  await expect(page.locator('[data-act=v3treasure][data-v=words]')).toBeDisabled();
+  await page.locator('#voyageInsight').fill('לתרגל מילה אחת בכל ערב');
+  await page.locator('#voyageSaveInsight').click();
+  await expect(page.locator('#voyageInsightStatus')).toHaveText('התובנה נשמרה בספרייה.');
+  await page.locator('[data-act=v3treasure][data-v=words]').click();
+  await page.reload();
+  await expect(page.locator('#deckVoyage')).toContainText('מפת הגאות');
+  await page.locator('#voyageLibrary summary').click();
+  await expect(page.locator('.voyage-library')).toContainText('לתרגל מילה אחת בכל ערב');
+  await page.locator('#voyageMentorFocus').selectOption('study');
+  await page.locator('#voyageMentor').click();
+  await expect(page.locator('.voyage-line').last()).toContainText('משחק התרגום');
+  if(test.info().project.name==='mobile'){
+    for(const width of [320,393,430]){
+      await page.setViewportSize({width,height:852});
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+      await page.locator('.voyage-island>img').evaluateAll(images=>Promise.all(images.map(image=>image.decode())));
+      await page.locator('#deckVoyage').screenshot({path:test.info().outputPath('voyage-'+width+'.png')});
+    }
+  }
+});

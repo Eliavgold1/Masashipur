@@ -15,7 +15,7 @@ function normStudy(value){
   const grade=value?.grade;
   return {
     word:validWord(word)?word:null, seen, earned:wordIds(value?.earned).filter(id=>seen.includes(id)),
-    solved:wordIds(value?.solved), quote:Math.min(10000,Math.max(0,Number.isInteger(value?.quote)?value.quote:0)),
+    solved:wordIds(value?.solved), missed:wordIds(value?.missed), quote:Math.min(10000,Math.max(0,Number.isInteger(value?.quote)?value.quote:0)),
     grade:grade&&Number.isInteger(grade.score)&&grade.score>=0&&grade.score<=TRANSLATION_MAX
       ?{score:grade.score,feedback:str(grade.feedback,500),example:str(grade.example,500),headline:str(grade.headline,280),
         link:TELEGRAM_HEADLINE.test(grade.link)?grade.link:''}:null
@@ -69,7 +69,8 @@ function buildQuiz(today,previous){
   const pool=available.length?available:learned;
   const remaining=pool.filter(id=>id!==previous);
   const candidates=remaining.length?remaining:pool;
-  const word=candidates[Math.floor(Math.random()*candidates.length)];
+  const review=academyReview(today,candidates);
+  const word=review[Math.floor(Math.random()*review.length)];
   const distractors=WORD_BANK.map((_,id)=>id).filter(id=>id!==word);
   const options=[word];
   while(options.length<4)options.push(distractors.splice(Math.floor(Math.random()*distractors.length),1)[0]);
@@ -84,10 +85,10 @@ function studyStatus(area){
   return feedbackArea===area?`<p class="study-feedback" role="status">${esc(studyFeedback)}</p>`:'';
 }
 
-function studyCardHeading(icon,title,detail=''){
+function studyCardHeading(icon,title,detail='',id=''){
   return `<header class="study-card-heading">
     <span class="next-quest-icon"><img src="${icon}" alt=""></span>
-    <div><h3>${title}</h3>${detail?`<p class="sub">${detail}</p>`:''}</div>
+    <div><h3${id?` id="${id}" tabindex="-1"`:''}>${title}</h3>${detail?`<p class="sub">${detail}</p>`:''}</div>
   </header>`;
 }
 
@@ -134,7 +135,7 @@ function renderStudy(){
   const quiz=quizRound;
   const focus=document.activeElement;
   const focusId=host.contains(focus)?focus.id:'';
-  host.innerHTML=`<div class="weekly-heading"><h2 id="deckStudyTitle">לומדים על הסיפון</h2></div>
+  host.innerHTML=`<div class="weekly-heading"><h2 id="deckStudyTitle" tabindex="-1">האקדמיה של רובין</h2></div>
   <div class="study-grid">
     <article class="study-card">
       ${studyCardHeading('assets/img/icon-arabic.webp','מילה יומית בערבית','1 XP למילה חדשה')}
@@ -147,7 +148,7 @@ function renderStudy(){
       </button>${studyStatus('word')}
     </article>
     <article class="study-card">
-      ${studyCardHeading('assets/img/icon-xp.webp','משחק תרגום',`עד ${DAILY_QUIZ_XP} XP ביום למילים שונות`)}
+      ${studyCardHeading('assets/img/icon-xp.webp','חזרה מותאמת אישית',`עד ${DAILY_QUIZ_XP} XP ביום למילים שונות`)}
       ${quiz?`<p class="study-inset study-question" lang="ar" dir="rtl">${WORD_BANK[quiz.word][0]}</p>
         <div class="study-answers">${quiz.options.map(id=>`<button type="button" class="deck-action deck-action-soft" id="studyAnswer-${id}" data-act="studyanswer" data-v="${id}" ${quiz.answered?'disabled':''}
           ${quiz.answered&&id===quiz.word?'data-correct="true"':''}>${WORD_BANK[id][2]}</button>`).join('')}</div>
@@ -157,12 +158,13 @@ function renderStudy(){
     </article>
     ${studyNewsMarkup(study)}
     <article class="study-card">
-      ${studyCardHeading('assets/img/icon-quote.webp','דמות השבוע',esc(voice.name))}
+      ${studyCardHeading('assets/img/icon-quote.webp','מסע השראה שבועי',esc(voice.name),'inspirationTitle')}
       <p class="sub">${esc(voice.bio)}</p>
       <button type="button" class="study-quote" id="studyNextQuote" data-act="studyquote" aria-label="הציטוט הבא של דמות השבוע">
         <span class="study-inset">״${esc(quote)}״</span><span class="deck-action">לציטוט הבא</span>
       </button>
       <a href="${esc(link)}" target="_blank" rel="noopener noreferrer">${esc(work)}</a>
+      ${inspirationMarkup(date)}
     </article>
   </div>`;
   if(focusId)document.getElementById(focusId)?.focus({preventScroll:true});
@@ -198,18 +200,22 @@ function studyAction(action,target){
     round.answered=true;
     round.choice=choice;
     const correct=choice===round.word;
+    const study=day(key).study;
     if(correct){
-      const study=day(key).study;
+      study.missed=study.missed.filter(id=>id!==round.word);
       if(!study.solved.includes(choice)){
         if(study.solved.length<DAILY_QUIZ_XP)credit=1;
         study.solved.push(choice);
       }
+    }else if(!study.missed.includes(round.word)){
+      study.missed.push(round.word);
     }
     studyFeedback=correct?(credit?'נכון! ‎+1 XP':'נכון! כבר קיבלת את מלוא הנקודות למילה או להיום.'):
       `התשובה היא ${WORD_BANK[round.word][2]}.`;
   }else return;
   const pointTarget=target.getBoundingClientRect();
   save();renderTop();renderStudy();
+  if(action==='studyanswer'&&quizRound?.choice===quizRound?.word)reactVoyage('arabic');
   if(action==='studyanswer')$('#studyNextQuiz')?.focus({preventScroll:true});
   if(credit)flyXP({getBoundingClientRect:()=>pointTarget},credit);
 }
@@ -251,7 +257,7 @@ async function gradeStudyTranslation(form){
     if(!Number.isInteger(result?.score)||result.score<0||result.score>TRANSLATION_MAX||typeof result.feedback!=='string'||
       typeof result.example!=='string'||!result.feedback.trim()||!result.example.trim())throw Error('לא התקבלה בדיקה תקינה. אפשר לנסות שוב.');
     day(key).study.grade={score:result.score,feedback:str(result.feedback,500),example:str(result.example,500),headline:source.headline,link:source.link};
-    save();renderTop();
+    save();renderTop();renderVoyage();
     studyFeedback='';
   }catch(error){if(epoch===aiEpoch)studyFeedback=error.name==='AbortError'?'הבדיקה הופסקה. אפשר לנסות שוב.':str(error.message,200)}
   finally{if(epoch===aiEpoch){busy.translation=false;renderStudy()}}
