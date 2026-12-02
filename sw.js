@@ -1,5 +1,6 @@
-/* Voyage Log service worker: offline app shell, cache-first assets. Bump VERSION on every release. */
-const VERSION='v13-deck-study';
+/* Keep REVISION aligned with the script and stylesheet URLs in index.html. */
+const REVISION=19;
+const VERSION='v'+REVISION+'-voyage-polish';
 const CACHE='voyage-log-'+VERSION;
 const SCENES=['storm','dusk','waves'];
 const SCENE_ACTORS=['captain','legacy','zoro','luffy','nami','sanji','chopper','usopp','robin','vivi',
@@ -8,10 +9,11 @@ const SCENE_ART=SCENES.flatMap(scene=>[
   `assets/cinematic/sea-${scene}.webp`,
   ...SCENE_ACTORS.map(actor=>`assets/cinematic/${actor}-${scene}.webp`)
 ]);
+const SHELL=['app.js','crew.js','deck.js','deck.css','study-content.js','study.js','v3.js','v3.css','adventure.js','academy.js','inspiration.js'];
 const CORE=[
   './',
   'index.html',
-  'app.js','crew.js','deck.js','deck.css','study-content.js','study.js',
+  ...SHELL.map(path=>path+'?v='+REVISION),
   ...SCENE_ART,
   'assets/deck/weekly-workout.webp','assets/deck/weekly-protein.webp','assets/deck/weekly-water.webp',
   'assets/deck/weekly-arabic.webp','assets/deck/weekly-studio.webp','assets/deck/weekly-family.webp',
@@ -82,15 +84,20 @@ const CORE=[
   'assets/icons/icon-512.png',
   'assets/icons/icon-maskable-512.png'
 ];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
+self.addEventListener('install',event=>{
+  // A new version must fetch its own shell even if the old files have a fresh HTTP cache entry.
+  const requests=CORE.map(path=>new Request(new URL(path,self.registration.scope),{cache:'reload'}));
+  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(requests)).then(()=>self.skipWaiting()));
+});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('voyage-log-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
+const cached=request=>caches.open(CACHE).then(cache=>cache.match(request));
 self.addEventListener('fetch',e=>{
   const req=e.request,url=new URL(req.url);
   if(req.method!=='GET'||url.origin!==location.origin)return; /* Gemini and fonts go straight to the network */
   if(req.headers.has('range'))return; /* let the browser stream video ranges itself */
-  if(req.mode==='navigate'){ /* network first for the page, so updates arrive; cache when offline */
-    e.respondWith(fetch(req).then(r=>{const c=r.clone();caches.open(CACHE).then(x=>x.put('./',c));return r}).catch(()=>caches.match('./').then(r=>r||caches.match('index.html'))));
+  if(req.mode==='navigate'&&['','index.html'].includes(url.pathname.slice(new URL(self.registration.scope).pathname.length))){ /* network first for the page, so updates arrive; cache when offline */
+    e.respondWith(fetch(req).then(r=>{if(r.ok&&r.type==='basic'){const c=r.clone();caches.open(CACHE).then(x=>x.put('./',c))}return r}).catch(()=>cached('./').then(r=>r||cached('index.html'))));
     return;
   }
-  e.respondWith(caches.match(req).then(hit=>hit||fetch(req).then(r=>{if(r.ok&&r.type==='basic'){const c=r.clone();caches.open(CACHE).then(x=>x.put(req,c))}return r})));
+  e.respondWith(cached(req).then(hit=>hit||fetch(req).then(r=>{if(r.ok&&r.type==='basic'){const c=r.clone();caches.open(CACHE).then(x=>x.put(req,c))}return r})));
 });

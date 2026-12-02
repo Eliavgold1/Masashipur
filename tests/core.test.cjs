@@ -1,5 +1,5 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const vm=require('node:vm');
-function app(){const nodes=new Map();const c=vm.createContext({console,Date,Math,JSON,Set,Map,DOMException,AbortController,setTimeout,clearTimeout,matchMedia:()=>({matches:true}),localStorage:{getItem:()=>null,setItem(){}},document:{querySelector:s=>{if(!nodes.has(s))nodes.set(s,{textContent:'',style:{}});return nodes.get(s)}},fetch:()=>{throw Error('unexpected network')}});vm.runInContext(fs.readFileSync('crew.js','utf8')+'\n'+fs.readFileSync('deck.js','utf8')+'\n'+fs.readFileSync('study-content.js','utf8')+'\n'+fs.readFileSync('study.js','utf8'),c);vm.runInContext(fs.readFileSync('app.js','utf8').split('/* ---------- events ---------- */')[0].replace(/^\{/,''),c);return x=>vm.runInContext(x,c)}
+function app(){const nodes=new Map();const c=vm.createContext({console,Date,Math,JSON,Set,Map,DOMException,AbortController,setTimeout,clearTimeout,matchMedia:()=>({matches:true}),localStorage:{getItem:()=>null,setItem(){}},document:{querySelector:s=>{if(!nodes.has(s))nodes.set(s,{textContent:'',style:{}});return nodes.get(s)}},fetch:()=>{throw Error('unexpected network')}});vm.runInContext(fs.readFileSync('crew.js','utf8')+'\n'+fs.readFileSync('deck.js','utf8')+'\n'+fs.readFileSync('study-content.js','utf8')+'\n'+fs.readFileSync('study.js','utf8')+'\n'+fs.readFileSync('v3.js','utf8')+'\n'+fs.readFileSync('adventure.js','utf8')+'\n'+fs.readFileSync('academy.js','utf8')+'\n'+fs.readFileSync('inspiration.js','utf8'),c);vm.runInContext(fs.readFileSync('app.js','utf8').split('/* ---------- events ---------- */')[0].replace(/^\{/,''),c);return x=>vm.runInContext(x,c)}
 test('legacy profile and original equipment migrate without losing history',()=>{const run=app();run(`applyData({S:{owned:{bandana:'2026-01-01'},eq:{hat:'bandana'},cfg:{mate:'סאמי'},goals:[]},DD:{'2026-01-01':{done:{arabic:true},water:750}}});`);assert.equal(run('S.eq.hat'),'bandana');assert.equal(run("DD['2026-01-01'].water"),750);assert.equal(run('S.v'),3)});
 test('invalid import is atomic, including null food and invalid real dates',()=>{const r=app();r(`DD['2026-01-01']=normDay({water:500});S.cfg.mate='original';`);for(const day of [{food:[null]},{water:-1},{water:'bad'}]){assert.throws(()=>r(`applyData({S:{cfg:{mate:'changed'}},DD:{'2026-01-01':${JSON.stringify(day)}}})`));assert.equal(r('S.cfg.mate'),'original');assert.equal(r("DD['2026-01-01'].water"),500)}assert.throws(()=>r(`applyData({S:{},DD:{'2026-02-30':{}}})`));assert.throws(()=>r(`applyData({S:{},DD:null})`))});
 test('migration tolerates null food and clamps bad numeric data',()=>{const r=app();assert.equal(r('normDay({food:[null],water:-3}).food.length'),0);assert.equal(r('normDay({water:-3}).water'),0);assert.equal(r('normDay({water:Infinity}).water'),0)});
@@ -20,3 +20,119 @@ test('friendship is capped across switching, undo and redo',()=>{const r=app();r
 test('crew save roundtrip retains recruitment and friendship',()=>{const r=app();r(`S.crew.recruited.robin=true;S.crew.unlocked.robin=true;S.crew.selected='robin';S.crew.friendship.robin=7;applyData(JSON.parse(JSON.stringify({S,DD})));`);assert.equal(r('S.crew.selected'),'robin');assert.equal(r('S.crew.friendship.robin'),7)});
 test('nested invalid dates reject an import before replacing data',()=>{const r=app();assert.throws(()=>r(`applyData({S:{goals:[{title:'x',due:'2026-02-30'}]},DD:{}})`));assert.throws(()=>r(`applyData({S:{owned:{bandana:'broken'}},DD:{}})`))});
 test('long goal steps survive backups with missing day shells',()=>{const r=app();r(`applyData({S:{goals:[{title:'x',milestones:[{title:'m',tasks:[{title:'step',done:'2026-01-01'},{title:'next'}]}]}]},DD:{}});`);assert.equal(r("dayXP('2026-01-01')"),25)});
+
+test('world progress lifts from real saved missions, learning, insight and friendship',()=>{
+  const r=app();
+  r("applyData({S:{crew:{friendship:{legacy:3}}},DD:{'2026-11-29':{done:{arabic:true},study:{solved:[0]}}}})");
+  assert.equal(r("ISLANDS[0].test(voyageProgress('2026-12-01'))"),true);
+  assert.equal(r("ISLANDS[1].test(voyageProgress('2026-12-01'))"),false);
+  r("S.voyage.insights['2026-11-29']='Take one small step';");
+  assert.equal(r("ISLANDS[1].test(voyageProgress('2026-12-01'))"),true);
+  assert.equal(r("ISLANDS[2].test(voyageProgress('2026-12-01'))"),false);
+  r("S.voyage.treasures.harbor='2026-12-01';const copy=JSON.parse(JSON.stringify({S,DD}));applyData(copy)");
+  assert.equal(r("S.voyage.treasures.harbor"),'2026-12-01');
+  assert.equal(r("S.voyage.insights['2026-11-29']"),'Take one small step');
+});
+test('battle stages count each underlying completed objective once',()=>{
+  const r=app();
+  const status="battlePhases({c:stats},played).map(p=>p.status).join(',')";
+  r("const stats={arabic:100,studio:100,goal:100};let played=0");
+  assert.equal(r(status),'active,ahead,ahead');
+  assert.equal(r("battlePhases({c:stats},played).some(p=>p.ready)"),false);
+  r("Object.assign(stats,{workout:100,water:100,protein:100})");
+  assert.equal(r("battlePhases({c:stats},played).findIndex(p=>p.ready)"),0);
+  r("played=1");
+  assert.equal(r(status),'passed,active,ahead');
+  assert.equal(r("battlePhases({c:stats},played).findIndex(p=>p.ready)"),1);
+  r("Object.assign(stats,{family:100,kids:100})");
+  r("played=3");
+  assert.equal(r(status),'passed,passed,passed');
+  assert.equal(r("battlePhases({c:stats},played).every(p=>p.hits===p.total&&!p.ready)"),true);
+});
+test('Arabic review prioritizes misses until a later success',()=>{
+  const r=app();
+  r("DD['2026-11-29']=normDay({study:{missed:[0,0,999],solved:[1]}});");
+  assert.equal(r("academyReview('2026-12-01',[0,1,2]).join(',')"),'0');
+  r("DD['2026-11-30']=normDay({study:{solved:[0]}});");
+  assert.equal(r("academyReview('2026-12-01',[0,1,2]).join(',')"),'2');
+  assert.equal(r("academyReview('2026-12-01',[0,1]).join(',')"),'1');
+});
+
+test('rest preserves the hull and streak without spending an anchor',()=>{
+  const r=app();
+  r(`const now=new Date(),yesterday=keyOf(addDays(now,-1)),earlier=keyOf(addDays(now,-2));
+    DD[earlier]=normDay({closed:true,done:Object.fromEntries(blocksFor(parse(earlier)).map(block=>[block.id,true]))});DD[yesterday]=normDay({rest:true});S.anchorsBought=1;applyAnchors()`);
+  assert.equal(r('streak()'),1);
+  assert.equal(r('anchorInv()'),1);
+  assert.equal(r('weekHull(weekStart(parse(yesterday)))'),100);
+});
+test('spaced review separates exposure from mastery and blocks same-day promotion',()=>{
+  const r=app();
+  r("reviewWord('w0',true,parse('2026-12-01'));reviewWord('w0',true,parse('2026-12-01'));");
+  assert.equal(r("S.voyage.academy.reviews.w0.level"),1);
+  assert.equal(r("S.voyage.academy.reviews.w0.due"),'2026-12-02');
+  r("reviewWord('w0',true,parse('2026-12-02'));reviewWord('w0',false,parse('2026-12-03'));");
+  assert.equal(r("S.voyage.academy.reviews.w0.level"),0);
+  assert.equal(r("S.voyage.academy.reviews.w0.due"),'2026-12-04');
+});
+test('news review preserves the high score and accepts only words in the original source',()=>{
+  const r=app();
+  r("const grade=normalizeNewsGrade({score:1,bestScore:3,headline:'أين الميناء؟',words:[{word:'أين',meaning:'איפה'},{word:'ماء',meaning:'מים'}]});");
+  assert.equal(r('grade.words.length'),1);
+  assert.equal(r('grade.words[0].word'),'أين');
+  assert.equal(r('studyXP(normStudy({grade}))'),3);
+});
+test('a recruited crewmate develops friendship from specialty work while another is selected',()=>{
+  const r=app();
+  r("S.crew.recruited.zoro=true;for(const key of ['2026-11-29','2026-12-01','2026-12-04'])DD[key]=normDay({done:{workout:true}});");
+  assert.equal(r("crewMissionDays(crewMember('zoro'),'2026-11-29','2026-12-04').length"),3);
+  assert.equal(r("S.crew.selected"),'legacy');
+  assert.equal(r("S.crew.friendship.zoro||0"),0);
+});
+
+test('normalizing long journals preserves every goal, milestone, step and meal',()=>{
+  const run=app();
+  run(`const milestones=Array.from({length:13},(_,i)=>({title:'Phase '+i,tasks:Array.from({length:18},(_,j)=>({title:'Step '+j}))}));
+    const state=prepareData({v:3,S:{goals:Array.from({length:14},(_,i)=>({title:'Goal '+i,milestones}))},
+      DD:{'2026-01-01':{food:Array.from({length:501},(_,i)=>({n:'Meal '+i,k:1,p:1}))}}});
+    const restored=prepareData(JSON.parse(JSON.stringify(state)));`);
+  assert.equal(run('restored.S.goals.length'),14);
+  assert.equal(run('restored.S.goals[13].milestones.length'),13);
+  assert.equal(run('restored.S.goals[13].milestones[12].tasks.length'),18);
+  assert.equal(run("restored.DD['2026-01-01'].food[500].n"),'Meal 500');
+});
+
+test('a weekend idea can be scheduled only once per weekend',()=>{
+  const run=app();
+  run(`const week=parse('2026-11-29'),[friday,saturday]=weekendKeys(week);
+    const idea={title:'טיול קצר'};`);
+  assert.equal(run("planWeekendActivity(week,'2026-12-03',idea)"),false);
+  assert.equal(run('planWeekendActivity(week,friday,idea)'),true);
+  assert.equal(run("planWeekendActivity(week,saturday,{title:'  טיול   קצר  '})"),false);
+  assert.equal(run('DD[friday].acts.length'),1);
+});
+
+test('new vocabulary XP is capped daily without subtracting old earned XP',()=>{
+  const run=app();
+  run(`const now=new Date(),key=keyOf(now);for(let i=0;i<15;i++)nextStudyWord(now)`);
+  assert.equal(run('day(key).study.earned.length'),5);
+  assert.equal(run('day(key).study.seen.length'),16);
+  assert.equal(run('studyXP(normStudy({seen:[0,1,2,3,4,5],earned:[0,1,2,3,4,5]}))'),6);
+});
+
+test('the offline shell installs each versioned script and stylesheet used by the page',async()=>{
+  const handlers=new Map(),requests=[];
+  vm.runInNewContext(fs.readFileSync('sw.js','utf8'),{
+    URL,Request,
+    self:{registration:{scope:'https://example.test/voyage-log/'},addEventListener:(name,fn)=>handlers.set(name,fn),skipWaiting(){}},
+    caches:{open:async()=>({addAll:async entries=>requests.push(...entries)})}
+  });
+  await new Promise((resolve,reject)=>handlers.get('install')({waitUntil:work=>work.then(resolve,reject)}));
+  const html=fs.readFileSync('index.html','utf8');
+  const resources=[...html.matchAll(/(?:src|href)="([^"\s]+\.(?:js|css)\?v=\d+)"/g)].map(match=>match[1]);
+  assert.ok(resources.length>=11);
+  for(const resource of resources){
+    const cached=requests.find(request=>request.url==='https://example.test/voyage-log/'+resource);
+    assert.equal(cached?.cache,'reload',resource);
+  }
+});

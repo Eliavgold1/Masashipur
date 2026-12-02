@@ -150,7 +150,7 @@ let S=fresh(), DD={}, viewDate=new Date(), mode=minsNow()>=17*60?'debrief':'brie
 let busy={}, msgs={}, importData=null, shuffleN=0;
 let anchors=[], routeEl=null, wakeEl=null, shipEl=null, routeLen=0, shipSc=.5, shipFrac=0, tween=null;
 
-function fresh(){return{v:3,crew:newCrew(),owned:{},eq:{hat:'tricorn',flag:'plain',hull:'drift',pet:'none'},set:{conflict:'asis'},cfg:{...DEF_CFG},sugg:{},seen:{},anchorsBought:0,anchorUsed:{},read:{},goals:[]}}
+function fresh(){return{v:3,crew:newCrew(),voyage:normVoyage(),owned:{},eq:{hat:'tricorn',flag:'plain',hull:'drift',pet:'none'},set:{conflict:'asis'},cfg:{...DEF_CFG},sugg:{},seen:{},anchorsBought:0,anchorUsed:{},read:{},goals:[]}}
 const str=(x,n)=>String(x??'').slice(0,n);
 const arr=(x,n,m)=>Array.isArray(x)?x.slice(0,n).map(s=>str(s,m)).filter(Boolean):[];
 function normPlan(p){if(!p||typeof p!=='object')return null;
@@ -166,11 +166,11 @@ function normProfile(v){const f=fresh();v=v||{};const sugg={};
   const owned={};for(const i of ITEMS)if(i.cost>0&&i.slot!=='supply'&&isDate(v.owned?.[i.id]))owned[i.id]=v.owned[i.id];
   const eq={...f.eq};for(const slot in eq){const i=item(v.eq?.[slot]);if(i&&i.slot===slot&&(i.cost===0||owned[i.id]))eq[slot]=i.id}
   cfg.aiConsent=v.cfg?.aiConsent===true;
-  return{v:3,crew:normalizeCrew(v.crew),owned,eq,set:{conflict:['asis','early','late'].includes(v.set?.conflict)?v.set.conflict:'asis'},cfg,sugg,seen:dates(v.seen),anchorsBought:Math.max(0,Math.min(999,parseInt(v.anchorsBought)||0)),anchorUsed:dates(v.anchorUsed),read:dates(v.read),goals:Array.isArray(v.goals)?v.goals.map(normGoal).filter(Boolean).slice(0,12):[]}}
-function normDay(v){v=v||{};const acts=Array.isArray(v.acts)?v.acts.slice(0,100).map(a=>{const i=normIdea(a);return i&&{...i,status:['planned','done','skipped'].includes(a.status)?a.status:'planned'}}).filter(Boolean):[];
+  return{v:3,crew:normalizeCrew(v.crew),voyage:normVoyage(v.voyage),owned,eq,set:{conflict:['asis','early','late'].includes(v.set?.conflict)?v.set.conflict:'asis'},cfg,sugg,seen:dates(v.seen),anchorsBought:Math.max(0,Math.min(999,parseInt(v.anchorsBought)||0)),anchorUsed:dates(v.anchorUsed),read:dates(v.read),goals:Array.isArray(v.goals)?v.goals.map(normGoal).filter(Boolean):[]}}
+function normDay(v){v=v||{};const acts=Array.isArray(v.acts)?v.acts.map(a=>{const i=normIdea(a);return i&&{...i,status:['planned','done','skipped'].includes(a.status)?a.status:'planned'}}).filter(Boolean):[];
   const done={};for(const id of ['arabic','quote','workout','work','studio','family'])if(v.done?.[id])done[id]=id==='workout'&&v.done[id]==='home'?'home':true;
   const refl={};for(const k of ['win','lesson','next'])refl[k]=str(v.refl?.[k],140);
-  return{done,food:Array.isArray(v.food)?v.food.filter(f=>f&&typeof f==='object').slice(0,500).map(f=>({n:str(f.n,80)||'מזון',q:str(f.q,40),k:bounded(f.k,5000),p:bounded(f.p,400),src:['gemini','local','unknown','manual'].includes(f.src)?f.src:'manual'})):[],water:bounded(v.water,20000),refl,closed:!!v.closed,plan:normPlan(v.plan),acts,study:normStudy(v.study)}}
+  return{done,food:Array.isArray(v.food)?v.food.filter(f=>f&&typeof f==='object').map(f=>({n:str(f.n,80)||'מזון',q:str(f.q,40),k:bounded(f.k,5000),p:bounded(f.p,400),src:['gemini','local','unknown','manual'].includes(f.src)?f.src:'manual'})):[],water:bounded(v.water,20000),refl,closed:!!v.closed,rest:v.rest===true,plan:normPlan(v.plan),acts,study:normStudy(v.study)}}
 
 const day=k=>DD[k]||(DD[k]=normDay());
 const has=(id,k)=>!!S.owned[id]&&S.owned[id]<=k;
@@ -201,7 +201,7 @@ function weekStats(ws){const c={workout:0,protein:0,water:0,arabic:0,studio:0,fa
     per.push({k,dt,dn,tot:B.length+3});done+=dn;total+=B.length+3}
   const frac=MS.reduce((a,m)=>a+Math.min(1,c[m.id]/m.t),0)/MS.length;return{c,frac,beaten:frac>=.999,per,done,total}}
 function totals(){let xp=0,bossGold=0,adv=0;const weeks=new Set();for(const k in DD){xp+=dayXP(k);if(DD[k].closed&&k<=keyOf(new Date()))adv+=advGold(k);weeks.add(keyOf(weekStart(parse(k))))}
-  for(const w of weeks){const ws=parse(w);if(weekStats(ws).beaten){const sunk=weekHull(ws)===0;xp+=sunk?150:300;bossGold+=sunk?50:100}}
+  for(const w of weeks){const ws=parse(w);if(weekStats(ws).beaten){const [points,gold]=bossReward(weekHull(ws));xp+=points;bossGold+=gold}}
   const spent=Object.keys(S.owned).reduce((a,id)=>a+(item(id)?.cost||0),0)+S.anchorsBought*60;const balance=Math.floor(xp/2)+bossGold+adv-spent;return{xp,gold:Math.max(0,balance),debt:Math.max(0,-balance)}}
 /* ---------- long voyages: strategic goals -> milestones -> steps ---------- */
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -209,7 +209,7 @@ const isDate=x=>typeof x==='string'&&/^\d{4}-\d\d-\d\d$/.test(x)&&keyOf(parse(x)
 const safeId=x=>/^[a-zA-Z0-9_-]{1,64}$/.test(String(x||''))?String(x):uid();
 const bounded=(x,max)=>Number.isFinite(+x)?Math.max(0,Math.min(max,Math.round(+x))):0;
 function normGoal(g){if(!g||typeof g!=='object'||!g.title)return null;
-  const ms=(Array.isArray(g.milestones)?g.milestones:[]).slice(0,10).map(m=>({id:safeId(m?.id),bonusEligible:m?.bonusEligible!==false,title:str(m?.title,100)||'אבן דרך',tasks:(Array.isArray(m?.tasks)?m.tasks:[]).slice(0,15).map(t=>({id:safeId(t?.id),title:str(typeof t==='string'?t:t?.title,140),done:isDate(t?.done)?t.done:null,day:isDate(t?.day)?t.day:null})).filter(t=>t.title)}));
+  const ms=(Array.isArray(g.milestones)?g.milestones:[]).map(m=>({id:safeId(m?.id),bonusEligible:m?.bonusEligible!==false,title:str(m?.title,100)||'אבן דרך',tasks:(Array.isArray(m?.tasks)?m.tasks:[]).map(t=>({id:safeId(t?.id),title:str(typeof t==='string'?t:t?.title,140),done:isDate(t?.done)?t.done:null,day:isDate(t?.day)?t.day:null})).filter(t=>t.title)}));
   return{id:safeId(g.id),title:str(g.title,100),why:str(g.why,200),due:isDate(g.due)?g.due:null,created:isDate(g.created)?g.created:keyOf(new Date()),src:g.src==='gemini'?'gemini':'template',milestones:ms}}
 /* XP ledger: step +25 on the day it is done, milestone +75 and voyage +300 on the day the last step closes */
 let LEDGER=null;
@@ -247,7 +247,7 @@ If the goal is a business or income goal, put customer validation before buildin
 Write every text value in natural Israeli Hebrew, gender-neutral (use infinitives, e.g. "לבדוק", "לכתוב").
 Return JSON only: {"milestones":[{"title":"","tasks":["step","step"]}]} with 4 to 6 milestones and 3 to 5 steps each.`;
   busy['g'+gid]=true;msgs['g'+gid]=null;renderGoals();
-  try{const r=await gemini(prompt),ms=(Array.isArray(r?.milestones)?r.milestones:[]).map(m=>({title:m?.title,tasks:(m?.tasks||[]).map(t=>({title:typeof t==='string'?t:t?.title}))}));
+  try{const r=await gemini(prompt),ms=(Array.isArray(r?.milestones)?r.milestones.slice(0,6):[]).map(m=>({title:m?.title,tasks:(Array.isArray(m?.tasks)?m.tasks.slice(0,5):[]).map(t=>({title:typeof t==='string'?t:t?.title}))}));
     const ng=normGoal({...g,milestones:ms});if(!ng||!ng.milestones.some(m=>m.tasks.length))throw new Error('הפירוק מ־Gemini הגיע ריק. כדאי לנסות שוב.');
     const kept=completedHistory(g);
     g.milestones=[...kept,...ng.milestones];g.src='gemini';save();msgs['g'+gid]={t:'הפירוק החדש נשמר. צעדים שכבר בוצעו נשארו במקומם.'}}
@@ -280,18 +280,19 @@ const anchorInv=()=>Math.max(0,S.anchorsBought-Object.keys(S.anchorUsed).length)
 function firstDay(){let f=null;for(const k in DD)if(!f||k<f)f=k;return f}
 /* storm damage: every scheduled quest missed on a past day costs 6 hull, every closed log repairs 10; anchored days are spared */
 function weekHull(ws){const tk=keyOf(new Date()),f=firstDay();if(!f)return 100;let missed=0,closed=0;
-  for(let i=0;i<7;i++){const dt=addDays(ws,i),k=keyOf(dt);if(k>=tk||k<f||S.anchorUsed[k])continue;const d=DD[k];
+  for(let i=0;i<7;i++){const dt=addDays(ws,i),k=keyOf(dt);if(k>=tk||k<f||S.anchorUsed[k]||DD[k]?.rest)continue;const d=DD[k];
     missed+=blocksFor(dt).filter(b=>!d?.done[b.id]).length;if(d?.closed)closed++}
   return Math.max(0,Math.min(100,100-6*missed+10*closed))}
 /* anchors are dropped automatically on unclosed past days that follow the last closed day */
 function applyAnchors(){const tk=keyOf(new Date());let d=addDays(new Date(),-1),last=null;
   for(let i=0;i<90;i++){const k=keyOf(d);if(DD[k]?.closed){last=d;break}d=addDays(d,-1)}
   if(!last)return;let changed=false;
-  for(let x=addDays(last,1);keyOf(x)<tk;x=addDays(x,1)){const k=keyOf(x);if(DD[k]?.closed||S.anchorUsed[k])continue;if(anchorInv()>0){S.anchorUsed[k]=true;changed=true}else break}
+  for(let x=addDays(last,1);keyOf(x)<tk;x=addDays(x,1)){const k=keyOf(x);if(DD[k]?.closed||DD[k]?.rest||S.anchorUsed[k])continue;if(anchorInv()>0){S.anchorUsed[k]=true;changed=true}else break}
   if(changed)save()}
 const need=n=>75*n*(n-1);
 function levelOf(xp){let n=1;while(xp>=need(n+1))n++;return n}
-function streak(){let n=0,d=new Date();if(!DD[keyOf(d)]?.closed)d=addDays(d,-1);for(let i=0;i<3650;i++){const k=keyOf(d);if(DD[k]?.closed)n++;else if(!S.anchorUsed[k])break;d=addDays(d,-1)}return n}
+function streak(){let n=0,d=new Date();if(!DD[keyOf(d)]?.closed)d=addDays(d,-1);for(let i=0;i<3650;i++){const k=keyOf(d);if(DD[k]?.closed)n++;else if(!S.anchorUsed[k]&&!DD[k]?.rest)break;d=addDays(d,-1)}return n}
+const bossReward=hull=>hull===0?[150,50]:[300,100];
 function bossFor(ws){return BOSSES[((Math.round(ws.getTime()/6048e5)%4)+4)%4]}
 function lockAt(b,k){const t=keyOf(new Date());if(k>t)return 'future';if(k<t)return null;const u=b.unlock??(b.t0-30);return minsNow()<u?u:null}
 
@@ -404,8 +405,8 @@ function sailTo(t){const from=shipFrac;if(RM||Math.abs(t-from)<.001){shipFrac=t;
   const t0=performance.now(),dur=1500;const step=now=>{const u=Math.min(1,(now-t0)/dur),e=u<.5?2*u*u:1-((-2*u+2)**2)/2;shipFrac=from+(t-from)*e;placeShip(shipFrac);tween=u<1?requestAnimationFrame(step):null};tween=requestAnimationFrame(step)}
 
 /* ---------- panels ---------- */
-function renderTop(){
-  const t=totals(),lv=levelOf(t.xp),now=new Date();
+function renderTop(t=totals()){
+  const lv=levelOf(t.xp),now=new Date();
   $('#today').textContent=fmtDay(now);
   const rank=RANKS[Math.min(RANKS.length-1,Math.floor((lv-1)/2))];$('#lv').textContent=lv;$('#rank').textContent=rank;
   if(lastLv!==null&&lv>lastLv)levelUp(lv,rank);lastLv=lv;
@@ -428,6 +429,7 @@ function renderQuests(){
     else if(lk!=null)act=`<span class="lock">${ic('lock')}נפתח ב־${hm(lk)}</span>`;
     else if(b.alt)act=`<button class="mini" data-act="done" data-id="${b.id}" data-v="gym">${esc(b.alt[0])}</button><button class="mini alt" data-act="done" data-id="${b.id}" data-v="home">${esc(b.alt[1])}</button>`;
     else act=`<button class="mini" data-act="done" data-id="${b.id}">סימון כבוצע <span class="xp">+${b.xp}</span></button>`;
+    if(k===tk&&['arabic','quote'].includes(b.id))act+=voyageJumpButton(b.id);
     return `<li class="q k-${b.kind}${v?' is-done':''}${isNow?' is-now':''}"><div class="qt"><span>${hm(b.t0)}</span><small>עד ${hm(b.t1)}</small></div><div class="qh"><img class="qi" src="assets/img/icon-${b.id}.webp" alt=""><div><div class="qn">${esc(b.title)}${b.protect?'<span class="tag">מוגן</span>':''}${isNow?'<span class="tag now">עכשיו</span>':''}</div><div class="qs">${esc(b.sub)}</div></div></div><div class="qa">${act}</div>${b.id==='workout'?planHTML(k,d):''}</li>`}).join('');
   h+=goalRows(k);
   const g=d?goals(d):{n:{k:0,p:0,w:0}};
@@ -477,20 +479,20 @@ ${d.food.length?`<ul class="foods">${d.food.map((f,i)=>editFood===i?`<li class="
 function renderBoss(){
   const ws=weekStart(viewDate),st=weekStats(ws),b=bossFor(ws),hp=Math.round((1-st.frac)*100),vid=!st.beaten;
   if(!$('#bossFig'))$('#bosscard').innerHTML='<div class="boss"><div id="bossFig"></div><div id="bossTop"></div></div><ul class="ms" id="bossMs"></ul><div id="bossWin"></div>';
-  const wk=keyOf(ws),dv=st.beaten&&DEFEAT_VIDS.includes(b.id)&&!S.seen[wk]&&!RM;
-  const f=$('#bossFig'),fk=b.id+(vid?':v':dv?':dv':':d');
-  if(f.dataset.k!==fk){f.dataset.k=fk;f.innerHTML=dv?`<div class="bossvid"><video muted playsinline aria-hidden="true"><source src="assets/boss-${b.id}-defeat.mp4" type="video/mp4"><source src="assets/boss-${b.id}-defeat.webm" type="video/webm"></video></div>`:vid?`<div class="bossvid"><video poster="assets/boss-${b.id}-poster.jpg" ${RM?'':'autoplay'} muted loop playsinline aria-hidden="true"><source src="assets/boss-${b.id}.mp4" type="video/mp4"><source src="assets/boss-${b.id}.webm" type="video/webm"></video></div>`
+  const wk=keyOf(ws),hull=weekHull(ws),[points,gold]=bossReward(hull),dv=st.beaten&&DEFEAT_VIDS.includes(b.id)&&!S.seen[wk]&&!RM;
+  const f=$('#bossFig'),fk=b.id+wk+(vid?':v':dv?':dv':':d');
+  if(f.dataset.k!==fk){f.dataset.k=fk;f.innerHTML=dv?`<div class="bossvid"><video muted playsinline preload="none" aria-hidden="true"><source src="assets/boss-${b.id}-defeat.mp4" type="video/mp4"><source src="assets/boss-${b.id}-defeat.webm" type="video/webm"></video></div>`:vid?`<div class="bossvid"><video poster="assets/boss-${b.id}-poster.jpg" muted loop playsinline preload="none" aria-hidden="true"><source src="assets/boss-${b.id}.mp4" type="video/mp4"><source src="assets/boss-${b.id}.webm" type="video/webm"></video></div>`
     :`<div class="bossvid"><img src="assets/img/boss-${b.id}-defeated.webp" alt=""></div>`;
-    const v=f.querySelector('video');if(v&&!RM){v.muted=true;v.play().catch(()=>{})}
+    const v=f.querySelector('video');if(v&&!RM&&activeScreen==='voyages'){v.muted=true;v.play().catch(()=>{})}
     if(dv)v.addEventListener('ended',()=>{S.seen[wk]=true;save()},{once:true})}
   $('#bossTop').innerHTML=`<h2>${esc(b.name)}</h2><p>${esc(b.line)}</p>
-<div class="track hp"><i style="width:${hp}%"></i></div><div class="hpline">${st.beaten?'<span>הובס: +300 XP ו־100 זהב</span>':`<span>הבוס של השבוע. ניצחון שווה 300 XP ו־100 זהב</span><b dir="ltr">${hp}/100 HP</b>`}</div><div class="hull">${hullHTML(weekHull(ws),st.beaten)}</div>`;
+<div class="track hp"><i style="width:${hp}%"></i></div><div class="hpline">${st.beaten?`<span>הובס: +${points} XP ו־${gold} זהב</span>`:`<span>הבוס של השבוע. ניצחון שווה ${points} XP ו־${gold} זהב</span><b dir="ltr">${hp}/100 HP</b>`}</div><div class="hull">${hullHTML(hull,st.beaten)}</div>`;
   $('#bossWin').innerHTML=st.beaten?'<div class="victory"><img src="assets/img/scene-victory.webp" alt="ניצחון על הבוס"></div>':'';
   $('#bossMs').innerHTML=MS.map(m=>{const c=Math.min(st.c[m.id],m.t);return `<li><span>${m.label}</span><div class="track"><i style="width:${c/m.t*100}%"></i></div><b>${st.c[m.id]}/${m.t}</b></li>`}).join('');
 }
 function hullHTML(h,beaten){return `<div class="hpline"><span>גוף הספינה${h<50?': בסערה':''}</span><b>${h}/100</b></div><div class="track hullbar${h<50?' low':''}"><i style="width:${h}%"></i></div>${h===0?`<div class="hint" style="color:var(--warn)">הספינה ספגה נזק כבד. ${beaten?'פרס הבוס השבוע ירד לחצי.':'אם הבוס יובס השבוע, הפרס יהיה חצי.'} סגירת היומן בערב מתקנת 10.</div>`:''}`}
-function renderShop(){
-  const balance=totals(),g=balance.gold;
+function renderShop(balance=totals()){
+  const g=balance.gold;
   $('#tabs').innerHTML=TABS.map(([id,l])=>`<button class="btn small" aria-pressed="${tab===id}" data-act="tab" data-v="${id}">${l}</button>`).join('');
   const IMGS={'second-wind':'ability-second-wind',anchor:'ability-iron-belly','tailwind':'ability-tailwind',tricorn:'captain-tricorn',bandana:'captain-bandana',bicorne:'captain-bicorne',kelp:'captain-kelp',crab:'pet-crab',parrot:'pet-parrot',spoons:'flag-spoons',compass:'flag-compass',drift:'ship-drift',coralhull:'ship-coral',midnight:'ship-midnight',plain:'ship-drift',none:'ship-drift'};
   const buyBtn=i=>pendingBuy===i.id?`<button class="btn" data-act="buy" data-v="${i.id}">אישור קנייה: ${i.cost} זהב</button>`:g>=i.cost?`<button class="btn sea" data-act="buy" data-v="${i.id}">קנייה ב־${i.cost} זהב</button>`:`<button class="btn soft" disabled>חסרים ${fmt(i.cost-g)} זהב</button>`;
@@ -521,13 +523,22 @@ function planHTML(k,d){const p=planFor(k),fut=k>keyOf(new Date());
 ${msgs.plan?`<div class="msg${msgs.plan.err?' err':''}">${esc(msgs.plan.t)}</div>`:''}
 <details style="margin-top:10px"><summary>גרסת הגיבוי הביתית (30 דק׳)</summary>${planBody({...WORKOUTS.home,src:'library'})}</details>${fut?'<div class="hint" style="margin-top:6px">אפשר להכין את התוכנית מראש; המשימה עצמה נפתחת ביום שלה.</div>':''}</details>`}
 function weekendKeys(ws){return[keyOf(addDays(ws,5)),keyOf(addDays(ws,6))]}
+const activityTitle=title=>title.normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase('he');
+function plannedActivityTitles(week){
+  return new Set(weekendKeys(week).flatMap(key=>(DD[key]?.acts||[]).map(activity=>activityTitle(activity.title))));
+}
+function planWeekendActivity(week,date,idea){
+  if(!idea||!weekendKeys(week).includes(date)||plannedActivityTitles(week).has(activityTitle(idea.title)))return false;
+  day(date).acts.push({...idea,status:'planned'});
+  return true;
+}
 function libIdeas(ws){const used=new Set();for(const k in DD)for(const a of DD[k].acts)used.add(a.title);
-  const pool=KID_IDEAS.filter(i=>!used.has(i.title)),src=pool.length>=3?pool:KID_IDEAS,seed=Math.round(ws.getTime()/6048e5)+shuffleN;
-  const out=[];for(let i=0;out.length<3&&i<src.length;i++){const it=src[(seed*5+i*7)%src.length];if(!out.includes(it))out.push(it)}
-  return out.map(i=>({...i,src:'library'}))}
+  const pool=KID_IDEAS.filter(i=>!used.has(i.title)),src=pool.length>=3?pool:KID_IDEAS;
+  const offset=wrapIndex(Math.round(ws.getTime()/6048e5)*5+shuffleN,src.length);
+  return Array.from({length:3},(_,i)=>({...src[(offset+i)%src.length],src:'library'}))}
 function renderWeekend(){
   const ws=weekStart(viewDate),wk=keyOf(ws),[fk,sk]=weekendKeys(ws),tk=keyOf(new Date());
-  const ideas=S.sugg[wk]||libIdeas(ws),planned=new Set([fk,sk].flatMap(k=>(DD[k]?.acts||[]).map(a=>a.title)));
+  const ideas=S.sugg[wk]||libIdeas(ws),planned=plannedActivityTitles(ws);
   const meta=i=>`<div class="meta">${[i.where,i.duration,i.cost].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join('')}</div>`;
   const actHTML=(k,a,i)=>{const can=k<=tk;let ctl;
     if(a.status==='done')ctl=`<span class="got">${ic('check')}עשינו את זה <span class="num">+40</span></span><button class="mini ghost" data-act="actset" data-k="${k}" data-i="${i}" data-v="planned">ביטול</button>`;
@@ -542,7 +553,7 @@ function renderWeekend(){
 ${dayH(fk,'שישי')}${dayH(sk,'שבת')}
 <h3 class="wk-h">רעיונות לסוף השבוע הזה<span class="src">${ideas[0]?.src==='gemini'?'Gemini':'מובנים'}</span></h3>
 <div class="ideas">${ideas.map((i,n)=>`<div class="act"><h3>${esc(i.title)}</h3>${meta(i)}${i.why?`<p class="why">${esc(i.why)}</p>`:''}
-<div class="qa">${planned.has(i.title)?`<span class="got">${ic('check')}מתוכנן</span>`:`<button class="mini" data-act="accept" data-i="${n}" data-k="${fk}">לשישי</button><button class="mini alt" data-act="accept" data-i="${n}" data-k="${sk}">לשבת</button>`}</div></div>`).join('')}</div>
+<div class="qa">${planned.has(activityTitle(i.title))?`<span class="got">${ic('check')}מתוכנן</span>`:`<button class="mini" data-act="accept" data-i="${n}" data-k="${fk}">לשישי</button><button class="mini alt" data-act="accept" data-i="${n}" data-k="${sk}">לשבת</button>`}</div></div>`).join('')}</div>
 <div class="row-btns"><button class="btn sea small" data-act="aiideas" ${busy.ideas?'disabled':''}>${busy.ideas?'שואל את Gemini…':'רעיונות חדשים מ־Gemini'}</button><button class="btn soft small" data-act="shuffle">רעיונות מובנים אחרים</button></div>
 ${msgs.ideas?`<div class="msg${msgs.ideas.err?' err':''}">${esc(msgs.ideas.t)}</div>`:''}
 <div class="tally"><span>ב${MN[m]}: ${done} בוצעו</span><span>${skipped} לא יצאו לפועל</span></div>`;
@@ -600,7 +611,6 @@ function renderSettings(){const c=S.cfg;$('#c-consent').checked=!!c.aiConsent;$(
   $('#c-key').value='';$('#keyState').textContent=getKey()?'יש מפתח שמור במכשיר הזה. משאירים ריק כדי לשמור עליו.':'עוד אין מפתח שמור. מקבלים מפתח ב־aistudio.google.com.'}
 let cheer=null,cheerT=null;
 function say(t){cheer=t;clearTimeout(cheerT);cheerT=setTimeout(()=>{cheer=null;renderMate()},6000);renderMate(true)}
-const CHEERS=['כן, קפטן! עוד {xp} XP במחסן.','הפלגה יפה! +{xp} XP.','הצוות מריע: +{xp} XP!','עוד אחת מאחורינו. +{xp} XP, קפטן.'];
 function mateLine(){
   const now=new Date(),tk=keyOf(now),k=keyOf(viewDate),mins=minsNow(),d=DD[tk],B=blocksFor(now),ws=weekStart(viewDate),st=weekStats(ws),boss=bossFor(ws);
   if(st.beaten)return `הטבענו את ${boss.name}! האוצר שלנו, קפטן.`;
@@ -626,34 +636,74 @@ function renderMate(pop){const face=document.querySelector('.mate .face img');if
   if(yk){el.innerHTML=`<b>${nm} חזר מהרפתקה:</b> ${esc(storyFor(yk))} <button class="mini" data-act="readstory">תודה, ${nm}</button>`;el.classList.toggle('cheer',!!pop);return}
   el.innerHTML=`<b>${nm}:</b> ${esc(cheer||mateLine())}`;el.classList.toggle('cheer',!!pop);if(pop){void el.offsetWidth}}
 /* ---------- motion: one authored moment per action ---------- */
-let lastLv=null,lvAt=0;
+let lastLv=null;
+function completeMission(date,mission,value,source){
+  const key=keyOf(date);
+  if(DD[key]?.done[mission.id]||lockAt(mission,key)!=null)return;
+  const point=source.getBoundingClientRect(),before=totals().xp;
+  const completion=mission.id==='workout'&&value==='home'?'home':true;
+  recordMission(date,mission.id,completion);
+  if(mission.id==='workout'&&!day(key).plan)day(key).plan=libPlan(date);
+  touch();render();
+  rewardProgress(mission.id,key,point,before);
+}
+function rewardProgress(kind,key,point,before){
+  const points=Math.max(0,totals().xp-before);
+  if(key===keyOf(new Date()))reactVoyage(kind,null,null,points);
+  if(!sceneMotion.matches&&points)flyXP({getBoundingClientRect:()=>point},points);
+}
 function flyXP(fromEl,xp){
-  if(RM||!fromEl||!xp)return;
+  if(sceneMotion.matches||!fromEl||!xp)return;
   const a=fromEl.getBoundingClientRect(),t=$('#lv').getBoundingClientRect();
   const el=document.createElement('div');el.className='fly';el.setAttribute('dir','ltr');el.textContent='+'+xp+' XP';document.body.appendChild(el);
   const x0=a.left+a.width/2,y0=a.top+a.height/2,x1=t.left+t.width/2,y1=t.top+t.height/2;
   el.style.left=(x0-el.offsetWidth/2)+'px';el.style.top=(y0-el.offsetHeight/2)+'px';
   const dx=x1-x0,dy=y1-y0;
-  el.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:`translate(${dx*.45}px,${dy*.45-60}px) scale(1.15)`,opacity:1,offset:.45},{transform:`translate(${dx}px,${dy}px) scale(.4)`,opacity:.2}],{duration:900,easing:'cubic-bezier(.5,0,.2,1)'}).onfinish=()=>{el.remove();const p=$('#lv').closest('.pill');p.classList.remove('pulse');void p.offsetWidth;p.classList.add('pulse')};
+  el.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:`translate(${dx*.45}px,${dy*.45-60}px) scale(1.15)`,opacity:1,offset:.45},{transform:`translate(${dx}px,${dy}px) scale(.4)`,opacity:.2}],{duration:900,easing:'cubic-bezier(.5,0,.2,1)'}).onfinish=()=>{el.remove();const p=$('#lv').closest('.lv');p.classList.remove('pulse');void p.offsetWidth;p.classList.add('pulse')};
 }
 function levelUp(lv,rank){
   const o=document.createElement('div');o.className='lvup';o.setAttribute('role','alert');
   o.innerHTML=`<div class="badge"><div class="ring">${lv}</div><h2>עלית לרמה ${lv}</h2><p>${esc(rank)}</p></div>`;
-  lvAt=Date.now();document.body.appendChild(o);const close=()=>{o.remove()};o.addEventListener('click',close);setTimeout(close,RM?2600:2400);
+  document.querySelector('.lvup')?.remove();document.body.appendChild(o);setTimeout(()=>o.remove(),2200);
   say(`רמה ${lv}! הצוות גאה בקפטן.`);
-  if(RM)return;
+  if(sceneMotion.matches)return;
   o.querySelector('.badge').animate([{transform:'scale(.6)',opacity:0},{transform:'scale(1.06)',opacity:1,offset:.6},{transform:'scale(1)'}],{duration:520,easing:'cubic-bezier(.16,1,.3,1)'});
-  for(let i=0;i<22;i++){const b=document.createElement('img');b.className='bit';b.alt='';b.src='assets/img/'+(i%3?'icon-xp':'icon-gold')+'.webp';o.appendChild(b);
-    const ang=Math.PI*2*i/22+Math.random()*.3,dist=160+Math.random()*180,dx=Math.cos(ang)*dist,dy=Math.sin(ang)*dist;
+  for(let i=0;i<(compactDeck.matches?8:14);i++){const b=document.createElement('img');b.className='bit';b.alt='';b.src='assets/img/'+(i%3?'icon-xp':'icon-gold')+'.webp';o.appendChild(b);
+    const ang=Math.PI*2*i/(compactDeck.matches?8:14)+Math.random()*.3,dist=76+Math.random()*78,dx=Math.cos(ang)*dist,dy=Math.sin(ang)*dist;
     b.animate([{transform:'translate(0,0) scale(.3) rotate(0)',opacity:0},{transform:`translate(${dx*.7}px,${dy*.7}px) scale(1) rotate(${i*40}deg)`,opacity:1,offset:.35},{transform:`translate(${dx}px,${dy+120}px) scale(.8) rotate(${i*80}deg)`,opacity:0}],{duration:1600+Math.random()*500,easing:'cubic-bezier(.2,.7,.3,1)',fill:'forwards'})}
 }
-function render(){applyAnchors();syncCrew();$('#avatarImg').src='assets/img/captain-'+(['tricorn','bandana','bicorne','kelp'].includes(S.eq.hat)?S.eq.hat:'tricorn')+'.webp';renderMate();renderTop();renderMode();renderQuests();renderFood();renderWeekend();renderBoss();renderShop();renderGoals();$('#conflict').value=S.set.conflict;renderDeck();renderStudy();renderCrew();drawMap()}
+function render(){applyAnchors();const counts=syncCrew(),balance=totals();$('#avatarImg').src='assets/img/captain-'+(['tricorn','bandana','bicorne','kelp'].includes(S.eq.hat)?S.eq.hat:'tricorn')+'.webp';renderMate();renderTop(balance);renderMode();renderQuests();renderFood();renderWeekend();renderBoss();renderShop(balance);renderGoals();$('#conflict').value=S.set.conflict;renderDeck();renderStudy();renderVoyage();renderCrew(counts);if(activeStation==='crew')renderCrewCabin();if(activeStation==='journal')renderRest();drawMap()}
 
 /* ---------- storage ---------- */
-let saveWarned=false,loadFailed=false;
-function save(){LEDGER=null;if(loadFailed)return;try{localStorage.setItem(LS,JSON.stringify({S,DD}));$('#status').textContent=''}catch(e){if(!saveWarned){saveWarned=true;$('#status').textContent='הדפדפן לא מאפשר לשמור (מצב פרטי או אחסון חסום). כדאי לייצא גיבוי לפני הסגירה.'}}}
+let loadFailed=false,storedSave=null;
+function persistData(profile,days){
+  try{
+    if(localStorage.getItem(LS)!==storedSave){
+      $('#status').textContent='היומן עודכן בחלון אחר. אפשר לייצא עותק מהחלון הזה לפני רענון.';
+      return false;
+    }
+    const next=JSON.stringify({S:profile,DD:days});
+    if(next!==storedSave)localStorage.setItem(LS,next);
+    storedSave=next;
+    $('#status').textContent='';
+    return true;
+  }catch(error){
+    $('#status').textContent='הדפדפן לא מאפשר לשמור. כדאי לייצא גיבוי לפני הסגירה.';
+    return false;
+  }
+}
+function save(){LEDGER=null;return !loadFailed&&persistData(S,DD)}
 const touch=()=>{LEDGER=null;creditFriendship(keyOf(viewDate));save()};
-function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j)applyData(j,false)}catch(e){loadFailed=true;$('#status').textContent='הנתונים השמורים לא נטענו. הם נשמרו ללא שינוי; יש לייצא גיבוי לפני תיקון.'}}
+function loadLocal(){
+  try{
+    storedSave=localStorage.getItem(LS);
+    const parsed=JSON.parse(storedSave);
+    if(parsed)applyData(parsed,false);
+  }catch(error){
+    loadFailed=true;
+    $('#status').textContent='הנתונים השמורים לא נטענו. הם נשמרו ללא שינוי; יש לייצא גיבוי לפני תיקון.';
+  }
+}
 function prepareData(j,strict=true){
   const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
   if(!obj(j)||!obj(j.S)||!obj(j.DD)||(j.app&&j.app!=='voyage-log')||(j.v&&![1,2,3].includes(j.v)))throw Error('Invalid backup');
@@ -663,7 +713,7 @@ function prepareData(j,strict=true){
     if(strict){
       if(v.water!=null&&(!Number.isFinite(v.water)||v.water<0||v.water>20000))throw Error('Invalid water');
       if(v.food!=null&&(!Array.isArray(v.food)||v.food.some(f=>!obj(f)||['k','p'].some(n=>f[n]!=null&&(!Number.isFinite(f[n])||f[n]<0||f[n]>(n==='k'?5000:400))))))throw Error('Invalid food');
-      if(k>keyOf(new Date())&&(v.closed||Object.values(v.done||{}).some(Boolean)||v.acts?.some(a=>a?.status==='done')))throw Error('Future completion');
+      if(k>keyOf(new Date())&&(v.rest||v.closed||Object.values(v.done||{}).some(Boolean)||v.acts?.some(a=>a?.status==='done')))throw Error('Future completion');
     }
   }
   if(strict){
@@ -676,7 +726,10 @@ function prepareData(j,strict=true){
   for(const g of profile.goals)for(const m of g.milestones)for(const t of m.tasks)if(t.done&&!days[t.done])days[t.done]=normDay();
   return {S:profile,DD:days};
 }
-function applyData(j,strict=true){const prepared=prepareData(j,strict);cancelAI();S=prepared.S;DD=prepared.DD;LEDGER=null;loadFailed=false}
+function applyPrepared(prepared){
+  cancelAI();S=prepared.S;DD=prepared.DD;clearVoyageTransient();LEDGER=null;loadFailed=false;
+}
+function applyData(j,strict=true){applyPrepared(prepareData(j,strict))}
 
 function exportData(){const blob=new Blob([loadFailed?(localStorage.getItem(LS)||'{}'):JSON.stringify({app:'voyage-log',v:3,exported:new Date().toISOString(),S,DD},null,1)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='voyage-log-backup-'+keyOf(new Date())+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
@@ -687,40 +740,86 @@ document.addEventListener('click',e=>{
   if(a==='screen'){screenRoute(v);return}
   if(a==='scenechoice'){chooseDeckScene(v);return}
   if(a==='sceneplay'){toggleDeckSceneRotation();return}
-  if(a==='decktap'){playDeckTap(t);return}
+  if(a==='decktap'){
+    playDeckTap(t);
+    if(v==='boss')openStation('battle');
+    if(v==='captain')openStation('journal');
+    if(v==='mate')openCrewSpecialty(crewMember(S.crew.selected));
+    return;
+  }
+  if(a==='station'){openStation(v);return}
+  if(a==='stationclose'){closeStation();return}
+  if(a.startsWith('academy')){academyAction(a,t);return}
+  if(a.startsWith('adventure')){adventureAction(a,t);return}
+  if(a.startsWith('v3')){voyageAction(a,t);return}
   if(a.startsWith('study')){studyAction(a,t);return}
   if(a==='importpick'){$('#importFile').click();return}
-  if(a==='guide'){const c=crewMember(S.crew.selected);if(c.id==='robin'){mode='brief';renderMode()}screenRoute(c.route);return}
+  if(a==='guide'){openCrewSpecialty(crewMember(S.crew.selected));return}
   if(a==='crewAI'){askCrew();return}
   if(a==='selectmate'){cancelAI();msgs.crew=null;if(switchMate(v))render();return}
   if(a==='recruit'){cancelAI();msgs.crew=null;if(recruit(v)){render();showRecruitment(v)}return}
   if(a==='closerecruit'){$('#recruitEvent').close();return}
-  if(a==='deckdone'){cancelAI();viewDate=new Date();const b=nextAvailableQuest();if(!b||b.id!==t.dataset.id)return;if(b.alt){screenRoute('tasks');render();return}recordMission(viewDate,b.id,true);touch();render();say('עוד צעד אמיתי בדרך. כל הכבוד על ההתמדה.');return}
+  if(a==='deckdone'){
+    const next=nextAvailableQuest();if(!next||next.id!==t.dataset.id)return;
+    cancelAI();viewDate=new Date();
+    if(next.alt){screenRoute('tasks');render();return}
+    completeMission(viewDate,next,true,t);
+    return;
+  }
 
   if(a!=='buy')pendingBuy=null;if(a!=='reset'&&pendingReset){pendingReset=false;$('#resetBtn').textContent='איפוס כל ההתקדמות'}
   if(a==='mode'){mode=v;renderTop();renderMode();renderMate();return}
   if(a==='nav'){cancelAI();editFood=null;viewDate=v==='0'?new Date():addDays(viewDate,+v);msgs={};render();return}
-  if(a==='done'){const b=blocksFor(viewDate).find(x=>x.id===t.dataset.id);if(!b||lockAt(b,k)!=null)return;recordMission(viewDate,b.id,v||true);if(b.id==='workout'&&!day(k).plan)day(k).plan=libPlan(viewDate);const fx=blockXP(b,v||true,k),r0=t.getBoundingClientRect(),ghost={getBoundingClientRect:()=>r0};touch();render();flyXP(ghost,fx);if(Date.now()-lvAt>800)say(CHEERS[Math.floor(Math.random()*CHEERS.length)].replace('{xp}',fx));return}
+  if(a==='done'){
+    const mission=blocksFor(viewDate).find(block=>block.id===t.dataset.id);
+    if(mission)completeMission(viewDate,mission,v||true,t);
+    return;
+  }
   if(a==='undo'){delete day(k).done[t.dataset.id];touch();render();return}
-  if(a==='water'){if(k>keyOf(new Date()))return;const d=day(k);d.water=bounded(d.water+(+v),20000);touch();render();return}
+  if(a==='water'){if(k>keyOf(new Date()))return;const d=day(k),was=goals(d).w;d.water=bounded(d.water+(+v),20000);touch();render();if(k===keyOf(new Date())&&!was&&goals(d).w)reactVoyage('water');return}
   if(a==='delfood'){day(k).food.splice(+v,1);editFood=null;touch();render();return}
   if(a==='editfood'){editFood=+v;renderFood();$('#ef-k')?.focus();return}
-  if(a==='savefood'){const f=day(k).food[+v];if(f){f.k=Math.max(0,Math.round(+$('#ef-k').value||0));f.p=Math.max(0,Math.round(+$('#ef-p').value||0));f.src='manual'}editFood=null;touch();render();return}
-  if(a==='close'){if(k>keyOf(new Date()))return;const d=day(k);d.closed=v==='1';touch();render();if(d.closed)say(`היומן נסגר. אני יוצא להרפתקה, ונחזור בבוקר עם סיפור.`);return}
+  if(a==='savefood'){const f=day(k).food[+v];if(f){f.k=bounded($('#ef-k').value,5000);f.p=bounded($('#ef-p').value,400);f.src='manual'}editFood=null;touch();render();return}
+  if(a==='close'){
+    if(k>keyOf(new Date())||!['0','1'].includes(v))return;
+    const d=day(k),closed=v==='1';if(d.closed===closed)return;
+    const before=totals().xp,point=t.getBoundingClientRect();
+    d.closed=closed;touch();render();
+    if(closed)rewardProgress('closed',k,point,before);
+    return;
+  }
   if(a==='readstory'){S.read[keyOf(new Date())]=true;touch();say('הזהב כבר בקופה. מפליגים הלאה!');renderTop();return}
   if(a==='aiplan'){askPlan();return}
   if(a==='libplan'){cancelAI();day(k).plan=libPlan(viewDate);msgs.plan={t:'חזרנו לתוכנית המובנית.'};touch();renderQuests();return}
   if(a==='aiideas'){askIdeas();return}
   if(a==='shuffle'){cancelAI();shuffleN++;delete S.sugg[keyOf(weekStart(viewDate))];msgs.ideas=null;touch();renderWeekend();return}
   if(a==='accept'){const ws=weekStart(viewDate),ideas=S.sugg[keyOf(ws)]||libIdeas(ws),i=ideas[+t.dataset.i],dk=t.dataset.k;
-    if(i&&/^\d{4}-\d\d-\d\d$/.test(dk)){if(!S.sugg[keyOf(ws)])S.sugg[keyOf(ws)]=ideas;day(dk).acts.push({...i,status:'planned'});touch();render()}return}
-  if(a==='actset'||a==='actdel'){const d=DD[t.dataset.k],i=+t.dataset.i;if(!d||!d.acts[i])return;
-    if(a==='actdel')d.acts.splice(i,1);else{if(v!=='planned'&&t.dataset.k>keyOf(new Date()))return;d.acts[i].status=v}const r0=t.getBoundingClientRect();touch();render();if(v==='done')flyXP({getBoundingClientRect:()=>r0},40);if(v==='done'&&Date.now()-lvAt>800)say('האוצר הכי טוב: זמן עם הילדים. +40 XP.');return}
+    if(planWeekendActivity(ws,dk,i)){if(!S.sugg[keyOf(ws)])S.sugg[keyOf(ws)]=ideas;touch();render()}return}
+  if(a==='actset'||a==='actdel'){
+    const date=t.dataset.k,activities=DD[date]?.acts,i=Number(t.dataset.i);
+    if(!activities?.[i])return;
+    const before=totals().xp,point=t.getBoundingClientRect();
+    if(a==='actdel')activities.splice(i,1);
+    else{
+      if(!['planned','done','skipped'].includes(v)||activities[i].status===v||v!=='planned'&&date>keyOf(new Date()))return;
+      activities[i].status=v;
+    }
+    touch();render();
+    if(v==='done')rewardProgress('family',date,point,before);
+    return;
+  }
   if(a!=='gdel')pendingGoalDel=null;
   if(a==='gex'){$('#g-title').value='לפתוח עסק קטן להכנסה פסיבית';$('#g-why').focus();return}
-  if(a==='gtask'){const f=findTask(t.dataset.g,t.dataset.t);if(!f)return;const when=t.dataset.k||keyOf(new Date());if(!f.t.done&&when>keyOf(new Date()))return;
-    const was=!!f.t.done;f.t.done=was?null:when;if(!was)day(when);const r0=t.getBoundingClientRect();touch();render();
-    if(!was){flyXP({getBoundingClientRect:()=>r0},25);const nx=nextTask(f.g);if(Date.now()-lvAt>800)say(nx?`צעד נוסף במסע "${f.g.title}". הבא בתור: ${nx.t.title}.`:`השלמנו את המסע "${f.g.title}"! +300 XP.`)}return}
+  if(a==='gtask'){
+    const f=findTask(t.dataset.g,t.dataset.t);if(!f)return;
+    const when=t.dataset.k||keyOf(new Date()),was=!!f.t.done;
+    if(!was&&(!isDate(when)||when>keyOf(new Date())))return;
+    const before=totals().xp,point=t.getBoundingClientRect();
+    f.t.done=was?null:when;if(!was)day(when);
+    touch();render();
+    if(!was)rewardProgress('goal',when,point,before);
+    return;
+  }
   if(a==='gsched'){const f=findTask(t.dataset.g,t.dataset.t);if(!f)return;f.t.day=keyOf(new Date());touch();render();say('שיבצתי את הצעד לרשימת המשימות של היום.');return}
   if(a==='gai'){askGoal(t.dataset.g);return}
   if(a==='gdel'){cancelAI();const id=t.dataset.g;if(pendingGoalDel!==id){pendingGoalDel=id;renderGoals();return}pendingGoalDel=null;S.goals=S.goals.filter(g=>g.id!==id);touch();render();return}
@@ -731,13 +830,21 @@ document.addEventListener('click',e=>{
   if(a==='buy'){const i=item(v);if(!i||owns(v))return;if(pendingBuy!==v){pendingBuy=v;renderShop();return}
     if(totals().gold<i.cost){pendingBuy=null;renderShop();return}
     S.owned[v]=keyOf(new Date());if(i.slot!=='ability')S.eq[i.slot]=v;pendingBuy=null;touch();render();return}
-  if(a==='forgetkey'){cancelAI();try{localStorage.removeItem(KEYLS)}catch(e){}renderSettings();$('#cfgMsg').textContent='המפתח נמחק מהמכשיר.';return}
+  if(a==='forgetkey'){cancelAI();try{localStorage.removeItem(KEYLS)}catch(e){}renderSettings();renderVoyage();$('#cfgMsg').textContent='המפתח נמחק מהמכשיר.';return}
   if(a==='export'){exportData();return}
-  if(a==='doimport'){if(importData){applyData(importData);importData=null;$('#importAsk').textContent='';shipFrac=0;save();render();renderSettings();$('#cfgMsg').textContent='הגיבוי יובא.'}return}
+  if(a==='doimport'){
+    if(importData&&persistData(importData.S,importData.DD)){
+      applyPrepared(importData);importData=null;$('#importAsk').textContent='';shipFrac=0;
+      render();renderSettings();$('#cfgMsg').textContent='הגיבוי יובא.';
+    }
+    return;
+  }
   if(a==='reset'){if(!pendingReset){pendingReset=true;t.textContent='לחיצה נוספת תמחק את כל ההתקדמות (ההגדרות והמפתח נשארים)';return}
-    pendingReset=false;cancelAI();loadFailed=false;const cfg=S.cfg;S=fresh();S.cfg=cfg;DD={};shipFrac=0;touch();render();t.textContent='איפוס כל ההתקדמות'}
+    pendingReset=false;cancelAI();loadFailed=false;const cfg=S.cfg;S=fresh();S.cfg=cfg;DD={};clearVoyageTransient();shipFrac=0;touch();render();t.textContent='איפוס כל ההתקדמות'}
 });
 document.addEventListener('submit',e=>{
+  if(e.target.id==='academyDrill'){e.preventDefault();submitAcademy(e.target);return}
+  if(e.target.id==='voyageInsightForm'){e.preventDefault();saveVoyageInsight(e.target);return}
   if(e.target.id==='studyTranslationForm'){e.preventDefault();gradeStudyTranslation(e.target);return}
   if(e.target.id==='goalForm'){e.preventDefault();const title=$('#g-title').value.trim();if(!title)return;const how=e.submitter?.dataset.v||'tpl';
     const g=normGoal({id:uid(),title,why:$('#g-why').value.trim(),due:$('#g-due').value||null,created:keyOf(new Date()),milestones:fromTpl(tplFor(title)),src:'template'});
@@ -750,23 +857,31 @@ document.addEventListener('submit',e=>{
     save();render();renderSettings();$('#cfgMsg').textContent='ההגדרות נשמרו.'+kmsg;return}
   if(e.target.id!=='foodForm')return;e.preventDefault();
   const text=$('#f-text').value.trim(),k=keyOf(viewDate);if(!text||busy.food||k>keyOf(new Date()))return;
-  const add=(items,note)=>{day(k).food.push(...items);const kc=items.reduce((a,i)=>a+i.k,0),pr=items.reduce((a,i)=>a+i.p,0),unk=items.filter(i=>i.src==='unknown').length;
-    msgs.food={t:`נוספו ${items.length} פריטים: בערך ${fmt(kc)} קלוריות ו־${fmt(pr)} גרם חלבון.${unk?` ${unk} לא זוהו; אפשר לתקן אותם ידנית.`:''}${note||''}`,err:!!unk};touch();render();say(`רשמתי ביומן המטבח: ${fmt(kc)} קלוריות, ${fmt(pr)} גרם חלבון.`)};
+  const add=(items,note)=>{const was=goals(day(k)).p;day(k).food.push(...items);const kc=items.reduce((a,i)=>a+i.k,0),pr=items.reduce((a,i)=>a+i.p,0),unk=items.filter(i=>i.src==='unknown').length;
+    msgs.food={t:`נוספו ${items.length} פריטים: בערך ${fmt(kc)} קלוריות ו־${fmt(pr)} גרם חלבון.${unk?` ${unk} לא זוהו; אפשר לתקן אותם ידנית.`:''}${note||''}`,err:!!unk};touch();render();if(k===keyOf(new Date())&&!was&&goals(day(k)).p)reactVoyage('protein');say(`רשמתי ביומן המטבח: ${fmt(kc)} קלוריות, ${fmt(pr)} גרם חלבון.`)};
   if(!getKey()||!S.cfg.aiConsent){add(localFood(text));return}
   const epoch=aiEpoch;busy.food=true;msgs.food=null;renderFood();
   estimateFood(text).then(items=>{if(epoch!==aiEpoch)return;busy.food=false;add(items)}).catch(e=>{if(epoch!==aiEpoch)return;busy.food=false;if(e.name==='AbortError')return;add(localFood(text),' (Gemini לא ענה, אז ההערכה לפי הטבלה המובנית.)')})});
 document.addEventListener('input',e=>{
+  if(e.target.id==='academyAnswer')drillDraft=e.target.value;
+  if(e.target.id==='voyageInsight')voyageInsightDraft=e.target.value;
   if(e.target.id==='studyHeadline'){headlineDraft=e.target.value;manualHeadline=true}
   if(e.target.id==='studyTranslation')translationDraft=e.target.value;
   const f=e.target.dataset?.refl;if(!f)return;const k=keyOf(viewDate);day(k).refl[f]=e.target.value.slice(0,140);touch()});
+document.addEventListener('change',e=>{
+  if(e.target.id!=='voyageMentorFocus'||!Object.hasOwn(MENTOR_FOCUS,e.target.value))return;
+  S.voyage.mentorFocus=e.target.value;
+  msgs.mentor=null;
+  save();renderVoyage();
+});
 $('#conflict').addEventListener('change',e=>{S.set.conflict=e.target.value;touch();render()});
 $('#importFile').addEventListener('change',async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;
-  try{if(f.size>10000000)throw Error('Too large');const j=JSON.parse(await f.text());if(j?.app!=='voyage-log')throw 0;prepareData(j);importData=j;
+  try{if(f.size>10000000)throw Error('Too large');const j=JSON.parse(await f.text());if(j?.app!=='voyage-log')throw 0;importData=prepareData(j);
     $('#importAsk').innerHTML=`<button class="btn" data-act="doimport">להחליף את הנתונים במכשיר בגיבוי (${Object.keys(j.DD).length} ימים)</button>`}
   catch(err){importData=null;$('#importAsk').textContent='הקובץ הזה הוא לא גיבוי של יומן מסע.'}});
 const ro=new ResizeObserver(()=>drawMap());ro.observe($('#mapfig'));
 let calendarDay=keyOf(new Date());
-function checkRollover(){const now=new Date(),next=keyOf(now);if(next!==calendarDay){const followed=keyOf(viewDate)===calendarDay;cancelAI();if(followed)viewDate=now;calendarDay=next;mode=minsNow()>=17*60?'debrief':'brief';editFood=null;LEDGER=null;render();save();fetchStudyFeed();return true}return false}
+function checkRollover(){const now=new Date(),next=keyOf(now);if(next!==calendarDay){const followed=keyOf(viewDate)===calendarDay;cancelAI();clearVoyageTransient();if(followed)viewDate=now;calendarDay=next;mode=minsNow()>=17*60?'debrief':'brief';editFood=null;LEDGER=null;studyFeed=null;studyFeedStatus='idle';render();save();if(activeStation==='news')fetchStudyFeed();return true}return false}
 setInterval(()=>{if(checkRollover())return;renderQuests();renderDeck();if(!cheer)renderMate();if(mode==='brief')renderTop()},60000);
 document.addEventListener('visibilitychange',()=>{
   if(!document.hidden)checkRollover();
@@ -778,7 +893,10 @@ sceneMotion.addEventListener('change',()=>{
   syncDeckSceneRotation();
 });
 window.addEventListener('focus',checkRollover);
+$('#deckStation').addEventListener('cancel',event=>{event.preventDefault();closeStation()});
 
 if(RM){const v=$('#seaVid');v.removeAttribute('autoplay');v.pause()}
-loadLocal();render();renderSettings();save();screenRoute('deck',false);fetchStudyFeed();
-if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+loadLocal();render();renderSettings();if(storedSave===null)save();screenRoute('deck',false);
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}),{once:true});
+}

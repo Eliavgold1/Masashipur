@@ -8,7 +8,7 @@ It is a static app (`index.html`, `app.js`, `deck.js`, `crew.js`, `deck.css`) wi
 
 ## Install on a phone
 
-Open the site, then *Add to Home Screen* (iOS Safari: Share menu; Android Chrome: install prompt or menu). It runs full-screen and works offline: a service worker (`sw.js`) caches the app and its art. Bump `VERSION` in `sw.js` on each release so phones pick up the update.
+Open the site, then *Add to Home Screen* (iOS Safari: Share menu; Android Chrome: install prompt or menu). It runs full-screen and works offline: a service worker (`sw.js`) caches the app and its art. Bump `REVISION` in `sw.js` and the matching `?v=` script and stylesheet URLs in `index.html` so installed phones load the whole release together.
 
 ## Run it
 
