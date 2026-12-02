@@ -119,3 +119,20 @@ test('new vocabulary XP is capped daily without subtracting old earned XP',()=>{
   assert.equal(run('day(key).study.seen.length'),16);
   assert.equal(run('studyXP(normStudy({seen:[0,1,2,3,4,5],earned:[0,1,2,3,4,5]}))'),6);
 });
+
+test('the offline shell installs each versioned script and stylesheet used by the page',async()=>{
+  const handlers=new Map(),requests=[];
+  vm.runInNewContext(fs.readFileSync('sw.js','utf8'),{
+    URL,Request,
+    self:{registration:{scope:'https://example.test/voyage-log/'},addEventListener:(name,fn)=>handlers.set(name,fn),skipWaiting(){}},
+    caches:{open:async()=>({addAll:async entries=>requests.push(...entries)})}
+  });
+  await new Promise((resolve,reject)=>handlers.get('install')({waitUntil:work=>work.then(resolve,reject)}));
+  const html=fs.readFileSync('index.html','utf8');
+  const resources=[...html.matchAll(/(?:src|href)="([^"\s]+\.(?:js|css)\?v=\d+)"/g)].map(match=>match[1]);
+  assert.ok(resources.length>=11);
+  for(const resource of resources){
+    const cached=requests.find(request=>request.url==='https://example.test/voyage-log/'+resource);
+    assert.equal(cached?.cache,'reload',resource);
+  }
+});
