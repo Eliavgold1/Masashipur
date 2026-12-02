@@ -45,11 +45,9 @@ test('mobile keeps all three characters above the controls at phone widths',asyn
       expect(layout.sizes.every(size=>size>=width*.33)).toBe(true);
       if((width===320&&index===0)||(width===393&&index===2)){
         await page.locator('.captains-deck').locator('img').evaluateAll(images=>Promise.all(images.map(img=>img.decode())));
-        const proof=await page.locator('.captains-deck').screenshot({
+        await page.locator('.captains-deck').screenshot({
           path:testInfo.outputPath(`mobile-deck-${width}.jpg`),type:'jpeg',quality:56,animations:'disabled'
         });
-        const chunks=proof.toString('base64').match(/.{1,6000}/g);
-        for(const [part,chunk] of chunks.entries())console.log(`MOBILE_FRAME_${width}_${part}:${chunk}`);
       }
     }
   }
