@@ -1,0 +1,33 @@
+name: Update the Arabic headline
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/gaza-headline.yml
+      - scripts/update-gaza-headline.py
+  schedule:
+    - cron: '20 3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: gaza-headline
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: news-feed
+          path: feed
+      - run: python3 scripts/update-gaza-headline.py feed/data/gaza-headline.json
+      - working-directory: feed
+        run: |
+          git add data/gaza-headline.json
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Refresh the Arabic practice headline'
+          git push origin HEAD:news-feed

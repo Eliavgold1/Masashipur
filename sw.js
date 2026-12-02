@@ -1,5 +1,5 @@
 /* Voyage Log service worker: offline app shell, cache-first assets. Bump VERSION on every release. */
-const VERSION='v11-mobile-framing';
+const VERSION='v12-deck-learning';
 const CACHE='voyage-log-'+VERSION;
 const SCENES=['storm','dusk','waves'];
 const SCENE_ACTORS=['captain','legacy','zoro','luffy','nami','sanji','chopper','usopp','robin','vivi',
@@ -11,7 +11,7 @@ const SCENE_ART=SCENES.flatMap(scene=>[
 const CORE=[
   './',
   'index.html',
-  'app.js','crew.js','deck.js','deck.css',
+  'app.js','crew.js','deck.js','deck.css','study-content.js','study.js',
   ...SCENE_ART,
   'assets/deck/weekly-workout.webp','assets/deck/weekly-protein.webp','assets/deck/weekly-water.webp',
   'assets/deck/weekly-arabic.webp','assets/deck/weekly-studio.webp','assets/deck/weekly-family.webp',

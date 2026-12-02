@@ -85,15 +85,6 @@ const KID_IDEAS=[
 {title:'ביקור בספרייה או במוזיאון',where:'הספרייה המקומית או מוזיאון ילדים',duration:'2–3 שעות',cost:'חינם עד בינוני',why:'כל ילד בוחר דבר אחד להראות לאחרים אחר כך.',prep:['לבדוק שעות פתיחה','כרטיס ספרייה או כרטיסים']},
 {title:'יום של מעשה טוב',where:'השכונה',duration:'שעה וחצי',cost:'חינם',why:'אוספים זבל בפארק או אופים לשכנים; הילדים בוחרים את המעשה.',prep:['כפפות ושקיות','תוכנית שסוכמה עם הילדים']},
 {title:'מופע כישרונות משפחתי',where:'בבית',duration:'שעה וחצי',cost:'חינם',why:'שירים, בדיחות וקסמים, וגם ההורים מופיעים.',prep:['פינה שתהיה "במה"','טלפון לצילום']}];
-const QUOTES=[
-['מסע של אלף מיל מתחיל בצעד אחד.','לאו צה, טאו טה צ׳ינג (תרגום מקובל)'],
-['מי שמתאזר בסבלנות, ינצח. (من صبر ظفر)','פתגם ערבי'],
-['ים שקט לא מגדל מלחים מיומנים.','פתגם'],
-['טיפה ועוד טיפה ממלאות את הכד.','פתגם סווהילי (haba na haba hujaza kibaba)'],
-['התחלה טובה היא חצי מהמלאכה.','פתגם יווני שאריסטו מצטט'],
-['את הרוח אי אפשר לכוון, את המפרשים אפשר.','אמרת מלחים, מקור לא ודאי'],
-['בקשו ידע מהעריסה ועד הקבר.','אמרה ערבית נפוצה']];
-const WORDS=[['بحر','baḥr','ים'],['سفينة','safīna','ספינה'],['جزيرة','jazīra','אי'],['كنز','kanz','אוצר'],['خريطة','kharīṭa','מפה'],['شجاعة','shajāʿa','אומץ'],['صبر','ṣabr','סבלנות'],['هدف','hadaf','מטרה'],['رحلة','riḥla','מסע'],['نجمة','najma','כוכב'],['ريح','rīḥ','רוח'],['عائلة','ʿāʾila','משפחה'],['قوة','quwwa','כוח'],['ماء','māʾ','מים']];
 const STORIES=[
 'הפלגתי בלילה לאי הערפל ומצאתי בקבוק עם מפה ישנה. בפנים היו {g} מטבעות זהב, והבאתי אותם לקופה.',
 'דייג זקן לימד אותי קשר ימי חדש. הוא אמר שגם הרגלים טובים נקשרים ככה: לולאה אחרי לולאה. {g} זהב בכיס.',
@@ -179,7 +170,7 @@ function normProfile(v){const f=fresh();v=v||{};const sugg={};
 function normDay(v){v=v||{};const acts=Array.isArray(v.acts)?v.acts.slice(0,100).map(a=>{const i=normIdea(a);return i&&{...i,status:['planned','done','skipped'].includes(a.status)?a.status:'planned'}}).filter(Boolean):[];
   const done={};for(const id of ['arabic','quote','workout','work','studio','family'])if(v.done?.[id])done[id]=id==='workout'&&v.done[id]==='home'?'home':true;
   const refl={};for(const k of ['win','lesson','next'])refl[k]=str(v.refl?.[k],140);
-  return{done,food:Array.isArray(v.food)?v.food.filter(f=>f&&typeof f==='object').slice(0,500).map(f=>({n:str(f.n,80)||'מזון',q:str(f.q,40),k:bounded(f.k,5000),p:bounded(f.p,400),src:['gemini','local','unknown','manual'].includes(f.src)?f.src:'manual'})):[],water:bounded(v.water,20000),refl,closed:!!v.closed,plan:normPlan(v.plan),acts}}
+  return{done,food:Array.isArray(v.food)?v.food.filter(f=>f&&typeof f==='object').slice(0,500).map(f=>({n:str(f.n,80)||'מזון',q:str(f.q,40),k:bounded(f.k,5000),p:bounded(f.p,400),src:['gemini','local','unknown','manual'].includes(f.src)?f.src:'manual'})):[],water:bounded(v.water,20000),refl,closed:!!v.closed,plan:normPlan(v.plan),acts,study:normStudy(v.study)}}
 
 const day=k=>DD[k]||(DD[k]=normDay());
 const has=(id,k)=>!!S.owned[id]&&S.owned[id]<=k;
@@ -203,7 +194,7 @@ function nut(d){return{k:d.food.reduce((a,f)=>a+f.k,0),p:d.food.reduce((a,f)=>a+
 function goals(d){const n=nut(d);return{n,k:n.k>=T.kMin&&n.k<=T.kMax,p:n.p>=T.pMin,w:n.w>=T.w}}
 function blockXP(b,v,k){if(b.id==='workout')return v==='home'&&!has('second-wind',k)?30:40;if(b.id==='studio')return 50+(has('tailwind',k)?15:0);return b.xp}
 function dayXP(k){const d=DD[k];if(!d||k>keyOf(new Date()))return 0;let x=0;for(const b of blocksFor(parse(k))){const v=d.done[b.id];if(v)x+=blockXP(b,v,k)}
-  const g=goals(d);if(d.food.some(f=>f.src!=='unknown'&&(f.k>0||f.p>0)))x+=10;if(g.k)x+=40;if(g.p)x+=40+(has('iron-belly',k)?15:0);if(g.w)x+=30;if(g.k&&g.p&&g.w)x+=30;if(d.closed)x+=20;x+=40*d.acts.filter(a=>a.status==='done').length;x+=ledger().xp[k]||0;return x}
+  const g=goals(d);if(d.food.some(f=>f.src!=='unknown'&&(f.k>0||f.p>0)))x+=10;if(g.k)x+=40;if(g.p)x+=40+(has('iron-belly',k)?15:0);if(g.w)x+=30;if(g.k&&g.p&&g.w)x+=30;if(d.closed)x+=20;x+=studyXP(d.study);x+=40*d.acts.filter(a=>a.status==='done').length;x+=ledger().xp[k]||0;return x}
 function weekStats(ws){const c={workout:0,protein:0,water:0,arabic:0,studio:0,family:0,kids:0,goal:0};let done=0,total=0;const per=[];
   for(let i=0;i<7;i++){const dt=addDays(ws,i),k=keyOf(dt),d=DD[k],B=blocksFor(dt);let dn=0;
     if(d&&k<=keyOf(new Date())){const g=goals(d);for(const b of B)if(d.done[b.id]){dn++;if(c[b.id]!=null)c[b.id]++}dn+=(g.k?1:0)+(g.p?1:0)+(g.w?1:0);if(g.p)c.protein++;if(g.w)c.water++;c.kids+=d.acts.filter(a=>a.status==='done').length;c.goal+=ledger().cnt[k]||0}
@@ -445,13 +436,11 @@ function renderQuests(){
   $('#quests').innerHTML=h+'</ol>';
 }
 function renderMode(){
-  const k=keyOf(viewDate),d=DD[k]||normDay(),el=$('#modecard'),idx=Math.floor(Date.UTC(viewDate.getFullYear(),viewDate.getMonth(),viewDate.getDate())/864e5);
+  const k=keyOf(viewDate),d=DD[k]||normDay(),el=$('#modecard');
   if(mode==='brief'){
-    const q=QUOTES[idx%QUOTES.length],w=WORDS[idx%WORDS.length],prev=DD[keyOf(addDays(viewDate,-1))]?.refl.next;
+    const prev=DD[keyOf(addDays(viewDate,-1))]?.refl.next;
     el.innerHTML=`<div class="scene"><img src="assets/img/scene-morning.webp" alt=""></div><div class="hd"><div><h2>תדריך בוקר</h2><div class="sub">${esc(fmtDay(viewDate))}</div></div></div>
-<div class="deck"><div><div class="quote">“${esc(q[0])}”</div><div class="who">${esc(q[1])}</div>
-<div class="first">${prev?'הצעד הראשון שנקבע אתמול בערב: '+esc(prev):'אתמול לא נקבע צעד ראשון. כדאי לבחור משימה אחת מהרשימה ולהתחיל בה.'}</div></div>
-<div class="ar" aria-label="המילה של היום בערבית"><div class="w" lang="ar" dir="rtl">${w[0]}</div><div class="t">${w[1]}</div><div class="m">המילה של היום: ${w[2]}</div></div></div>`;
+<div class="first">${prev?'הצעד הראשון שנקבע אתמול בערב: '+esc(prev):'אתמול לא נקבע צעד ראשון. כדאי לבחור משימה אחת מהרשימה ולהתחיל בה.'}</div>`;
     return;
   }
   const B=blocksFor(viewDate),miss=B.filter(b=>!d.done[b.id]),g=goals(d),x=dayXP(k);
@@ -658,7 +647,7 @@ function levelUp(lv,rank){
     const ang=Math.PI*2*i/22+Math.random()*.3,dist=160+Math.random()*180,dx=Math.cos(ang)*dist,dy=Math.sin(ang)*dist;
     b.animate([{transform:'translate(0,0) scale(.3) rotate(0)',opacity:0},{transform:`translate(${dx*.7}px,${dy*.7}px) scale(1) rotate(${i*40}deg)`,opacity:1,offset:.35},{transform:`translate(${dx}px,${dy+120}px) scale(.8) rotate(${i*80}deg)`,opacity:0}],{duration:1600+Math.random()*500,easing:'cubic-bezier(.2,.7,.3,1)',fill:'forwards'})}
 }
-function render(){applyAnchors();syncCrew();$('#avatarImg').src='assets/img/captain-'+(['tricorn','bandana','bicorne','kelp'].includes(S.eq.hat)?S.eq.hat:'tricorn')+'.webp';renderMate();renderTop();renderMode();renderQuests();renderFood();renderWeekend();renderBoss();renderShop();renderGoals();$('#conflict').value=S.set.conflict;renderDeck();renderCrew();drawMap()}
+function render(){applyAnchors();syncCrew();$('#avatarImg').src='assets/img/captain-'+(['tricorn','bandana','bicorne','kelp'].includes(S.eq.hat)?S.eq.hat:'tricorn')+'.webp';renderMate();renderTop();renderMode();renderQuests();renderFood();renderWeekend();renderBoss();renderShop();renderGoals();$('#conflict').value=S.set.conflict;renderDeck();renderStudy();renderCrew();drawMap()}
 
 /* ---------- storage ---------- */
 let saveWarned=false,loadFailed=false;
@@ -698,18 +687,20 @@ document.addEventListener('click',e=>{
   if(a==='screen'){screenRoute(v);return}
   if(a==='scenechoice'){chooseDeckScene(v);return}
   if(a==='sceneplay'){toggleDeckSceneRotation();return}
+  if(a==='decktap'){playDeckTap(t);return}
+  if(a.startsWith('study')){studyAction(a,t);return}
   if(a==='importpick'){$('#importFile').click();return}
   if(a==='guide'){const c=crewMember(S.crew.selected);if(c.id==='robin'){mode='brief';renderMode()}screenRoute(c.route);return}
   if(a==='crewAI'){askCrew();return}
   if(a==='selectmate'){cancelAI();msgs.crew=null;if(switchMate(v))render();return}
   if(a==='recruit'){cancelAI();msgs.crew=null;if(recruit(v)){render();showRecruitment(v)}return}
   if(a==='closerecruit'){$('#recruitEvent').close();return}
-  if(a==='deckdone'){cancelAI();viewDate=new Date();const b=nextAvailableQuest();if(!b||b.id!==t.dataset.id)return;if(b.alt){screenRoute('tasks');render();return}day(keyOf(viewDate)).done[b.id]=true;touch();render();say('עוד צעד אמיתי בדרך. כל הכבוד על ההתמדה.');return}
+  if(a==='deckdone'){cancelAI();viewDate=new Date();const b=nextAvailableQuest();if(!b||b.id!==t.dataset.id)return;if(b.alt){screenRoute('tasks');render();return}recordMission(viewDate,b.id,true);touch();render();say('עוד צעד אמיתי בדרך. כל הכבוד על ההתמדה.');return}
 
   if(a!=='buy')pendingBuy=null;if(a!=='reset'&&pendingReset){pendingReset=false;$('#resetBtn').textContent='איפוס כל ההתקדמות'}
   if(a==='mode'){mode=v;renderTop();renderMode();renderMate();return}
   if(a==='nav'){cancelAI();editFood=null;viewDate=v==='0'?new Date():addDays(viewDate,+v);msgs={};render();return}
-  if(a==='done'){const b=blocksFor(viewDate).find(x=>x.id===t.dataset.id);if(!b||lockAt(b,k)!=null)return;day(k).done[b.id]=v||true;if(b.id==='workout'&&!day(k).plan)day(k).plan=libPlan(viewDate);const fx=blockXP(b,v||true,k),r0=t.getBoundingClientRect(),ghost={getBoundingClientRect:()=>r0};touch();render();flyXP(ghost,fx);if(Date.now()-lvAt>800)say(CHEERS[Math.floor(Math.random()*CHEERS.length)].replace('{xp}',fx));return}
+  if(a==='done'){const b=blocksFor(viewDate).find(x=>x.id===t.dataset.id);if(!b||lockAt(b,k)!=null)return;recordMission(viewDate,b.id,v||true);if(b.id==='workout'&&!day(k).plan)day(k).plan=libPlan(viewDate);const fx=blockXP(b,v||true,k),r0=t.getBoundingClientRect(),ghost={getBoundingClientRect:()=>r0};touch();render();flyXP(ghost,fx);if(Date.now()-lvAt>800)say(CHEERS[Math.floor(Math.random()*CHEERS.length)].replace('{xp}',fx));return}
   if(a==='undo'){delete day(k).done[t.dataset.id];touch();render();return}
   if(a==='water'){if(k>keyOf(new Date()))return;const d=day(k);d.water=bounded(d.water+(+v),20000);touch();render();return}
   if(a==='delfood'){day(k).food.splice(+v,1);editFood=null;touch();render();return}
@@ -747,6 +738,7 @@ document.addEventListener('click',e=>{
     pendingReset=false;cancelAI();loadFailed=false;const cfg=S.cfg;S=fresh();S.cfg=cfg;DD={};shipFrac=0;touch();render();t.textContent='איפוס כל ההתקדמות'}
 });
 document.addEventListener('submit',e=>{
+  if(e.target.id==='studyTranslationForm'){e.preventDefault();gradeStudyTranslation(e.target);return}
   if(e.target.id==='goalForm'){e.preventDefault();const title=$('#g-title').value.trim();if(!title)return;const how=e.submitter?.dataset.v||'tpl';
     const g=normGoal({id:uid(),title,why:$('#g-why').value.trim(),due:$('#g-due').value||null,created:keyOf(new Date()),milestones:fromTpl(tplFor(title)),src:'template'});
     S.goals.unshift(g);touch();render();say(`מסע חדש על המפה: "${g.title}". הצעד הראשון כבר מחכה.`);if(how==='ai'&&getKey())askGoal(g.id);else if(how==='ai'){msgs['g'+g.id]={t:'אין מפתח Gemini, אז התחלנו מתבנית מובנית. אפשר להוסיף מפתח בהגדרות ולפרק מחדש.',err:1};renderGoals()}return}
@@ -763,7 +755,10 @@ document.addEventListener('submit',e=>{
   if(!getKey()||!S.cfg.aiConsent){add(localFood(text));return}
   const epoch=aiEpoch;busy.food=true;msgs.food=null;renderFood();
   estimateFood(text).then(items=>{if(epoch!==aiEpoch)return;busy.food=false;add(items)}).catch(e=>{if(epoch!==aiEpoch)return;busy.food=false;if(e.name==='AbortError')return;add(localFood(text),' (Gemini לא ענה, אז ההערכה לפי הטבלה המובנית.)')})});
-document.addEventListener('input',e=>{const f=e.target.dataset?.refl;if(!f)return;const k=keyOf(viewDate);day(k).refl[f]=e.target.value.slice(0,140);touch()});
+document.addEventListener('input',e=>{
+  if(e.target.id==='studyHeadline'){headlineDraft=e.target.value;manualHeadline=true}
+  if(e.target.id==='studyTranslation')translationDraft=e.target.value;
+  const f=e.target.dataset?.refl;if(!f)return;const k=keyOf(viewDate);day(k).refl[f]=e.target.value.slice(0,140);touch()});
 $('#conflict').addEventListener('change',e=>{S.set.conflict=e.target.value;touch();render()});
 $('#importFile').addEventListener('change',async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;
   try{if(f.size>10000000)throw Error('Too large');const j=JSON.parse(await f.text());if(j?.app!=='voyage-log')throw 0;prepareData(j);importData=j;
@@ -771,7 +766,7 @@ $('#importFile').addEventListener('change',async e=>{const f=e.target.files?.[0]
   catch(err){importData=null;$('#importAsk').textContent='הקובץ הזה הוא לא גיבוי של יומן מסע.'}});
 const ro=new ResizeObserver(()=>drawMap());ro.observe($('#mapfig'));
 let calendarDay=keyOf(new Date());
-function checkRollover(){const now=new Date(),next=keyOf(now);if(next!==calendarDay){const followed=keyOf(viewDate)===calendarDay;cancelAI();if(followed)viewDate=now;calendarDay=next;mode=minsNow()>=17*60?'debrief':'brief';editFood=null;LEDGER=null;render();save();return true}return false}
+function checkRollover(){const now=new Date(),next=keyOf(now);if(next!==calendarDay){const followed=keyOf(viewDate)===calendarDay;cancelAI();if(followed)viewDate=now;calendarDay=next;mode=minsNow()>=17*60?'debrief':'brief';editFood=null;LEDGER=null;render();save();fetchStudyFeed();return true}return false}
 setInterval(()=>{if(checkRollover())return;renderQuests();renderDeck();if(!cheer)renderMate();if(mode==='brief')renderTop()},60000);
 document.addEventListener('visibilitychange',()=>{
   if(!document.hidden)checkRollover();
@@ -785,5 +780,5 @@ sceneMotion.addEventListener('change',()=>{
 window.addEventListener('focus',checkRollover);
 
 if(RM){const v=$('#seaVid');v.removeAttribute('autoplay');v.pause()}
-loadLocal();render();renderSettings();save();screenRoute('deck',false);
+loadLocal();render();renderSettings();save();screenRoute('deck',false);fetchStudyFeed();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});

@@ -205,6 +205,19 @@ function renderDeck(){
   renderDeckGuide(mate);
 }
 
+function deckTap(kind,name){
+  return `<button type="button" class="deck-tap" data-act="decktap" data-v="${kind}"
+    aria-label="${esc('אפקט של '+name)}"><span aria-hidden="true"></span></button>`;
+}
+
+function playDeckTap(button){
+  button.classList.remove('deck-tap-active');
+  void button.offsetWidth;
+  button.classList.add('deck-tap-active');
+  clearTimeout(button.deckTapTimer);
+  button.deckTapTimer=setTimeout(()=>button.classList.remove('deck-tap-active'),650);
+}
+
 function deckHero(mate,boss,stats,hull,weekKey){
   const hat=['tricorn','bandana','bicorne','kelp'].includes(S.eq.hat)?S.eq.hat:'tricorn';
   const ship=HULLIMG[S.eq.hull]||'ship-drift';
@@ -228,9 +241,11 @@ function deckHero(mate,boss,stats,hull,weekKey){
         <img class="first-mate" data-mate="${mate.id}" data-portraits="${mate.id}"
           src="${scenePortrait(mate.id,0)}" alt="${esc(crewName(mate))}, הקצין הראשון">
         ${mate.id==='luffy'?deckSpriteVideo(stats.beaten?'luffy-victory':'luffy',stats.beaten?weekKey:null):''}
+        ${deckTap('mate',crewName(mate))}
       </div>
       <div class="deck-actor deck-actor-captain">
         <img class="deck-captain" data-portraits="captain" src="${scenePortrait('captain',0)}" alt="הקפטן שלך">
+        ${deckTap('captain','הקפטן')}
       </div>
     </div>
     <div class="deck-scene-footer">
@@ -242,10 +257,11 @@ function deckHero(mate,boss,stats,hull,weekKey){
 
 function deckBoss(boss,stats,weekKey){
   const portrait=stats.beaten?`assets/img/boss-${boss.id}-defeated.webp`:scenePortrait(boss.id,0);
-  return `<div class="deck-boss${stats.beaten?' defeated':''}" aria-hidden="true">
+  return `<div class="deck-boss${stats.beaten?' defeated':''}">
     <div class="deck-boss-art">
       <img src="${portrait}" ${stats.beaten?'':`data-portraits="${boss.id}"`} alt="">
       ${!stats.beaten?deckSpriteVideo(boss.id):boss.id==='kraken'?deckSpriteVideo('kraken-defeat',weekKey):''}
+      ${deckTap('boss',boss.name)}
     </div>
   </div>`;
 }

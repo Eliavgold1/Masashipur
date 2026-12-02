@@ -43,6 +43,7 @@ test('mobile keeps all three characters above the controls at phone widths',asyn
       expect(layout.artFits).toBe(true);
       expect(layout.controlsFit, JSON.stringify({width,name,...layout})).toBe(true);
       expect(layout.sizes.every(size=>size>=width*.33)).toBe(true);
+      expect(layout.sizes[0]).toBeGreaterThan(Math.max(...layout.sizes.slice(1)));
       if((width===320&&index===0)||(width===393&&index===2)){
         await page.locator('.captains-deck').locator('img').evaluateAll(images=>Promise.all(images.map(img=>img.decode())));
         await page.locator('.captains-deck').screenshot({
@@ -51,6 +52,53 @@ test('mobile keeps all three characters above the controls at phone widths',asyn
       }
     }
   }
+});
+test('deck interactions, Arabic practice and weekly quotes retain their progress',async({page})=>{
+  const headline='فرق الإغاثة توزع المياه في غزة';
+  await page.route('**/news-feed/data/gaza-headline.json',route=>route.fulfill({json:{
+    headline,link:'https://t.me/ajanews/123',published:'2026-12-01T11:00:00Z'
+  }}));
+  await page.route('https://generativelanguage.googleapis.com/**',route=>route.fulfill({json:{
+    candidates:[{content:{parts:[{text:JSON.stringify({score:2,feedback:'המשמעות ברורה.',example:'צוותי הסיוע מחלקים מים בעזה.'})}]}}]
+  }}));
+  await page.evaluate(()=>{localStorage.setItem(KEYLS,'test-only');S.cfg.aiConsent=true;save()});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.reload();
+  for(const actor of ['captain','mate','boss']){
+    const tap=page.locator('.deck-tap[data-v='+actor+']');
+    await tap.click();
+    await expect(tap).toHaveClass(/deck-tap-active/);
+  }
+
+  const word=page.locator('#studyNextWord [lang=ar]');
+  const original=await word.textContent();
+  await page.locator('#studyNextWord').click();
+  const learned=await word.textContent();
+  expect(learned).not.toBe(original);
+  const rightAnswer=await page.evaluate(()=>quizRound.word);
+  await page.locator('#studyAnswer-'+rightAnswer).click();
+  await expect(page.locator('.study-feedback')).toContainText('נכון');
+
+  await expect(page.locator('.study-headline')).toHaveText(headline);
+  await page.locator('#studyTranslation').fill('צוותי הסיוע חילקו מים בעזה.');
+  await page.getByRole('button',{name:'בדיקת תרגום'}).click();
+  await expect(page.locator('.study-result')).toContainText('ציון 2 מתוך 3 XP');
+
+  const quote=page.locator('#studyNextQuote span').first();
+  const firstQuote=await quote.textContent();
+  await page.locator('#studyNextQuote').click();
+  const secondQuote=await quote.textContent();
+  expect(secondQuote).not.toBe(firstQuote);
+
+  await page.reload();
+  await expect(word).toHaveText(learned);
+  await expect(quote).toHaveText(secondQuote);
+  await expect(page.locator('.study-result')).toBeVisible();
+  expect(await page.evaluate(()=>dayXP(keyOf(new Date())))).toBe(4);
+  const study=await page.evaluate(()=>day(keyOf(new Date())).study);
+  expect(study.earned).toHaveLength(1);
+  expect(study.solved).toHaveLength(1);
+  await page.locator('#deckStudy').screenshot({path:test.info().outputPath('deck-study.png')});
 });
 test('deck rotates backgrounds and camera angles, and manual choice stops rotation',async({page})=>{
   const deck=page.locator('.captains-deck');
