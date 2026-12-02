@@ -266,8 +266,49 @@ test('a task, Arabic review and weekly insight open the next two treasures',asyn
     for(const width of [320,393,430]){
       await page.setViewportSize({width,height:852});
       expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-      await page.locator('.voyage-island>img').evaluateAll(images=>Promise.all(images.map(image=>image.decode())));
+      await page.locator('.voyage-island>img').evaluateAll(images=>Promise.all(images.map(image=>{image.loading='eager';return image.decode()})));
       await page.locator('#deckVoyage').screenshot({path:test.info().outputPath('voyage-'+width+'.png')});
     }
   }
+});
+
+test('weekly crew maneuvers become playable in order and are saved',async({page})=>{
+  await page.clock.setSystemTime(new Date('2026-12-05T19:00:00+02:00'));
+  await page.reload();
+  await page.evaluate(()=>{
+    const week=weekStart(new Date());
+    for(let offset=0;offset<=new Date().getDay();offset++){
+      const date=addDays(week,offset);
+      const entry=day(keyOf(date));
+      for(const block of blocksFor(date))entry.done[block.id]=true;
+      entry.water=2500;
+      entry.food=[{n:'meal',k:1550,p:115,q:'',src:'manual'}];
+    }
+    save();
+    render();
+  });
+  const move=page.locator('#voyageStrike');
+  await expect(move).toHaveText('ייצוב הספינה');
+  await move.click();
+  await expect(page.locator('.voyage-phases [data-phase=passed]')).toHaveCount(1);
+  await expect(page.locator('.voyage-phases [data-phase=active]')).toContainText('פריצת ההגנה');
+  await page.reload();
+  await expect(page.locator('.voyage-phases [data-phase=passed]')).toHaveCount(1);
+});
+test('the Gemini mentor receives aggregate counts and keeps private insights local',async({page})=>{
+  await page.evaluate(()=>{
+    localStorage.setItem('voyage-gemini-key','test-key');
+    S.cfg.aiConsent=true;
+    S.voyage.insights[keyOf(weekStart(new Date()))]='private journal note';
+    save();
+    render();
+  });
+  await page.route('https://generativelanguage.googleapis.com/**',async route=>{
+    const prompt=route.request().postDataJSON().contents[0].parts[0].text;
+    expect(prompt).toContain('Weekly completed counts:');
+    expect(prompt).not.toContain('private journal note');
+    await route.fulfill({json:{candidates:[{content:{parts:[{text:'{"advice":"בחרו צעד קטן אחד להיום."}'}]}}]}});
+  });
+  await page.locator('#voyageMentor').click();
+  await expect(page.locator('.voyage-line').last()).toHaveText('בחרו צעד קטן אחד להיום.');
 });

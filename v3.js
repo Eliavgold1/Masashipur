@@ -7,9 +7,9 @@ const ISLANDS = [
 ];
 
 const BATTLE_PHASES = [
-  {name:'כניסה לסערה',line:'מייצבים את הספינה באימון ובמעקב אחר מים וחלבון.',metrics:['workout','water','protein']},
-  {name:'פריצת ההגנה',line:'מוצאים פתח באמצעות תרגול ערבית, זמן בסטודיו וצעד במסע אישי.',metrics:['arabic','studio','goal']},
-  {name:'חילוץ הצוות',line:'פותחים נתיב הביתה בזמן משפחה ופעילות עם הילדים.',metrics:['family','kids']}
+  {name:'כניסה לסערה',move:'ייצוב הספינה',result:'הספינה התייצבה והצוות זיהה פתח בין הגלים.',line:'מייצבים את הספינה באימון ובמעקב אחר מים וחלבון.',metrics:['workout','water','protein']},
+  {name:'פריצת ההגנה',move:'פריצת המגן',result:'המגן נפל. עכשיו אפשר לפנות דרך לצוות.',line:'מוצאים פתח באמצעות תרגול ערבית, זמן בסטודיו וצעד במסע אישי.',metrics:['arabic','studio','goal']},
+  {name:'חילוץ הצוות',move:'חילוץ הצוות',result:'כל הצוות חזר לספינה. פרק הקרב נרשם ביומן.',line:'פותחים נתיב הביתה בזמן משפחה ופעילות עם הילדים.',metrics:['family','kids']}
 ];
 
 const MENTOR_FOCUS = {
@@ -19,7 +19,7 @@ const MENTOR_FOCUS = {
 };
 
 function normVoyage(raw){
-  const voyages={treasures:{},insights:{},mentorFocus:'next'};
+  const voyages={treasures:{},insights:{},battles:{},mentorFocus:'next'};
   for(const island of ISLANDS){
     const date=raw?.treasures?.[island.id];
     if(!date||!isDate(date))break;
@@ -28,6 +28,11 @@ function normVoyage(raw){
   for(const [key,note] of Object.entries(raw?.insights||{})){
     if(isDate(key)&&parse(key).getDay()===0&&typeof note==='string'&&note.trim()){
       voyages.insights[key]=note.trim().slice(0,400);
+    }
+  }
+  for(const [key,count] of Object.entries(raw?.battles||{})){
+    if(isDate(key)&&parse(key).getDay()===0&&Number.isInteger(count)&&count>0&&count<=BATTLE_PHASES.length){
+      voyages.battles[key]=count;
     }
   }
   if(Object.hasOwn(MENTOR_FOCUS,raw?.mentorFocus))voyages.mentorFocus=raw.mentorFocus;
@@ -52,15 +57,14 @@ function voyageProgress(today){
   };
 }
 
-function battlePhases(stats){
-  const phases=BATTLE_PHASES.map(phase=>{
+function battlePhases(stats,played){
+  return BATTLE_PHASES.map((phase,index)=>{
     const objectives=MS.filter(metric=>phase.metrics.includes(metric.id));
     const total=objectives.reduce((sum,metric)=>sum+metric.t,0);
     const hits=objectives.reduce((sum,metric)=>sum+Math.min(metric.t,stats.c[metric.id]||0),0);
-    return {...phase,total,hits};
+    const status=index<played?'passed':index===played?'active':'ahead';
+    return {...phase,total,hits,status,ready:status==='active'&&hits===total};
   });
-  const active=phases.findIndex(phase=>phase.hits<phase.total);
-  return phases.map((phase,index)=>({...phase,status:active===-1||index<active?'passed':index===active?'active':'ahead'}));
 }
 
 function voyageMarkup(progress){
@@ -77,14 +81,33 @@ function voyageMarkup(progress){
 }
 
 function battleMarkup(week,stats){
-  const boss=bossFor(week);
+  const boss=bossFor(week),key=keyOf(week),played=S.voyage.battles[key]||0;
+  const journal=Object.entries(S.voyage.battles)
+    .filter(([date,count])=>date<=key&&count===BATTLE_PHASES.length)
+    .sort(([a],[b])=>b.localeCompare(a));
   return '<div class="voyage-battle"><img src="assets/img/boss-'+boss.id+(stats.beaten?'-defeated':'')+'.webp" alt="">'+
-    '<div><h3>'+esc(boss.name)+'</h3><p>'+ (stats.beaten?'הצוות עבר את כל שלבי הקרב.':'כל משימה שהושלמה השבוע נספרת בשלב שלה, גם אם השלב עוד לפניך.')+'</p></div></div>'+
-    '<ol class="voyage-phases">'+battlePhases(stats).map(phase=>
-      '<li data-phase="'+phase.status+'"><h4>'+phase.name+'</h4><p>'+phase.line+'</p>'+
-      '<progress value="'+phase.hits+'" max="'+phase.total+'" aria-label="'+phase.name+'"></progress>'+
-      '<span class="sub">'+(phase.status==='passed'?'הושלם':phase.status==='active'?'השלב הנוכחי':'בהמשך')+' · '+phase.hits+' מתוך '+phase.total+'</span></li>'
-    ).join('')+'</ol>';
+    '<div><h3>'+esc(boss.name)+'</h3><p>'+ (played===BATTLE_PHASES.length?'הקרב נרשם ביומן הספינה.':'משימות השבוע מכינות את המהלך של כל שלב.')+'</p></div></div>'+
+    '<ol class="voyage-phases">'+battlePhases(stats,played).map((phase,index)=>{
+      const confirmed=phase.status==='passed';
+      const status=confirmed?'הושלם':phase.ready?'מוכנים למהלך':phase.status==='active'?'השלב הנוכחי':'בהמשך';
+      return '<li data-phase="'+phase.status+'"><h4>'+phase.name+'</h4><p>'+phase.line+'</p>'+
+        '<progress value="'+phase.hits+'" max="'+phase.total+'" aria-label="'+phase.name+'"></progress>'+
+        '<span class="sub">'+status+' · '+phase.hits+' מתוך '+phase.total+'</span>'+
+        (confirmed?'<p class="voyage-phase-result">'+phase.result+'</p>':
+          phase.ready?'<button class="deck-action" id="voyageStrike" type="button" data-act="v3strike" data-v="'+index+'">'+phase.move+'</button>':'')+'</li>';
+    }).join('')+'</ol>'+
+    (journal.length?'<details id="voyageBattleJournal" '+($('#voyageBattleJournal')?.open?'open':'')+'><summary>יומן הקרבות ('+journal.length+')</summary>'+
+      '<ul class="voyage-library">'+journal.map(([date])=>'<li>'+esc(bossFor(parse(date)).name)+' · '+fmtDay(parse(date))+' · '+parse(date).getFullYear()+'</li>').join('')+'</ul></details>':'');
+}
+
+function strikeVoyage(index){
+  const week=weekStart(new Date()),key=keyOf(week);
+  const phase=battlePhases(weekStats(week),S.voyage.battles[key]||0)[index];
+  if(!phase?.ready)return;
+  S.voyage.battles[key]=index+1;
+  save();
+  reactVoyage('battle',null,phase.result);
+  $('#voyageBattleTitle').focus({preventScroll:true});
 }
 
 function bondScene(member){
@@ -109,7 +132,7 @@ function renderVoyage(){
     '<p class="sub">'+(S.crew.friendship[member.id]||0)+' ימי חברות</p>'+
     '<div class="study-actions"><button type="button" class="deck-action" id="voyageTalk" data-act="v3talk">לדבר עם הקצין הראשון</button>'+
     '<button type="button" class="deck-action deck-action-soft" data-act="screen" data-v="shipyard">צוות הספינה</button></div>'+
-    '<p class="study-inset voyage-line" id="voyageDialogue" role="status">'+esc(voyageDialogue?.id===member.id?voyageDialogue.line:'')+'</p>'+
+    '<p class="study-inset voyage-line" id="voyageDialogue">'+esc(voyageDialogue?.id===member.id?voyageDialogue.line:'')+'</p>'+
     '<h3>מנטור המסע</h3><label for="voyageMentorFocus">מה יעזור לך היום?</label>'+
     '<select id="voyageMentorFocus">'+Object.entries(MENTOR_FOCUS).map(([id,option])=>
       '<option value="'+id+'" '+(S.voyage.mentorFocus===id?'selected':'')+'>'+option.label+'</option>').join('')+'</select>'+
@@ -150,9 +173,9 @@ function jumpVoyage(id){
   title?.focus({preventScroll:true});
 }
 
-function reactVoyage(kind,id){
+function reactVoyage(kind,id,result){
   const member=crewMember(S.crew.selected);
-  const line=kind==='treasure'?'עוד אוצר נכנס ליומן המסע. נשמור עליו לסיבוב הבא.':
+  const line=kind==='battle'?result:kind==='treasure'?'עוד אוצר נכנס ליומן המסע. נשמור עליו לסיבוב הבא.':
     kind==='arabic'?'מילה חדשה נותנת לנו עוד סימן לקרוא במפה.':
     kind==='quote'?'ניקח את הרעיון הזה איתנו להפלגה הבאה.':
     kind==='closed'?'היומן סגור. נשמור את מה שלמדנו להפלגה הבאה.':
@@ -160,6 +183,10 @@ function reactVoyage(kind,id){
   voyageDialogue={id:member.id,line};
   const tap=$('[data-act="decktap"][data-v="mate"]');
   if(tap)playDeckTap(tap);
+  if(kind==='battle'){
+    const bossTap=$('[data-act="decktap"][data-v="boss"]');
+    if(bossTap)playDeckTap(bossTap);
+  }
   renderVoyage();
   if(activeScreen==='deck'){
     const status=$('#deckVoyageReaction');
@@ -171,6 +198,7 @@ function reactVoyage(kind,id){
 function voyageAction(action,target){
   if(action==='v3jump'){jumpVoyage(target.dataset.v);return}
   if(action==='v3talk'){reactVoyage('talk','voyageTalk');return}
+  if(action==='v3strike'){strikeVoyage(Number(target.dataset.v));return}
   if(action==='v3mentor'){askVoyageMentor();return}
   if(action!=='v3treasure')return;
   const index=ISLANDS.findIndex(island=>island.id===target.dataset.v);
@@ -180,9 +208,7 @@ function voyageAction(action,target){
   S.voyage.treasures[island.id]=today;
   save();
   reactVoyage('treasure');
-  const heading=$('#voyageTitle');
-  heading.tabIndex=-1;
-  heading.focus({preventScroll:true});
+  $('#voyageTitle').focus({preventScroll:true});
 }
 
 function localMentor(focus){

@@ -35,14 +35,19 @@ test('world progress lifts from real saved missions, learning, insight and frien
 });
 test('battle stages count each underlying completed objective once',()=>{
   const r=app();
-  const status="battlePhases({c:stats}).map(p=>p.status).join(',')";
-  r("const stats={arabic:100,studio:100,goal:100}");
+  const status="battlePhases({c:stats},played).map(p=>p.status).join(',')";
+  r("const stats={arabic:100,studio:100,goal:100};let played=0");
   assert.equal(r(status),'active,ahead,ahead');
+  assert.equal(r("battlePhases({c:stats},played).some(p=>p.ready)"),false);
   r("Object.assign(stats,{workout:100,water:100,protein:100})");
-  assert.equal(r(status),'passed,passed,active');
+  assert.equal(r("battlePhases({c:stats},played).findIndex(p=>p.ready)"),0);
+  r("played=1");
+  assert.equal(r(status),'passed,active,ahead');
+  assert.equal(r("battlePhases({c:stats},played).findIndex(p=>p.ready)"),1);
   r("Object.assign(stats,{family:100,kids:100})");
+  r("played=3");
   assert.equal(r(status),'passed,passed,passed');
-  assert.equal(r("battlePhases({c:stats}).every(p=>p.hits===p.total)"),true);
+  assert.equal(r("battlePhases({c:stats},played).every(p=>p.hits===p.total&&!p.ready)"),true);
 });
 test('Arabic review prioritizes misses until a later success',()=>{
   const r=app();
