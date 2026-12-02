@@ -84,16 +84,27 @@ function studyStatus(area){
   return feedbackArea===area?`<p class="study-feedback" role="status">${esc(studyFeedback)}</p>`:'';
 }
 
+function studyCardHeading(icon,title,detail=''){
+  return `<header class="study-card-heading">
+    <span class="next-quest-icon"><img src="${icon}" alt=""></span>
+    <div><h3>${title}</h3>${detail?`<p class="sub">${detail}</p>`:''}</div>
+  </header>`;
+}
+
 function studyNewsMarkup(study){
   const grade=study?.grade;
   const source=grade?.headline?grade:manualHeadline?null:studyFeed;
   const headline=source?.headline;
   const available=!!getKey()&&S.cfg.aiConsent;
   return `<article class="study-card">
-    <h3>כותרת לתרגום מעזה</h3>
-    ${headline?`<p class="study-headline" lang="ar" dir="rtl">${esc(headline)}</p>
-      ${source.link?`<a href="${esc(source.link)}" target="_blank" rel="noopener noreferrer">הפוסט המקורי באל־ג׳זירה בטלגרם</a>`:''}
-      ${source.published?`<p class="sub">פורסם ב־${esc(new Date(source.published).toLocaleDateString('he-IL',{timeZone:'Asia/Jerusalem'}))}</p>`:''}`:
+    ${studyCardHeading('assets/img/icon-work.webp','כותרת לתרגום מעזה')}
+    ${headline?`<div class="study-inset">
+      <p class="study-headline" lang="ar" dir="rtl">${esc(headline)}</p>
+      <div class="study-source">
+        ${source.link?`<a href="${esc(source.link)}" target="_blank" rel="noopener noreferrer">המקור בטלגרם</a>`:''}
+        ${source.published?`<span class="sub">פורסם ב־${esc(new Date(source.published).toLocaleDateString('he-IL',{timeZone:'Asia/Jerusalem'}))}</span>`:''}
+      </div>
+    </div>`:
       `<p class="sub">${studyFeedStatus==='loading'?'טוען כותרת מהטלגרם…':'אפשר להדביק כותרת בערבית מהבדיקה היומית שלך.'}</p>`}
     ${grade?`<div class="study-result"><b>ציון ${grade.score} מתוך ${TRANSLATION_MAX} XP</b>
       <p>${esc(grade.feedback)}</p><p><strong>תרגום מוצע</strong> · ${esc(grade.example)}</p></div>`:
@@ -101,11 +112,12 @@ function studyNewsMarkup(study){
         ${headline?'':`<label for="studyHeadline">כותרת בערבית</label><textarea id="studyHeadline" name="headline" lang="ar" dir="rtl" maxlength="280" rows="2" required>${esc(headlineDraft)}</textarea>`}
         <label for="studyTranslation">תרגום לעברית</label>
         <textarea id="studyTranslation" name="translation" maxlength="560" rows="3" required>${esc(translationDraft)}</textarea>
-        <div class="row-btns">
-          <button type="submit" class="btn sea" ${busy.translation||!available?'disabled':''}>${busy.translation?'בודק…':'בדיקת תרגום'}</button>
-          ${studyFeed?`<button type="button" class="btn soft" id="studyHeadlineSource" data-act="studysource">${manualHeadline?'חזרה לכותרת מטלגרם':'הדבקה מהבדיקה שלי'}</button>`:''}
-          ${available?'<span class="sub">נשלחים ל־Gemini הכותרת והתרגום בלבד.</span>':'<button class="btn soft" type="button" data-act="screen" data-v="settings">הגדרות Gemini</button>'}
+        <div class="study-actions">
+          <button type="submit" class="deck-action" ${busy.translation||!available?'disabled':''}>${busy.translation?'בודק…':'בדיקת תרגום'}</button>
+          ${studyFeed?`<button type="button" class="deck-action deck-action-soft" id="studyHeadlineSource" data-act="studysource">${manualHeadline?'חזרה לכותרת מטלגרם':'הדבקה מהבדיקה שלי'}</button>`:''}
+          ${available?'':'<button class="deck-action deck-action-soft" type="button" data-act="screen" data-v="settings">הגדרות Gemini</button>'}
         </div>
+        ${available?'<p class="sub">נשלחים ל־Gemini הכותרת והתרגום בלבד.</p>':''}
       </form>`}
     ${studyStatus('news')}
   </article>`;
@@ -122,27 +134,33 @@ function renderStudy(){
   const quiz=quizRound;
   const focus=document.activeElement;
   const focusId=host.contains(focus)?focus.id:'';
-  host.innerHTML=`<h2>לומדים על הסיפון</h2><div class="study-grid">
-    <article class="study-card"><h3>מילה יומית בערבית</h3>
+  host.innerHTML=`<div class="weekly-heading"><h2 id="deckStudyTitle">לומדים על הסיפון</h2></div>
+  <div class="study-grid">
+    <article class="study-card">
+      ${studyCardHeading('assets/img/icon-arabic.webp','מילה יומית בערבית','1 XP למילה חדשה')}
       <button id="studyNextWord" class="study-word" type="button" data-act="studyword" aria-label="המילה הבאה בערבית">
-        <span lang="ar" dir="rtl">${word}</span><span dir="ltr">${reading}</span><strong>${meaning}</strong>
-        <span class="study-hint">לחיצה למילה הבאה · מילה חדשה מזכה ב־1 XP</span>
+        <span class="study-inset study-vocab">
+          <span lang="ar" dir="rtl">${word}</span><strong>${meaning}</strong>
+          <span class="study-reading" dir="ltr">${reading}</span>
+        </span>
+        <span class="deck-action">למילה הבאה</span>
       </button>${studyStatus('word')}
     </article>
-    <article class="study-card"><h3>משחק תרגום</h3>
-      ${quiz?`<p class="study-question" lang="ar" dir="rtl">${WORD_BANK[quiz.word][0]}</p>
-        <div class="study-answers">${quiz.options.map(id=>`<button type="button" class="btn soft" id="studyAnswer-${id}" data-act="studyanswer" data-v="${id}" ${quiz.answered?'disabled':''}
+    <article class="study-card">
+      ${studyCardHeading('assets/img/icon-xp.webp','משחק תרגום',`עד ${DAILY_QUIZ_XP} XP ביום למילים שונות`)}
+      ${quiz?`<p class="study-inset study-question" lang="ar" dir="rtl">${WORD_BANK[quiz.word][0]}</p>
+        <div class="study-answers">${quiz.options.map(id=>`<button type="button" class="deck-action deck-action-soft" id="studyAnswer-${id}" data-act="studyanswer" data-v="${id}" ${quiz.answered?'disabled':''}
           ${quiz.answered&&id===quiz.word?'data-correct="true"':''}>${WORD_BANK[id][2]}</button>`).join('')}</div>
-        ${quiz.answered?'<button type="button" class="btn soft" id="studyNextQuiz" data-act="studyquiz">השאלה הבאה</button>':''}
-        <p class="sub">עד ${DAILY_QUIZ_XP} XP ליום על תשובות נכונות למילים שונות.</p>`:
+        ${quiz.answered?'<button type="button" class="deck-action" id="studyNextQuiz" data-act="studyquiz">השאלה הבאה</button>':''}`:
         '<p class="sub">עבור למילה הבאה כדי להתחיל לתרגל את המילים שראית.</p>'}
       ${studyStatus('quiz')}
     </article>
     ${studyNewsMarkup(study)}
-    <article class="study-card"><h3>דמות השבוע · ${esc(voice.name)}</h3>
+    <article class="study-card">
+      ${studyCardHeading('assets/img/icon-quote.webp','דמות השבוע',esc(voice.name))}
       <p class="sub">${esc(voice.bio)}</p>
       <button type="button" class="study-quote" id="studyNextQuote" data-act="studyquote" aria-label="הציטוט הבא של דמות השבוע">
-        <span>״${esc(quote)}״</span><span class="study-hint">לחיצה לציטוט הבא</span>
+        <span class="study-inset">״${esc(quote)}״</span><span class="deck-action">לציטוט הבא</span>
       </button>
       <a href="${esc(link)}" target="_blank" rel="noopener noreferrer">${esc(work)}</a>
     </article>

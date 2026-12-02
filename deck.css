@@ -198,11 +198,11 @@ img:has(+ .deck-sprite-video[data-motion-once][data-ready]){opacity:0}
   margin-top:-1px;border:1px solid var(--deck-rim);border-radius:19px 19px 25px 25px;
   background:var(--deck-sand);color:var(--deck-ink);box-shadow:inset 0 2px #fff5dc62
 }
-.next-quest{
-  display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:clamp(8px,2vw,22px);
+.next-quest,.study-card{
   padding:clamp(8px,1.35vw,15px);background:var(--deck-paper);border:1px solid var(--deck-rim);
   border-radius:17px;box-shadow:inset 0 2px #fdf4da75,0 3px 0 var(--deck-rim)
 }
+.next-quest{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:clamp(8px,2vw,22px)}
 .next-quest-icon{
   width:clamp(42px,11vw,76px);aspect-ratio:1;display:grid;place-items:center;border-radius:13px;
   background:linear-gradient(#f0c27b,#ca894c);box-shadow:inset 0 2px #ffe4a4,inset 0 -3px #8c4c2770
@@ -332,29 +332,49 @@ img:has(+ .deck-sprite-video[data-motion-once][data-ready]){opacity:0}
   .weekly-categories{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:8px}
 }
 
-/* The learning cards share the deck console palette. */
-.deck-study{margin-top:18px;padding:16px;background:var(--deck-sand);color:var(--deck-ink);border:1px solid var(--deck-rim);border-radius:20px}
-.deck-study>h2{font-size:clamp(1.2rem,4vw,1.65rem);margin:0 0 12px}
-.study-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.study-card{padding:14px;background:var(--deck-paper);border:1px solid var(--deck-rim);border-radius:14px;overflow-wrap:anywhere}
-.study-card h3{font-size:1.08rem;margin:0 0 8px}
-.study-card p{margin:7px 0}
-.study-card .sub,.study-hint{color:var(--deck-muted)}
-.study-card a{color:#f9d8ad;display:inline-block;text-underline-offset:3px}
-.study-word,.study-quote{width:100%;display:grid;gap:5px;text-align:start;border:1px solid var(--deck-rim);background:var(--deck-sand);color:inherit;border-radius:10px;padding:9px 11px}
-.study-word [lang=ar],.study-question{font-size:1.65rem;font-weight:750}
-.study-word [dir=ltr]{justify-self:start}
-.study-hint,.study-feedback{font-size:.87rem}
-.study-answers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:5px 0}
-.study-answers [data-correct=true]{color:#fff;background:#21533c;opacity:1}
-.study-card textarea{display:block;width:100%;border:1px solid var(--deck-rim);border-radius:9px;background:var(--deck-sand);color:inherit;padding:8px;font:inherit;margin:5px 0 8px}
+.deck-study{margin-block:16px 0;gap:0}
+.study-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding-block:4px}
+.study-card{display:grid;align-content:start;gap:10px;padding:clamp(12px,2vw,18px);overflow-wrap:anywhere}
+.study-card-heading{display:flex;align-items:center;gap:10px}
+.study-card-heading .next-quest-icon{width:44px;flex:none;border-radius:11px}
+.study-card h3{font-size:1.07rem}
+.study-card p{margin:0}
+.study-card .sub,.study-reading{color:var(--deck-muted)}
+.study-card a{color:#f9d8ad;line-height:1.4;text-underline-offset:3px}
+.study-source,.study-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.study-source{margin-block-start:5px;font-size:.85rem}
+.study-source:empty{display:none}
+.study-actions{margin-block-end:8px;gap:8px}
+.study-inset,.study-card textarea{
+  border:1px solid var(--deck-rim);border-radius:12px;background:var(--deck-sand);
+  color:inherit;padding:9px 12px;box-shadow:inset 0 2px 0 #07091450
+}
+.study-word,.study-quote{
+  width:100%;display:grid;justify-items:start;gap:10px;text-align:start;
+  border:0;background:none;padding:0
+}
+.study-word .deck-action,.study-quote .deck-action{display:inline-grid;place-items:center}
+.study-word:hover .deck-action,.study-quote:hover .deck-action{filter:brightness(1.12)}
+.study-word .study-inset,.study-quote .study-inset{width:100%}
+.study-vocab{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 10px}
+.study-word [lang=ar],.study-question{font-size:1.65rem;font-weight:750;line-height:1.4}
+.study-reading{grid-column:1/-1;justify-self:start;font-size:.9rem}
+.study-headline{font-size:1.15rem;line-height:1.65}
+.study-feedback{font-size:.87rem}
+.study-feedback:empty{display:none}
+.study-answers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.study-card .deck-action:disabled{opacity:.6}
+body[data-active-screen=deck] .study-answers [data-correct=true]{
+  color:#fff;background:#21533c;border-color:#508066;box-shadow:0 2px 0 #183c2b;opacity:1
+}
+#studyNextQuiz{justify-self:start}
+.study-card textarea{display:block;width:100%;font:inherit;margin:4px 0 9px;resize:vertical}
 .study-card label{font-size:.9rem;font-weight:700}
-.study-feedback:empty{margin:0}
-.study-result{padding:8px;border-inline-start:3px solid #b5eac4}
+.study-result{display:grid;gap:5px;padding:9px 12px;background:var(--deck-sand);border-radius:12px;border-inline-start:3px solid #b5eac4}
 .deck-tap{position:absolute;inset:8% 7%;border:0;background:transparent;pointer-events:auto;color:#ffc288;padding:0}
 .deck-tap[data-v=mate]{color:#96e9df}.deck-tap[data-v=boss]{color:#ff8bb1}
 .deck-tap span{position:absolute;inset:20%;opacity:0;border:2px solid currentColor;border-radius:50%;box-shadow:0 0 18px currentColor,inset 0 0 14px currentColor;pointer-events:none}
 .deck-tap-active span{animation:deck-tap-ripple .6s ease-out both}
 @keyframes deck-tap-ripple{from{opacity:.85;transform:scale(.42)}to{opacity:0;transform:scale(1.35)}}
 @media(prefers-reduced-motion:reduce){.deck-tap-active span{animation:none;opacity:.55}}
-@media(max-width:620px){.deck-study{margin-inline:12px;padding:12px}.study-grid{grid-template-columns:1fr}}
+@media(max-width:620px){.deck-study{margin-inline:12px;border-radius:19px}.study-grid{grid-template-columns:1fr;gap:12px}}
