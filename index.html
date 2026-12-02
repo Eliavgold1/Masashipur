@@ -299,8 +299,6 @@ label{font-weight:600;font-size:14px;display:grid;gap:6px}
 .settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px 20px}
 .settings .full{grid-column:1/-1}
 .hint{font-size:13px;color:var(--mut);font-weight:400}
-.foot{color:var(--on-ground-mut);font-size:13px;padding-bottom:40px}
-.foot .wrap{max-width:1240px}
 .bob{animation:bob 3.2s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
 @keyframes bob{50%{transform:translateY(-3px) rotate(-2.5deg)}}
 
@@ -329,8 +327,8 @@ label{font-weight:600;font-size:14px;display:grid;gap:6px}
 .chip{font-size:13px;gap:8px;padding:6px 12px}
 }
 </style>
-<link rel="stylesheet" href="deck.css?v=19">
-<link rel="stylesheet" href="v3.css?v=19">
+<link rel="stylesheet" href="deck.css?v=21">
+<link rel="stylesheet" href="v3.css?v=21">
 </head>
 <body>
 <a class="skip-link" href="#appMain">דילוג לתוכן</a>
@@ -387,12 +385,13 @@ label{font-weight:600;font-size:14px;display:grid;gap:6px}
 </header>
 
 <main id="appMain" tabindex="-1">
-<p id="deckVoyageReaction" class="deck-voyage-reaction" role="status"></p>
+<aside id="deckVoyageReaction" class="deck-voyage-reaction" aria-label="תגובה מהצוות" hidden></aside>
 <section class="screen band" id="screen-deck" data-screen="deck" aria-label="סיפון הקפטן">
   <div class="wrap">
     <div id="captainsDeck"></div>
     <dialog id="deckStation" class="deck-station" aria-labelledby="deckStationTitle">
       <header class="station-header"><h2 id="deckStationTitle"></h2><button type="button" class="round" data-act="stationclose" aria-label="חזרה לסיפון">×</button></header>
+      <div class="station-content">
       <section id="deckVoyage" class="deck-console deck-voyage"></section>
       <section id="deckStudy" class="deck-console deck-study"></section>
       <section id="crewCabin" class="deck-console deck-voyage" aria-label="חדר הצוות"></section>
@@ -413,6 +412,8 @@ label{font-weight:600;font-size:14px;display:grid;gap:6px}
         <button type="button" class="deck-action deck-action-soft" data-act="screen" data-v="tasks">משימות היום</button>
       </nav>
       </div>
+      </div>
+      <aside id="stationVoyageReaction" class="deck-voyage-reaction station-reaction" aria-label="תגובה מהצוות" hidden></aside>
     </dialog>
   </div>
 </section><section class="screen band" id="screen-tasks" data-screen="tasks" aria-label="משימות היום" hidden><div class="wrap">    <section class="clay card">
@@ -424,18 +425,50 @@ label{font-weight:600;font-size:14px;display:grid;gap:6px}
           <select id="conflict"><option value="asis">להשאיר כמו שכתוב ולסמן התנגשות</option><option value="early">אימון 7:00–8:00, שגרת הבוקר עוברת ל־6:30</option><option value="late">אימון 8:00–9:00, העבודה מתחילה ב־9:00 בימים האלה</option></select></label>
         <div>משימה נפתחת חצי שעה לפני הזמן שלה. את שעות העבודה מסמנים מ־17:00. ימים עתידיים נעולים, וימים שעברו אפשר להשלים.</div>
         <div>זמנים שהשלמתי בעצמי כי לא הופיעו בבריף: שגרת בוקר ב־7:00 (ב־8:00 בשישי ושבת), בלוקים של הסטודיו בשני, רביעי וחמישי 19:00–20:30, זמן משפחה בשישי 16:00–21:00 ובשבת 10:00–20:00.</div>
-        <div><button class="btn soft" data-act="reset" id="resetBtn">איפוס כל ההתקדמות</button></div>
       </div></details>
     </section>
-</div></section><section class="screen band" id="screen-kitchen" data-screen="kitchen" aria-label="יומן המטבח" hidden><div class="wrap"><section class="clay card" id="food"></section></div></section><section class="screen band" id="screen-voyages" data-screen="voyages" aria-label="מסעות" hidden><div class="wrap"><h2 class="screen-title">המסעות שלנו</h2><section class="band mapband"><div class="wrap"><div class="fig" id="mapfig"><video id="seaVid" poster="assets/sea-poster.jpg" muted loop playsinline preload="none" aria-hidden="true"><source src="assets/sea-loop.mp4" type="video/mp4"><source src="assets/sea-loop.webm" type="video/webm"></video><div class="chip" id="chip"></div><svg id="map" role="img" aria-label="מפת המסע השבועית"></svg></div></div></section>
+</div></section>
+<section class="screen band" id="screen-kitchen" data-screen="kitchen" aria-label="יומן המטבח" hidden>
+  <div class="wrap">
+    <section class="clay card" id="food"></section>
+    <details class="kitchen-note"><summary>יעדי התזונה וההערכות</summary><p>ערכי המזון בהוספה המהירה הם בקירוב. יעדים יומיים: 1,500–1,600 קלוריות, 110–120 גרם חלבון ו־2.5 ליטר מים.</p></details>
+  </div>
+</section>
+<section class="screen band" id="screen-voyages" data-screen="voyages" aria-label="מסעות" hidden>
+  <div class="wrap">
+    <h2 class="screen-title">המסעות שלנו</h2>
+    <div class="screen-picker" role="group" aria-label="תצוגה במסעות">
+      <button type="button" data-act="screenpanel" data-v="weekly" aria-pressed="true" aria-controls="weeklyVoyage">השבוע</button>
+      <button type="button" data-act="screenpanel" data-v="goals" aria-pressed="false" aria-controls="goals">יעדים אישיים</button>
+      <button type="button" data-act="screenpanel" data-v="weekend" aria-pressed="false" aria-controls="weekend">סוף השבוע</button>
+    </div>
+    <div id="weeklyVoyage">
+      <div class="mapband"><div class="fig" id="mapfig"><video id="seaVid" poster="assets/sea-poster.jpg" muted loop playsinline preload="none" aria-hidden="true"><source src="assets/sea-loop.mp4" type="video/mp4"><source src="assets/sea-loop.webm" type="video/webm"></video><div class="chip" id="chip"></div><svg id="map" role="img" aria-label="מפת המסע השבועית"></svg></div></div>
+      <section class="clay card" id="bosscard"></section>
+    </div>
+    <section class="clay card" id="goals" hidden></section>
+    <section class="clay card" id="weekend" hidden></section>
+  </div>
+</section>
+<section class="screen band" id="screen-shipyard" data-screen="shipyard" aria-label="המספנה והצוות" hidden>
+  <div class="wrap">
+    <h2 class="screen-title">המספנה</h2>
+    <div class="screen-picker" role="group" aria-label="תצוגה במספנה">
+      <button type="button" data-act="screenpanel" data-v="equipment" aria-pressed="true" aria-controls="shipEquipment">ציוד ואספקה</button>
+      <button type="button" data-act="screenpanel" data-v="crew" aria-pressed="false" aria-controls="crewRoster">הצוות</button>
+    </div>
+    <section class="clay card" id="shipEquipment">
+      <div class="hd"><h3>חנות הספינה</h3></div>
+      <div class="equipped-items" id="equippedItems" role="group" aria-label="ציוד בשימוש"></div>
+      <div class="tabs" id="tabs" role="group" aria-label="קטגוריה"></div>
+      <div class="items" id="items"></div>
+    </section>
+    <section class="clay card" id="crewRoster" hidden></section>
+  </div>
+</section>
 
-<section class="clay card" id="bosscard"></section><section class="clay card" id="goals"></section><section class="clay card" id="weekend"></section></div></section><section class="screen band" id="screen-shipyard" data-screen="shipyard" aria-label="המספנה והצוות" hidden><div class="wrap"><section class="clay card" id="crewRoster"></section><section class="band shop"><div class="wrap"><div class="clay card">
-  <div class="hd"><div><h2>המספנה</h2><div class="sub">זהב קונה ציוד, מראה ויכולות. כל 2 XP שווים מטבע זהב, וכל בוס מפיל 100.</div></div><div class="tabs" id="tabs" role="group" aria-label="קטגוריה"></div></div>
-  <div class="items" id="items"></div>
-</div></div></section>
-
-</div></section><section class="screen band" id="screen-settings" data-screen="settings" aria-label="הגדרות וגיבוי" hidden><div class="wrap"><section class="band shop" id="settings-band"><div class="wrap"><div class="clay card">
-  <div class="hd"><div><h2>הגדרות וגיבוי</h2><div class="sub">כל מה שכאן נשמר רק בדפדפן הזה. שום פרט אישי לא נכנס לקוד של האפליקציה.</div></div></div>
+<section class="screen band" id="screen-settings" data-screen="settings" aria-label="הגדרות וגיבוי" hidden><div class="wrap"><section class="shop" id="settings-band"><div class="wrap"><div class="clay card">
+  <div class="hd"><div><h2>הגדרות וגיבוי</h2><div class="sub">כל מה שכאן נשמר רק בדפדפן הזה. שום פרט אישי לא נכנס לקוד של האפליקציה.</div></div><span class="sub">גרסה 3.1</span></div>
   <form class="settings" id="cfgForm"><label class="full consent"><input id="c-consent" type="checkbox">אישור שימוש ב־Gemini בבקשות שאבחר להפעיל. מזון שולח את הטקסט שהקלדתי; תוכניות ורעיונות שולחים מטרות, ציוד, גילאים, תחומי עניין ואזור שהזנתי. מנטור המסע שולח את נושא ההכוונה ומספרי ההתקדמות השבועיים. אין צורך בשמות או בכתובת מדויקת. המפתח נשמר בדפדפן ללא הצפנה ואינו נכלל בגיבוי. אפשר למחוק אותו ולבטל שיתוף בכל רגע.</label>
     <label for="c-key">מפתח Gemini API<input id="c-key" type="password" autocomplete="off" dir="ltr" placeholder="להדביק מפתח מ־Google AI Studio"><span class="hint" id="keyState"></span></label>
     <label for="c-model">מודל Gemini<input id="c-model" autocomplete="off" dir="ltr"><span class="hint">אם גוגל מוציאה את המודל משימוש, מעדכנים כאן לשם הנוכחי מ־AI Studio.</span></label>
@@ -451,18 +484,19 @@ label{font-weight:600;font-size:14px;display:grid;gap:6px}
   <h3 class="wk-h">גיבוי</h3>
   <div class="hint">ההתקדמות נשמרת רק בדפדפן הזה. כדאי לייצא גיבוי מדי פעם ולייבא אותו במכשיר אחר. המפתח לא נכלל בגיבוי.</div>
   <div class="row-btns"><button class="btn sea" data-act="export">ייצוא גיבוי</button><button class="btn soft" data-act="importpick">ייבוא גיבוי</button><input id="importFile" type="file" accept="application/json,.json" hidden><span id="importAsk"></span></div>
+  <details class="settings-reset"><summary>איפוס נתונים</summary><button class="btn soft" data-act="reset" id="resetBtn">איפוס כל ההתקדמות</button></details>
 </div></div></section>
 
-</div></section></main><nav class="bottom-nav" aria-label="ניווט ראשי"><button data-act="screen" data-v="deck" aria-controls="screen-deck" aria-current="page"><img src="assets/img/ship-drift.webp" alt=""><span>סיפון</span></button><button data-act="screen" data-v="tasks" aria-controls="screen-tasks" ><img src="assets/img/icon-quote.webp" alt=""><span>משימות</span></button><button data-act="screen" data-v="kitchen" aria-controls="screen-kitchen" ><img src="assets/img/icon-food.webp" alt=""><span>מטבח</span></button><button data-act="screen" data-v="voyages" aria-controls="screen-voyages" ><img src="assets/img/island-sun.webp" alt=""><span>מסעות</span></button><button data-act="screen" data-v="shipyard" aria-controls="screen-shipyard" ><img src="assets/img/ship-coral.webp" alt=""><span>מספנה</span></button></nav><dialog id="recruitEvent" class="recruit-event" aria-labelledby="recruitTitle"></dialog><footer class="band foot"><div class="wrap">ערכי המזון בהוספה המהירה הם בקירוב. יעדים יומיים: 1,500–1,600 קלוריות, 110–120 גרם חלבון, 2.5 ליטר מים. תוכניות האימון הן הכוונה כללית: מתאימים את המשקלים לרמה שלך ועוצרים אם משהו כואב.</div></footer>
+</div></section></main><nav class="bottom-nav" aria-label="ניווט ראשי"><button data-act="screen" data-v="deck" aria-controls="screen-deck" aria-current="page"><img src="assets/img/ship-drift.webp" alt=""><span>סיפון</span></button><button data-act="screen" data-v="tasks" aria-controls="screen-tasks" ><img src="assets/img/icon-quote.webp" alt=""><span>משימות</span></button><button data-act="screen" data-v="kitchen" aria-controls="screen-kitchen" ><img src="assets/img/icon-food.webp" alt=""><span>מטבח</span></button><button data-act="screen" data-v="voyages" aria-controls="screen-voyages" ><img src="assets/img/island-sun.webp" alt=""><span>מסעות</span></button><button data-act="screen" data-v="shipyard" aria-controls="screen-shipyard" ><img src="assets/img/ship-coral.webp" alt=""><span>מספנה</span></button></nav><dialog id="recruitEvent" class="recruit-event" aria-labelledby="recruitTitle"></dialog>
 
-<script src="crew.js?v=19"></script>
-<script src="deck.js?v=19"></script>
-<script src="study-content.js?v=19"></script>
-<script src="study.js?v=19"></script>
-<script src="v3.js?v=19"></script>
-<script src="adventure.js?v=19"></script>
-<script src="academy.js?v=19"></script>
-<script src="inspiration.js?v=19"></script>
-<script src="app.js?v=19"></script>
+<script src="crew.js?v=21"></script>
+<script src="deck.js?v=21"></script>
+<script src="study-content.js?v=21"></script>
+<script src="study.js?v=21"></script>
+<script src="v3.js?v=21"></script>
+<script src="adventure.js?v=21"></script>
+<script src="academy.js?v=21"></script>
+<script src="inspiration.js?v=21"></script>
+<script src="app.js?v=21"></script>
 </body>
 </html>

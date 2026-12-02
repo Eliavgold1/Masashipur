@@ -46,9 +46,13 @@ test('mobile keeps all three characters above the controls at phone widths',asyn
         const footer=scene.querySelector('.deck-scene-footer').getBoundingClientRect().top;
         const boss=scene.querySelector('.deck-boss-label').getBoundingClientRect();
         const controls=scene.querySelector('.deck-scene-controls').getBoundingClientRect();
+        const title=scene.querySelector('#deckTitle').getBoundingClientRect();
+        const shortcuts=[...scene.querySelectorAll('.deck-shortcuts button')].map(el=>el.getBoundingClientRect());
         const art=[...scene.querySelectorAll('.deck-actor,.deck-boss-art')].map(el=>el.getBoundingClientRect());
         return {
           noOverflow:document.documentElement.scrollWidth<=innerWidth,
+          shortcutsFit:shortcuts.every((box,index)=>box.width>=48&&box.height>=48&&
+            box.left>=area.left&&box.right<=title.left&&(!index||shortcuts[index-1].left-box.right>=8)),
           artFits:art.every(box=>box.left>=area.left-1&&box.right<=area.right+1&&box.bottom<=footer+1),
           controlsFit:boss.left>=controls.right+4&&boss.top>=footer&&controls.top>=footer
             &&controls.left>=area.left&&boss.right<=area.right,
@@ -56,6 +60,7 @@ test('mobile keeps all three characters above the controls at phone widths',asyn
         };
       });
       expect(layout.noOverflow).toBe(true);
+      expect(layout.shortcutsFit).toBe(true);
       expect(layout.artFits).toBe(true);
       expect(layout.controlsFit, JSON.stringify({width,name,...layout})).toBe(true);
       expect(layout.sizes.every(size=>size>=width*.33)).toBe(true);
@@ -216,7 +221,9 @@ test('quest, kitchen, undo, day closure, recruitment and reload preserve data',a
   await page.locator('header [data-act=screen][data-v=kitchen],.bottom-nav [data-act=screen][data-v=kitchen]').first().click();await page.locator('#f-text').fill('1,5 כוסות חלב');await page.locator('#foodForm button[type=submit]').click();await expect(page.locator('.foods li')).toHaveCount(1);await expect(page.locator('.foods')).toContainText('216');await page.locator('[data-act=water][data-v="500"]').click();
   await page.locator('header [data-act=screen][data-v=deck],.bottom-nav [data-act=screen][data-v=deck]').first().click();await room(page,'journal');await page.locator('#m-debrief').click();await page.locator('[data-act=close][data-v="1"]').click();
   await page.keyboard.press('Escape');
-  await page.locator('header [data-act=screen][data-v=shipyard],.bottom-nav [data-act=screen][data-v=shipyard]').first().click();await page.locator('[data-act=recruit][data-v=luffy]').click();await expect(page.locator('#recruitEvent')).toBeVisible();await page.locator('[data-act=closerecruit]').click();
+  await page.locator('.bottom-nav [data-v=shipyard]').click();
+  await page.getByRole('button',{name:'הצוות',exact:true}).click();
+  await page.locator('[data-act=recruit][data-v=luffy]').click();await expect(page.locator('#recruitEvent')).toBeVisible();await page.locator('[data-act=closerecruit]').click();
   await page.locator('[data-act=selectmate][data-v=legacy]').click();await page.locator('[data-act=selectmate][data-v=luffy]').click();await page.reload();await expect(page.locator('.first-mate')).toHaveAttribute('data-mate','luffy');await expect(page.locator('.first-mate')).toHaveAttribute('src','assets/cinematic/luffy-storm.webp');
   const state=await page.evaluate(()=>JSON.parse(localStorage.getItem('voyage-log-v1')));expect(state.S.crew.recruited.luffy).toBe(true);expect(state.DD['2026-12-01'].water).toBe(500);expect(state.DD['2026-12-01'].food[0].k).toBe(216);
 });
@@ -224,8 +231,26 @@ test('future closing is unavailable and equipment avatar refreshes',async({page}
   await page.locator('header [data-act=screen][data-v=tasks],.bottom-nav [data-act=screen][data-v=tasks]').first().click();await page.locator('[data-act=nav][data-v="1"]').click();await page.locator('header [data-act=screen][data-v=deck],.bottom-nav [data-act=screen][data-v=deck]').first().click();await room(page,'journal');await page.locator('#m-debrief').click();await expect(page.locator('[data-act=close]')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await page.evaluate(()=>{S.owned.bandana='2026-01-01';save();render()});await page.locator('header [data-act=screen][data-v=shipyard],.bottom-nav [data-act=screen][data-v=shipyard]').first().click();await page.locator('[data-act=tab][data-v=hat]').click();await page.locator('[data-act=equip][data-v=bandana]').click();await expect(page.locator('#avatarImg')).toHaveAttribute('src','assets/img/captain-bandana.webp');
-  await page.locator('.bottom-nav [data-v=deck]').click();
-  await expect(page.locator('.deck-gear-hat')).toHaveAttribute('src','assets/img/captain-bandana.webp');
+  await expect(page.getByRole('group',{name:'ציוד בשימוש'})).toContainText('בנדנה אדומה');
+});
+test('section pickers separate activities and preserve navigation from the game',async({page})=>{
+  const old=await page.evaluate(()=>localStorage.getItem('voyage-log-v1'));
+  await page.locator('.bottom-nav [data-v=voyages]').click();
+  await expect(page.locator('#map')).toBeVisible();
+  await page.getByRole('button',{name:'יעדים אישיים'}).click();
+  await expect(page.locator('#goalForm')).toBeVisible();
+  await expect(page.locator('#map')).toBeHidden();
+  await page.getByRole('button',{name:'סוף השבוע'}).click();
+  await expect(page.locator('#weekend')).toBeVisible();
+  await expect(page.locator('#goalForm')).toBeHidden();
+  await room(page,'world');
+  await page.getByRole('button',{name:'מפת השבוע',exact:true}).click();
+  await expect(page.locator('#map')).toBeVisible();
+  await page.locator('.bottom-nav [data-v=tasks]').click();
+  await page.locator('#taskNutrition summary').click();
+  await page.getByRole('button',{name:'ליומן המטבח'}).click();
+  await expect(page.locator('#food')).toBeVisible();
+  expect(await page.evaluate(()=>localStorage.getItem('voyage-log-v1'))).toBe(old);
 });
 test('invalid import leaves storage unchanged and hostile IDs cannot inject markup',async({page})=>{
   const old=await page.evaluate(()=>localStorage.getItem('voyage-log-v1'));await page.locator('header [data-act=screen][data-v=settings],.bottom-nav [data-act=screen][data-v=settings]').click();
@@ -245,7 +270,10 @@ test('offline PWA reloads a cached subpath and all tabs',async({page,context})=>
       return image.naturalWidth;
     })).toBeGreaterThan(0);
   }
-  await page.locator('header [data-act=screen][data-v=shipyard],.bottom-nav [data-act=screen][data-v=shipyard]').first().click();await expect(page.locator('.crew-card')).toHaveCount(9);await context.setOffline(false);
+  await page.locator('.bottom-nav [data-v=shipyard]').click();
+  await page.getByRole('button',{name:'הצוות',exact:true}).click();
+  await expect(page.locator('.crew-card').first()).toBeVisible();
+  await expect(page.locator('.crew-card')).toHaveCount(9);await context.setOffline(false);
 });
 test('keyboard, reduced motion and contrast audit across screens',async({page})=>{
   await page.emulateMedia({reducedMotion:'reduce'});await page.reload();await page.keyboard.press('Tab');await expect(page.locator('.skip-link')).toBeFocused();await page.keyboard.press('Enter');await expect(page.locator('#appMain')).toBeFocused();
@@ -274,14 +302,19 @@ test('a task, Arabic review and weekly insight open the next two treasures',asyn
   await expect(page.locator('[data-act=v3treasure][data-v=harbor]')).toBeDisabled();
   await page.keyboard.press('Escape');
   await page.locator('[data-act=deckdone]').click();
-  await expect(page.locator('#deckVoyageReaction')).toContainText('מילה חדשה');
-  await room(page,'world');
+  await expect(page.locator('#deckVoyageReaction')).toContainText('נמל המוצא מוכן לגילוי');
+  await page.locator('#deckVoyageReaction').getByRole('button',{name:'למפת העולם'}).click();
+  await expect(page.locator('.world-stop[data-v=harbor]')).toHaveAttribute('data-ready','true');
   await page.locator('[data-act=v3treasure][data-v=harbor]').click();
   await expect(page.locator('#deckVoyage')).toContainText('מצפן היומן');
   await room(page,'academy');
   await page.locator('#studyNextWord').click();
   const answer=await page.evaluate(()=>quizRound.word);
   await page.locator('#studyAnswer-'+answer).click();
+  await expect(page.locator('#stationVoyageReaction')).toContainText('רובין');
+  await expect(page.locator('#stationVoyageReaction')).toContainText('תרגיל ערבית מוצלח');
+  await expect(page.locator('#stationVoyageReaction')).toBeInViewport();
+  await expect(page.locator('#deckVoyageReaction')).toBeHidden();
   await room(page,'world');
   await page.locator('.world-stop[data-v=words]').click();
   await expect(page.locator('[data-act=v3treasure][data-v=words]')).toBeDisabled();
@@ -289,7 +322,9 @@ test('a task, Arabic review and weekly insight open the next two treasures',asyn
   await page.locator('#voyageInsight').fill('לתרגל מילה אחת בכל ערב');
   await page.locator('#voyageSaveInsight').click();
   await expect(page.locator('#voyageInsightStatus')).toHaveText('התובנה נשמרה בספרייה.');
-  await room(page,'world');
+  const inRoom=page.locator('#stationVoyageReaction');
+  await expect(inRoom).toContainText('מפרץ המילים מוכן לגילוי');
+  await inRoom.getByRole('button',{name:'למפת העולם'}).click();
   await page.locator('[data-act=v3treasure][data-v=words]').click();
   await page.reload();
   await room(page,'world');
@@ -302,6 +337,8 @@ test('a task, Arabic review and weekly insight open the next two treasures',asyn
   await page.locator('#voyageMentorFocus').selectOption('study');
   await page.locator('#voyageMentor').click();
   await expect(page.locator('.voyage-line').last()).toContainText('משחק התרגום');
+  await page.locator('#deckVoyage [data-act=adventurefollow][data-v=academy]').click();
+  await expect(page.locator('#deckStationTitle')).toHaveText('האקדמיה של רובין');
   if(test.info().project.name==='mobile'){
     await room(page,'world');
     for(const width of [320,393,430]){
@@ -361,7 +398,10 @@ test('academy unlocks the next lesson through all four interactive exercises',as
   await room(page,'academy');
   const next=page.locator('[data-act=academyLesson][data-v="1"]');
   await expect(next).toBeDisabled();
+  await expect(page.locator('#academyModes')).not.toHaveAttribute('open','');
+  await expect(page.locator('[data-act=academyLessonChoice][data-v="0"]')).toBeInViewport();
   await page.locator('[data-act=academyLessonChoice][data-v="0"]').click();
+  await page.locator('#academyModes summary').click();
   await page.locator('[data-act=academyMode][data-v=translation]').click();
   await page.locator('#academyAnswer').fill('שלום, קוראים לי נור.');
   await page.locator('#academyDrill button').click();
@@ -408,6 +448,7 @@ test('news retry keeps attribution and maximum XP, and vocabulary requires a cli
   await expect(page.locator('.study-result')).toContainText('ציון 1 מתוך 3 XP');
   expect(await page.evaluate(()=>dayXP(keyOf(new Date())))).toBe(3);
   await room(page,'academy');
+  await page.locator('#academyModes summary').click();
   await page.locator('[data-act=academyMode][data-v=newsword]').click();
   await expect(page.locator('#academyDrill [lang=ar]')).toHaveText('الميناء');
 });
@@ -448,6 +489,7 @@ test('quest reward keeps the scene and the expanded weekly log in place',async({
   await expect(page.locator('.captains-deck')).toHaveAttribute('data-regression-check','same-scene');
   await expect(page.locator('.deck-week-details')).toHaveAttribute('open','');
   await expect(page.locator('.earned-xp')).toHaveText('+20 XP');
+  await expect(page.locator('#deckVoyageReaction img')).toHaveAttribute('src','assets/crew/robin.webp');
   await expect(page.locator('.fly')).toHaveCount(0);
 });
 

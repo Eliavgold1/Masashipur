@@ -197,7 +197,7 @@ function renderStudy(){
 
 function studyAction(action,target){
   const date=new Date(),key=keyOf(date);
-  let credit=0;
+  let credit=0,checkpoint=null;
   if(action==='studyretry'){
     const grade=DD[key]?.study?.grade;
     if(!grade||busy.translation)return;
@@ -209,7 +209,8 @@ function studyAction(action,target){
     const words=S.voyage.academy.newsWords;
     if(!suggestion||Object.hasOwn(words,suggestion.word)||Object.keys(words).length>=300)return;
     words[suggestion.word]=suggestion.meaning;
-    save();feedbackArea='news';studyFeedback='המילה נשמרה באקדמיה לחזרה.';renderStudy();return;
+    save();feedbackArea='news';studyFeedback='המילה נשמרה באקדמיה לחזרה.';renderStudy();
+    reactVoyage('vocabulary');return;
   }
   if(action==='studysource'){
     if(busy.translation)return;
@@ -238,6 +239,7 @@ function studyAction(action,target){
     round.answered=true;
     round.choice=choice;
     const correct=choice===round.word;
+    if(correct)checkpoint=voyageCheckpoint();
     const study=day(key).study;
     reviewWord('w'+round.word,correct,date);
     if(correct){
@@ -254,9 +256,9 @@ function studyAction(action,target){
   }else return;
   const pointTarget=target.getBoundingClientRect();
   save();renderTop();renderStudy();
-  if(action==='studyanswer'&&quizRound?.choice===quizRound?.word)reactVoyage('arabic');
+  if(action==='studyanswer'&&quizRound?.choice===quizRound?.word)reactVoyage('arabic',null,null,credit,checkpoint);
   if(action==='studyanswer')$('#studyNextQuiz')?.focus({preventScroll:true});
-  if(credit)flyXP({getBoundingClientRect:()=>pointTarget},credit);
+  if(credit&&!activeStation)flyXP({getBoundingClientRect:()=>pointTarget},credit);
 }
 
 async function fetchStudyFeed(){
@@ -305,6 +307,10 @@ async function gradeStudyTranslation(form){
     retryTranslation=false;
     save();renderTop();renderVoyage();
     studyFeedback='';
+    if(activeStation==='news'){
+      const earned=day(key).study.grade.bestScore-(previous?.bestScore||0);
+      reactVoyage('news',null,null,Math.max(0,earned));
+    }
   }catch(error){if(epoch===aiEpoch)studyFeedback=error.name==='AbortError'?'הבדיקה הופסקה. אפשר לנסות שוב.':str(error.message,200)}
   finally{if(epoch===aiEpoch){busy.translation=false;renderStudy()}}
 }

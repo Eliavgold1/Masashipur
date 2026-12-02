@@ -15,3 +15,5 @@ The Captain's Deck uses the approved `02-home-screen-zoro.jpg` for the captain a
 The cinematic deck uses user-supplied clay artwork for the captain and Kraken, two storm backdrops, and the muted lightning loop. New clay views for every crew member and weekly boss were generated from the existing character art and supplied clay references. The user-supplied Kraken action and close-up artwork are used directly. The earlier animation images were used as composition and lighting references.
 
 Seven supplied green-screen clips were composited into transparent, muted WebM layers for the deck, covering Luffy, the four weekly bosses, the Kraken defeat, and Luffy’s victory celebration.
+
+Voyage Log 3.1 uses Sprite Gen to animate the existing eight crew cutouts and the legacy first mate portrait as short, transparent WebP reactions. The facial features, costumes, and artwork come from the original cutouts.

@@ -24,14 +24,24 @@ test('long goal steps survive backups with missing day shells',()=>{const r=app(
 test('world progress lifts from real saved missions, learning, insight and friendship',()=>{
   const r=app();
   r("applyData({S:{crew:{friendship:{legacy:3}}},DD:{'2026-11-29':{done:{arabic:true},study:{solved:[0]}}}})");
-  assert.equal(r("ISLANDS[0].test(voyageProgress('2026-12-01'))"),true);
-  assert.equal(r("ISLANDS[1].test(voyageProgress('2026-12-01'))"),false);
+  assert.equal(r("islandReady(ISLANDS[0],voyageProgress('2026-12-01'))"),true);
+  assert.equal(r("islandReady(ISLANDS[1],voyageProgress('2026-12-01'))"),false);
   r("S.voyage.insights['2026-11-29']='Take one small step';");
-  assert.equal(r("ISLANDS[1].test(voyageProgress('2026-12-01'))"),true);
-  assert.equal(r("ISLANDS[2].test(voyageProgress('2026-12-01'))"),false);
+  assert.equal(r("islandReady(ISLANDS[1],voyageProgress('2026-12-01'))"),true);
+  assert.equal(r("islandReady(ISLANDS[2],voyageProgress('2026-12-01'))"),false);
   r("S.voyage.treasures.harbor='2026-12-01';const copy=JSON.parse(JSON.stringify({S,DD}));applyData(copy)");
   assert.equal(r("S.voyage.treasures.harbor"),'2026-12-01');
   assert.equal(r("S.voyage.insights['2026-11-29']"),'Take one small step');
+});
+test('world feedback is shown only when the active island gains progress',()=>{
+  const run=app();
+  run("const today=keyOf(new Date());S.voyage.treasures.harbor=today;const start=voyageCheckpoint()");
+  assert.equal(run("voyageCheckpointUpdate(start)"),null);
+  run("day(today).study.drills=true");
+  assert.equal(run("voyageCheckpointUpdate(start).text"),'מפרץ המילים · תרגיל ערבית מוצלח');
+  run("const practiced=voyageCheckpoint();S.voyage.insights[keyOf(weekStart(new Date()))]='abc'");
+  assert.equal(run("voyageCheckpointUpdate(practiced).label"),'למפת העולם');
+  assert.equal(run("voyageCheckpointUpdate(voyageCheckpoint())"),null);
 });
 test('battle stages count each underlying completed objective once',()=>{
   const r=app();
