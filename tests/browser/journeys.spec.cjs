@@ -70,7 +70,7 @@ test('deck rotates backgrounds and camera angles, and manual choice stops rotati
   await page.clock.fastForward(12100);
   await expect(deck).toHaveAttribute('data-scene','storm');
 });
-test('deck media follows the scene, motion controls and weekly outcome',async({page})=>{
+test('deck media follows the scene, motion controls and weekly outcome',async({page},testInfo)=>{
   await page.evaluate(()=>{
     S.crew.unlocked.luffy=S.crew.recruited.luffy=true;
     switchMate('luffy'); renderDeck();
@@ -79,11 +79,28 @@ test('deck media follows the scene, motion controls and weekly outcome',async({p
   const mate=page.locator('.deck-actor-mate video');
   await expect(boss).toHaveAttribute('src','assets/cinematic/motion-kraken.webm');
   await expect(mate).toHaveAttribute('src','assets/cinematic/motion-luffy.webm');
-  await page.getByRole('button',{name:'סערת שקיעה'}).click();
+  // Exercise the same automatic transition that changes the live home screen.
+  await page.clock.fastForward(12100);
+  await expect(page.locator('.captains-deck')).toHaveAttribute('data-scene','dusk');
+  if(testInfo.project.name==='desktop'){
+    await expect(boss).toHaveAttribute('data-ready','');
+    await expect(mate).toHaveAttribute('data-ready','');
+  }
+  const viewport=page.viewportSize();
+  await page.setViewportSize({width:393,height:852});
   await expect.poll(()=>boss.evaluate(v=>v.paused)).toBe(true);
-  await page.getByRole('button',{name:'הפעלת החלפת הסצנות'}).click();
-  await expect(boss).toHaveAttribute('data-ready','');
-  await expect(mate).toHaveAttribute('data-ready','');
+  await expect.poll(()=>mate.evaluate(v=>v.paused)).toBe(true);
+  await expect(mate).not.toHaveAttribute('data-ready','');
+  await expect(boss).not.toHaveAttribute('data-ready','');
+  const matePortrait=page.locator('.first-mate');
+  await expect(matePortrait).toHaveAttribute('src','assets/cinematic/luffy-dusk.webp');
+  await expect(matePortrait).toHaveCSS('opacity','1');
+  await expect(page.locator('.deck-boss-art img')).toHaveCSS('opacity','1');
+  if(testInfo.project.name==='desktop'){
+    await page.setViewportSize(viewport);
+    await expect(boss).toHaveAttribute('data-ready','');
+    await expect(mate).toHaveAttribute('data-ready','');
+  }
   await page.emulateMedia({reducedMotion:'reduce'});
   await expect.poll(()=>boss.evaluate(v=>v.paused)).toBe(true);
   await expect(boss).not.toHaveAttribute('data-ready','');
