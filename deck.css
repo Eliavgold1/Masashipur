@@ -457,3 +457,29 @@ body[data-active-screen=deck] .study-answers [data-correct=true]{
 :is(.crew-card,.recruit-event,.avatar,.face,.cabin-portrait,.cabin-roster,.reaction-portrait,.voyage-battle,.equipped-items,.pv,.shortcut-art) img,
 #map image{filter:var(--clay-art-tone) var(--clay-light)}
 .bossvid :is(video,img),.fig>video{filter:var(--clay-art-tone)}
+
+/* Warm light identifies actions across the voyage. Secondary controls keep their paper surface. */
+.btn:not(.soft),.deck-action:not(.deck-action-soft){
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;
+  border:1px solid #648071;border-radius:20px;color:#fff3da;background:#21463b;
+  box-shadow:inset 0 1px #edcc862e,0 2px #16382f2d
+}
+.btn:not(.soft)::before,.deck-action:not(.deck-action-soft)::before{
+  content:'';flex:none;width:13px;height:13px;border-radius:50%;
+  background:radial-gradient(circle at 36% 32%,#fffae2 8%,#f4d594 48%,#b67c42 75%,#855a35);
+  box-shadow:0 0 0 2px #d4a65347,0 0 8px #f1cc825c;
+}
+.btn:not(.soft):disabled::before,.deck-action:not(.deck-action-soft):disabled::before{
+  background:#b5ad92;box-shadow:none
+}
+.btn:not(.soft):hover:not(:disabled),.deck-action:not(.deck-action-soft):hover:not(:disabled){background:#2b5447;color:#fff3da}
+.btn:not(.soft):active:not(:disabled),.deck-action:not(.deck-action-soft):active:not(:disabled){transform:none;background:#30594b}
+.btn:not(.soft):active:not(:disabled)::before,.deck-action:not(.deck-action-soft):active:not(:disabled)::before{
+  box-shadow:0 0 0 4px #f0c16c75,0 0 14px #f5dba78c
+}
+.btn.soft[aria-pressed=true],.deck-action-soft[aria-pressed=true]{
+  outline:2px solid #a57840;outline-offset:-2px
+}
+@media(prefers-reduced-motion:no-preference){
+  .btn:not(.soft)::before,.deck-action:not(.deck-action-soft)::before{transition:box-shadow .14s ease-out}
+}

@@ -17,8 +17,6 @@
 .voyage-island .deck-action:disabled{opacity:.6}
 .voyage-treasure{display:flex;align-items:center;gap:5px;color:var(--deck-ink);font-weight:600}
 .voyage-treasure img{width:26px;height:26px;object-fit:contain}
-.voyage-battle{display:grid;grid-template-columns:68px minmax(0,1fr);align-items:center;gap:8px}
-.voyage-battle>img{width:68px;height:68px;object-fit:contain}
 .voyage-phases li,.voyage-library li{padding:8px 10px;border:1px solid var(--deck-rim);border-radius:var(--r-sm);
   background:var(--deck-sand);color:var(--deck-ink)}
 .voyage-phases li[data-phase=active]{border-inline-start:4px solid var(--deck-progress)}
@@ -45,7 +43,6 @@
   .next-quest .voyage-mission-actions{grid-column:1/-1}
 }
 
-.voyage-phases .deck-action{display:flex;margin-block-start:6px}
 .voyage-phase-result{color:var(--deck-ink);font-weight:600}
 .deck-actor-mate:has(.deck-tap-active){transform-origin:50% 95%}
 @media(prefers-reduced-motion:no-preference){
@@ -171,11 +168,24 @@ body[data-active-screen=deck] .world-details .deck-action:disabled{background:va
 .deck-journal .deck-guide summary{color:var(--deck-ink)}
 .deck-journal .bubble b{color:var(--deck-link)}
 .deck-journal .haul>strong{color:var(--deck-highlight)}
-.voyage-battle{grid-template-columns:clamp(94px,28vw,148px) minmax(0,1fr)}
-.voyage-battle>img{
-  width:100%;height:clamp(94px,29vw,138px);filter:var(--clay-art-tone) var(--clay-light);
-  background:radial-gradient(ellipse at 50% 66%,var(--clay-well),transparent 70%);
+.voyage-encounter{
+  display:grid;gap:8px;padding:10px;margin-block-end:12px;
+  border:1px solid var(--deck-rim);border-radius:18px;background:var(--deck-paper)
 }
+.voyage-battle{
+  display:grid;justify-items:center;gap:4px;padding:12px 8px 0;text-align:center;border-radius:13px;
+  color:#fff3da;background:radial-gradient(ellipse at 50% 73%,#648377,#274d42 59%,#193a32)
+}
+.voyage-battle>img{
+  display:block;width:min(100%,270px);height:clamp(140px,43vw,225px);
+  object-fit:contain;filter:var(--clay-art-tone) var(--clay-light)
+}
+.voyage-encounter-controls{text-align:center;display:grid;justify-items:center;gap:7px;padding:2px 0 5px}
+.voyage-encounter-controls p{margin:0;color:var(--deck-ink);font-weight:650}
+.voyage-encounter-controls .encounter-strike{
+  min-width:min(180px,100%);min-height:73px;flex-direction:column;gap:7px
+}
+.voyage-encounter-controls .encounter-strike::before{width:27px;height:27px}
 .deck-voyage-reaction .earned-xp{
   flex:none;padding:4px 8px;background:linear-gradient(#ffe196,#f0b745);
   border:1px solid #d79640;border-radius:9px;color:#3d2409;font-weight:800;font-size:.8rem;
