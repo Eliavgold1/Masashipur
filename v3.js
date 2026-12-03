@@ -150,6 +150,14 @@ function battlePhases(stats,played){
 let battleWeekSelection='';
 function battleMarkup(week,stats){
   const boss=bossFor(week),key=keyOf(week),played=S.voyage.battles[key]||0;
+  const phases=battlePhases(stats,played),activePhase=phases[played];
+  const missing=activePhase?.objectives.find(metric=>metric.value<metric.t);
+  const preparation=missing&&BATTLE_ACTIONS[missing.id];
+  const move=activePhase?.ready
+    ? `<button class="deck-action encounter-strike" id="voyageStrike" type="button" data-act="v3strike" data-v="${played}">${activePhase.move}</button>`
+    : preparation
+      ? `<button class="deck-action deck-action-soft" type="button" data-act="adventurefollow" data-v="${preparation[0]}">${preparation[1]}</button>`
+      : '';
   const journal=Object.entries(S.voyage.battles)
     .filter(([date,count])=>date<=key&&count===BATTLE_PHASES.length)
     .sort(([a],[b])=>b.localeCompare(a));
@@ -160,22 +168,26 @@ function battleMarkup(week,stats){
     <bdi>${dm(week)}–${dm(addDays(week,6))}</bdi>
     <button class="deck-action deck-action-soft" type="button" data-act="adventurebattle" data-v="1" ${key<current?'':'disabled'}>השבוע הבא</button>
   </nav>`;
-  return weekNav+'<div class="voyage-battle"><img src="assets/img/boss-'+boss.id+(stats.beaten?'-defeated':'')+'.webp" alt="">'+
-    '<div><h3>'+esc(boss.name)+'</h3><p>'+ (played===BATTLE_PHASES.length?'הקרב נרשם ביומן הספינה.':'משימות השבוע מכינות את המהלך של כל שלב.')+'</p></div></div>'+
-    '<ol class="voyage-phases">'+battlePhases(stats,played).map((phase,index)=>{
+  return weekNav+`<section class="voyage-encounter" aria-labelledby="voyageEncounterBoss">
+    <div class="voyage-battle">
+      <h3 id="voyageEncounterBoss">${esc(boss.name)}</h3>
+      <img width="220" height="220" src="assets/img/boss-${boss.id}${stats.beaten?'-defeated':''}.webp" alt="">
+    </div>
+    <div class="voyage-encounter-controls">
+      <p>${activePhase?esc(activePhase.name)+' · '+(played+1)+' מתוך '+phases.length:'הקרב נרשם ביומן הספינה.'}</p>
+      ${move}
+    </div>
+  </section>`+
+    '<ol class="voyage-phases">'+phases.map(phase=>{
       const confirmed=phase.status==='passed';
       const status=confirmed?'הושלם':phase.ready?'מוכנים למהלך':phase.status==='active'?'השלב הנוכחי':'בהמשך';
-      const missing=phase.objectives.find(metric=>metric.value<metric.t);
-      const action=missing&&BATTLE_ACTIONS[missing.id];
       const goals=phase.status==='active'?'<ul class="voyage-objectives">'+phase.objectives.map(metric=>
         '<li data-complete="'+(metric.value===metric.t)+'"><span>'+DECK_METRICS[metric.id]+'</span><b>'+metric.value+'/'+metric.t+'</b></li>'
       ).join('')+'</ul>':'';
-      const next=phase.status==='active'&&action?'<button type="button" class="deck-action deck-action-soft" data-act="adventurefollow" data-v="'+action[0]+'">'+action[1]+'</button>':'';
       return '<li data-phase="'+phase.status+'"><h4>'+phase.name+'</h4><p>'+phase.line+'</p>'+
         '<progress value="'+phase.hits+'" max="'+phase.total+'" aria-label="'+phase.name+'"></progress>'+
         '<span class="sub">'+status+' · '+phase.hits+' מתוך '+phase.total+'</span>'+goals+
-        (confirmed?'<p class="voyage-phase-result">'+phase.result+'</p>':
-          phase.ready?'<button class="deck-action" id="voyageStrike" type="button" data-act="v3strike" data-v="'+index+'">'+phase.move+'</button>':next)+'</li>';
+        (confirmed?'<p class="voyage-phase-result">'+phase.result+'</p>':'')+'</li>';
     }).join('')+'</ol>'+
     (journal.length?'<details id="voyageBattleJournal" '+($('#voyageBattleJournal')?.open?'open':'')+'><summary>יומן הקרבות ('+journal.length+')</summary>'+
       '<ul class="voyage-library">'+journal.map(([date])=>'<li>'+esc(bossFor(parse(date)).name)+' · '+fmtDay(parse(date))+' · '+parse(date).getFullYear()+'</li>').join('')+'</ul></details>':'');
@@ -188,7 +200,7 @@ function strikeVoyage(index){
   S.voyage.battles[key]=index+1;
   save();
   reactVoyage('battle',null,phase.result);
-  $('#voyageBattleTitle').focus({preventScroll:true});
+  ($('.voyage-encounter-controls button')||$('#voyageBattleTitle')).focus({preventScroll:true});
 }
 
 function bondScene(member){

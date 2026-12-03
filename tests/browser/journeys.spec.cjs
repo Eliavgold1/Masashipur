@@ -366,8 +366,14 @@ test('weekly crew maneuvers become playable in order and are saved',async({page}
     render();
   });
   await room(page,'battle');
-  const move=page.locator('#voyageStrike');
+  const encounter=page.locator('.voyage-encounter');
+  const move=encounter.locator('#voyageStrike');
   await expect(move).toHaveText('ייצוב הספינה');
+  await expect(page.locator('[data-act=v3strike]')).toHaveCount(1);
+  const boss=await encounter.locator('.voyage-battle img').boundingBox();
+  const action=await move.boundingBox();
+  expect(action.y).toBeGreaterThan(boss.y+boss.height);
+  expect(Math.abs((boss.x+boss.width/2)-(action.x+action.width/2))).toBeLessThan(3);
   await move.click();
   await expect(page.locator('.voyage-phases [data-phase=passed]')).toHaveCount(1);
   await expect(page.locator('.voyage-phases [data-phase=active]')).toContainText('פריצת ההגנה');
