@@ -71,6 +71,13 @@ const DECK_METRICS={
   studio:'סטודיו',family:'משפחה',kids:'ילדים',goal:'צעדים'
 };
 
+const DECK_WEEKLY_STOPS=[
+  {goal:25,name:'נמל המוצא',art:'island-sun'},
+  {goal:50,name:'אי השונית',art:'island-fri'},
+  {goal:75,name:'מפרץ הזהב',art:'icon-gold'},
+  {goal:100,name:'מצודת הים',art:'island-wed'}
+];
+
 const CAPTAIN_ASSETS='assets/captain/';
 const captainStill=name=>CAPTAIN_ASSETS+'webp/'+name+'.webp';
 const CAPTAIN_SPRITE=captainStill('front');
@@ -157,6 +164,7 @@ function changeScenePortrait(actor,portrait){
 function deckSceneControls(){
   return `<div class="deck-scene-controls" role="group" aria-label="זווית הסצנה">
     <span id="deckSceneName" class="sr-only" aria-live="off">${DECK_SCENES[0].name}</span>
+    <span class="scene-compass" aria-hidden="true"></span>
     <div class="deck-scene-buttons">
       ${DECK_SCENES.map((scene,index)=>`<button type="button" class="scene-choice" data-act="scenechoice" data-v="${index}" aria-label="${scene.name}" aria-pressed="${index===0}"><span></span></button>`).join('')}
     </div>
@@ -174,6 +182,11 @@ function showDeckScene(){
   hero.querySelector('#deckSceneName').textContent=scene.name;
   const backdrop=hero.querySelector('[data-backdrop='+scene.id+']');
   if(!backdrop.hasAttribute('src'))backdrop.src=backdrop.dataset.src;
+  const tableau=hero.querySelector('.scene-tableau');
+  if(scene.id==='storm'&&tableau&&!tableau.hasAttribute('src')){
+    tableau.addEventListener('load',()=>tableau.setAttribute('data-ready',''),{once:true});
+    tableau.src=tableau.dataset.src;
+  }
   for(const actor of hero.querySelectorAll('[data-portraits]')){
     if(actor.dataset.portraits==='captain')stopCaptainMotion(actor);
     changeScenePortrait(actor,scenePortrait(actor.dataset.portraits));
@@ -312,9 +325,13 @@ function renderDeck(){
     const active=document.activeElement;
     const focused=consolePanel.contains(active);
     const action=active?.dataset.act, value=active?.dataset.v;
+    const goalsOpen=consolePanel.querySelector('.weekly-goals')?.open;
+    const goalsFocused=active?.id==='deckWeeklyGoals';
     consolePanel.innerHTML=deckMarkup=markup;
+    consolePanel.querySelector('.weekly-goals').open=!!goalsOpen;
     if(focused){
-      const equivalent=[...consolePanel.querySelectorAll('button')].find(b=>b.dataset.act===action&&b.dataset.v===value);
+      const equivalent=goalsFocused?consolePanel.querySelector('#deckWeeklyGoals'):
+        [...consolePanel.querySelectorAll('button')].find(b=>b.dataset.act===action&&b.dataset.v===value);
       (equivalent||consolePanel.querySelector('.next-quest button'))?.focus({preventScroll:true});
     }
   }
@@ -336,11 +353,13 @@ function playDeckTap(button){
 
 function deckHero(mate,boss,stats,hull,weekKey){
   const ship=HULLIMG[S.eq.hull]||'ship-drift';
+  const cinematic=mate.id==='legacy'&&boss.id==='kraken'&&!stats.beaten&&!DD[keyOf(new Date())]?.rest;
   return `<section class="captains-deck" data-scene="storm" aria-labelledby="deckTitle">
     <div class="deck-scene-image">
     <div class="deck-scene-art" aria-hidden="true">
       ${DECK_SCENES.map(scene=>`<img class="scene-backdrop" data-backdrop="${scene.id}" ${scene.id===DECK_SCENES[deckScene].id?'src':'data-src'}="assets/cinematic/sea-${scene.id}.webp" alt="">`).join('')}
-      <video class="scene-backdrop scene-video" data-scene-motion data-motion-scene="storm" src="assets/cinematic/sea-storm.mp4" muted loop playsinline preload="none" tabindex="-1"></video>
+      ${cinematic?'<img class="scene-backdrop scene-tableau" data-src="assets/cinematic/storm-compass.webp" alt="">':
+        '<video class="scene-backdrop scene-video" data-scene-motion data-motion-scene="storm" src="assets/cinematic/sea-storm.mp4" muted loop playsinline preload="none" tabindex="-1"></video>'}
     </div>
     <div class="deck-scene-heading">
       <h1 id="deckTitle" class="deck-heading">סיפון הקפטן</h1>
@@ -386,7 +405,6 @@ function deckBossStatus(boss,stats,hull){
   const hp=Number((100-Math.min(stats.frac,1)*100).toFixed(1));
   const reward=bossReward(hull);
   return `<section class="deck-boss-label" aria-labelledby="deckBossName">
-      <button type="button" class="deck-boss-link" data-act="station" data-v="battle" aria-label="לזירת הקרב"></button>
       <div class="deck-boss-brief">
         <div>
           <p>${stats.beaten?'הובס השבוע':'הבוס השבועי'}</p>
@@ -398,6 +416,7 @@ function deckBossStatus(boss,stats,hull){
         <bdi dir="ltr">${hp}/100 HP</bdi>
         <progress max="100" value="${hp}" aria-label="נקודות החיים שנותרו לבוס"></progress>
       </div>
+      <button type="button" class="deck-boss-link" data-act="station" data-v="battle">לזירת הקרב</button>
     </section>`;
 }
 
@@ -424,25 +443,48 @@ function deckMission(next,locked,today){
 }
 
 function deckWeekly(week,stats){
+  const percent=stats.beaten?100:Math.floor(stats.frac*100);
+  const passed=DECK_WEEKLY_STOPS.filter(stop=>percent>=stop.goal).length;
   return `<section class="weekly-panel" aria-labelledby="weeklyTitle">
     <div class="weekly-heading">
       <h2 id="weeklyTitle">התקדמות שבועית</h2>
       <bdi class="weekly-date-range" dir="ltr">${dm(week)}–${dm(addDays(week,6))}</bdi>
     </div>
-    <ul class="weekly-categories">${MS.map(({id,label,t})=>{
-      const name=DECK_METRICS[id];
-      const count=stats.c[id];
-      return `<li class="weekly-stat" data-done="${count>=t}">
-        <div class="weekly-icon"><img src="assets/deck/weekly-${id}.webp" alt=""></div>
-        <b>${name}</b>
-        <bdi dir="ltr">${count}/${t}</bdi>
-        <progress max="${t}" value="${Math.min(t,count)}" aria-label="${esc(label)}"></progress>
-      </li>`;
-    }).join('')}</ul>
-    <div class="study-actions">
-      <button class="deck-action deck-action-soft" data-act="v3jump" data-v="voyageBattleTitle">שלבי הקרב</button>
-      <button class="deck-action deck-action-soft" data-act="screen" data-v="voyages" data-panel="weekly">מפת המסע השבועית</button>
+    <div class="weekly-route-summary">
+      <span>${passed} מתוך ${DECK_WEEKLY_STOPS.length} תחנות הושלמו</span>
+      <bdi dir="ltr">${percent}%</bdi>
     </div>
+    <progress class="weekly-route-progress" max="100" value="${percent}" aria-label="התקדמות שבועית במסלול"></progress>
+    <ol class="weekly-route" style="--route-progress:${percent}%">${DECK_WEEKLY_STOPS.map((stop,index)=>{
+      const state=index<passed?'passed':index===passed?'active':'locked';
+      const label=state==='passed'?'הושלם':state==='active'?'בתהליך':'נעול';
+      return `<li data-stage="${state}" ${state==='active'?'aria-current="step"':''}>
+        <span class="weekly-route-token">
+          <img src="assets/img/${stop.art}.webp" alt="">
+          ${state==='passed'?'<span class="weekly-route-check" aria-hidden="true">✓</span>':
+            state==='locked'?'<span class="weekly-route-lock" aria-hidden="true"></span>':''}
+        </span>
+        <strong>${stop.name}</strong>
+        <small>${label} · ${stop.goal}%</small>
+      </li>`;
+    }).join('')}</ol>
+    <details class="weekly-goals">
+      <summary id="deckWeeklyGoals">יעדים שבועיים</summary>
+      <ul class="weekly-categories">${MS.map(({id,label,t})=>{
+        const name=DECK_METRICS[id];
+        const count=stats.c[id];
+        return `<li class="weekly-stat" data-done="${count>=t}">
+          <div class="weekly-icon"><img src="assets/deck/weekly-${id}.webp" alt=""></div>
+          <b>${name}</b>
+          <bdi dir="ltr">${count}/${t}</bdi>
+          <progress max="${t}" value="${Math.min(t,count)}" aria-label="${esc(label)}"></progress>
+        </li>`;
+      }).join('')}</ul>
+      <div class="study-actions">
+        <button class="deck-action deck-action-soft" data-act="v3jump" data-v="voyageBattleTitle">שלבי הקרב</button>
+        <button class="deck-action deck-action-soft" data-act="screen" data-v="voyages" data-panel="weekly">מפת המסע השבועית</button>
+      </div>
+    </details>
   </section>`;
 }
 

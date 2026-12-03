@@ -47,25 +47,23 @@ test('premium deck keeps characters and controls distinct at all review widths',
         const footer=scene.querySelector('.deck-scene-footer').getBoundingClientRect();
         const boss=scene.querySelector('.deck-boss-label').getBoundingClientRect();
         const hp=scene.querySelector('.deck-boss-hp progress').getBoundingClientRect();
-        const dots=scene.querySelector('.deck-scene-buttons').getBoundingClientRect();
+        const dots=scene.querySelector('.deck-scene-controls').getBoundingClientRect();
         const title=scene.querySelector('#deckTitle').getBoundingClientRect();
         const shortcuts=[...scene.querySelectorAll('.deck-shortcuts button')].map(el=>el.getBoundingClientRect());
-        const medals=[...scene.querySelectorAll('.shortcut-art')].map(el=>el.getBoundingClientRect());
         const art=[...scene.querySelectorAll('.deck-actor,.deck-boss-art')].map(el=>el.getBoundingClientRect());
         return {
           noOverflow:document.documentElement.scrollWidth<=innerWidth,
           shortcutsFit:shortcuts.every((box,index)=>box.width>=44&&box.height>=44&&
-            box.left>=image.left&&box.right<=title.left&&(!index||shortcuts[index-1].left-box.right>=9)),
-          medalsFit:medals.every(box=>box.width===52&&box.height===52),
+            box.left>=image.left&&box.right<=title.left&&(!index||shortcuts[index-1].left-box.right>=6)),
           artFits:art.every(box=>box.left>=image.left-1&&box.right<=image.right+1&&box.bottom<=dots.top+1),
-          controlsFit:Math.abs(dots.bottom-(image.bottom-12))<1&&
+          controlsFit:Math.abs(dots.bottom-(image.bottom-9))<1&&
             Math.abs((dots.left+dots.right)-(image.left+image.right))<2&&boss.top>=footer.top,
-          hpFits:hp.width>=boss.width-30,
+          hpFits:hp.width>=boss.width*.45,
           sizes:art.map(box=>box.width)
         };
       });
       expect(layout, JSON.stringify({width,name,...layout})).toMatchObject({
-        noOverflow:true,shortcutsFit:true,medalsFit:true,artFits:true,controlsFit:true,hpFits:true
+        noOverflow:true,shortcutsFit:true,artFits:true,controlsFit:true,hpFits:true
       });
       expect(layout.sizes[0]).toBeGreaterThan(layout.sizes[2]);
       expect(layout.sizes[2]).toBeGreaterThan(layout.sizes[1]);
@@ -78,15 +76,16 @@ test('premium deck keeps characters and controls distinct at all review widths',
     }
   }
 });
-test('Captain’s Deck glass, progress states and spring feedback are visible',async({page})=>{
+test('Storm Compass cards, weekly route and spring feedback stay interactive',async({page})=>{
   await page.setViewportSize({width:393,height:852});
   await page.emulateMedia({reducedMotion:'no-preference'});
   await expect(page.locator('.deck-shortcuts button')).toHaveCount(3);
-  const glass=await page.locator('.deck-shortcuts .shortcut-art').first().evaluate(element=>{
-    const css=getComputedStyle(element);
-    return [css.width,css.height,css.borderRadius,css.backdropFilter,css.borderTopColor];
-  });
-  expect(glass).toEqual(['52px','52px','50%','blur(10px)','rgba(251, 191, 36, 0.4)']);
+  const card=page.locator('.deck-shortcuts button').first();
+  await expect(card).toHaveCSS('border-radius','11px');
+  await expect(card).toHaveCSS('min-height','72px');
+  await expect(page.locator('.scene-compass')).toBeVisible();
+  await expect(page.locator('.scene-tableau')).toHaveAttribute('data-ready','');
+  await expect(page.locator('.scene-tableau')).toHaveCSS('opacity','1');
   await expect(page.locator('.deck-scene-image .deck-scene-buttons')).toHaveCount(1);
   await expect(page.locator('.deck-boss-label .deck-scene-buttons')).toHaveCount(0);
   await expect(page.locator('.scene-choice[aria-pressed=true] span')).toHaveCSS('width','20px');
@@ -94,7 +93,11 @@ test('Captain’s Deck glass, progress states and spring feedback are visible',a
   await expect(page.locator('.deck-boss-reward')).toHaveCSS('column-gap','7px');
   await expect(page.locator('.deck-boss-reward')).toHaveCSS('display','flex');
   await expect(page.locator('.weekly-date-range')).toHaveText('29.11–5.12');
-  await expect(page.locator('.weekly-categories')).toHaveCSS('padding-bottom','20px');
+  await expect(page.locator('.weekly-route-progress')).toHaveAttribute('value','0');
+  await expect(page.locator('.weekly-route [data-stage=active]')).toHaveCount(1);
+  await expect(page.locator('.weekly-route [data-stage=locked]')).toHaveCount(3);
+  await page.locator('#deckWeeklyGoals').click();
+  await expect(page.locator('.weekly-categories')).toBeVisible();
   const incomplete=page.locator('.weekly-stat[data-done=false]').first();
   await expect(incomplete.locator('.weekly-icon img')).toHaveCSS('opacity','0.7');
   await expect(incomplete.locator('b')).toHaveCSS('opacity','1');
@@ -123,9 +126,17 @@ test('Captain’s Deck glass, progress states and spring feedback are visible',a
   await page.clock.setSystemTime(new Date('2026-12-05T19:00:00+02:00'));
   await page.evaluate(()=>{
     const week=weekStart(new Date());
-    for(let index=0;index<5;index++)day(keyOf(addDays(week,index))).water=2500;
+    for(let index=0;index<5;index++){
+      const entry=day(keyOf(addDays(week,index)));
+      entry.water=2500;
+      entry.food=[{n:'meal',k:1550,p:115,q:'',src:'manual'}];
+    }
     renderDeck();
   });
+  await expect(page.locator('.weekly-goals')).toHaveAttribute('open','');
+  await expect(page.locator('.weekly-route-progress')).toHaveAttribute('value','25');
+  await expect(page.locator('.weekly-route [data-stage=passed]')).toHaveText(/נמל המוצא/);
+  await expect(page.locator('.weekly-route [aria-current=step]')).toHaveText(/אי השונית/);
   const completed=page.locator('.weekly-stat[data-done=true]').filter({hasText:'מים'});
   await expect(completed.locator('.weekly-icon')).toHaveCSS('border-top-color','rgb(16, 185, 129)');
   await expect(completed.locator('.weekly-icon img')).toHaveCSS('opacity','1');
