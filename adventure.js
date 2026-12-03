@@ -42,6 +42,8 @@ function openStation(id){
     stationTransition=content.animate([{opacity:.4,transform:'translateY(5px)'},{opacity:1,transform:'translateY(0)'}],
       {duration:230,easing:'cubic-bezier(.2,.7,.3,1)'});
   }
+  if(id==='journal')playCaptainMotion('tap',dialog.querySelector('.captain-journal-portrait img'));
+  if(id==='battle')playCaptainMotion('ready',dialog.querySelector('.encounter-captain'));
   dialog.querySelector('.station-header button').focus({preventScroll:true});
 }
 

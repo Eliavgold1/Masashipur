@@ -314,9 +314,9 @@ function petSVG(p){
   return '';
 }
 const HULLIMG={drift:'ship-drift',coralhull:'ship-coral',midnight:'ship-midnight'};
-function shipMapSVG(eq,hull){const I='assets/img/',hat=['tricorn','bandana','bicorne','kelp'].includes(eq.hat)?eq.hat:'tricorn';
+function shipMapSVG(eq,hull){const I='assets/img/';
   return `<ellipse cx="0" cy="7" rx="60" ry="8" fill="#063845" opacity=".35"/>
-<image href="${I}captain-${hat}.webp" x="6" y="-100" width="56" height="66" preserveAspectRatio="xMidYMax meet"/>
+<image href="${CAPTAIN_SPRITE}" x="6" y="-100" width="56" height="66" preserveAspectRatio="xMidYMax meet"/>
 <image href="${I}${HULLIMG[eq.hull]||'ship-drift'}.webp" x="-65" y="-131" width="130" height="143" preserveAspectRatio="xMidYMax meet"/>
 ${eq.pet==='crab'||eq.pet==='parrot'?`<image href="${I}pet-${eq.pet}.webp" x="-44" y="-78" width="30" height="30" preserveAspectRatio="xMidYMax meet"/>`:''}
 ${eq.flag==='spoons'||eq.flag==='compass'?`<image href="${I}flag-${eq.flag}.webp" x="4" y="-146" width="38" height="36" preserveAspectRatio="xMinYMid meet"/>`:''}
@@ -493,7 +493,7 @@ function renderBoss(){
     if(dv)v.addEventListener('ended',()=>{S.seen[wk]=true;save()},{once:true})}
   $('#bossTop').innerHTML=`<h2>${esc(b.name)}</h2><p>${esc(b.line)}</p>
 <div class="track hp"><i style="width:${hp}%"></i></div><div class="hpline">${st.beaten?`<span>הובס: +${points} XP ו־${gold} זהב</span>`:`<span>הבוס של השבוע. ניצחון שווה ${points} XP ו־${gold} זהב</span><b dir="ltr">${hp}/100 HP</b>`}</div><div class="hull">${hullHTML(hull,st.beaten)}</div>`;
-  $('#bossWin').innerHTML=st.beaten?'<div class="victory"><img src="assets/img/scene-victory.webp" alt="ניצחון על הבוס"></div>':'';
+  $('#bossWin').innerHTML=st.beaten?`<div class="victory captain-victory"><img src="${CAPTAIN_SPRITE}" alt="הקפטן לאחר הניצחון על הבוס"></div>`:'';
   $('#bossMs').innerHTML=MS.map(m=>{const c=Math.min(st.c[m.id],m.t);return `<li><span>${m.label}</span><div class="track"><i style="width:${c/m.t*100}%"></i></div><b>${st.c[m.id]}/${m.t}</b></li>`}).join('');
 }
 function hullHTML(h,beaten){return `<div class="hpline"><span>גוף הספינה${h<50?': בסערה':''}</span><b>${h}/100</b></div><div class="track hullbar${h<50?' low':''}"><i style="width:${h}%"></i></div>${h===0?`<div class="hint" style="color:var(--warn)">הספינה ספגה נזק כבד. ${beaten?'פרס הבוס השבוע ירד לחצי.':'אם הבוס יובס השבוע, הפרס יהיה חצי.'} סגירת היומן בערב מתקנת 10.</div>`:''}`}
@@ -672,16 +672,17 @@ function flyXP(fromEl,xp){
 }
 function levelUp(lv,rank){
   const o=document.createElement('div');o.className='lvup';o.setAttribute('role','alert');
-  o.innerHTML=`<div class="badge"><div class="ring">${lv}</div><h2>עלית לרמה ${lv}</h2><p>${esc(rank)}</p></div>`;
+  o.innerHTML=`<div class="badge"><div class="ring"><img src="${CAPTAIN_PORTRAIT}" alt=""></div><h2>עלית לרמה ${lv}</h2><p>${esc(rank)}</p></div>`;
   document.querySelector('.lvup')?.remove();document.body.appendChild(o);setTimeout(()=>o.remove(),2200);
   say(`רמה ${lv}! הצוות גאה בקפטן.`);
   if(sceneMotion.matches)return;
+  playCaptainMotion('level',o.querySelector('.ring img'));
   o.querySelector('.badge').animate([{transform:'scale(.6)',opacity:0},{transform:'scale(1.06)',opacity:1,offset:.6},{transform:'scale(1)'}],{duration:520,easing:'cubic-bezier(.16,1,.3,1)'});
   for(let i=0;i<(compactDeck.matches?8:14);i++){const b=document.createElement('img');b.className='bit';b.alt='';b.src='assets/img/'+(i%3?'icon-xp':'icon-gold')+'.webp';o.appendChild(b);
     const ang=Math.PI*2*i/(compactDeck.matches?8:14)+Math.random()*.3,dist=76+Math.random()*78,dx=Math.cos(ang)*dist,dy=Math.sin(ang)*dist;
     b.animate([{transform:'translate(0,0) scale(.3) rotate(0)',opacity:0},{transform:`translate(${dx*.7}px,${dy*.7}px) scale(1) rotate(${i*40}deg)`,opacity:1,offset:.35},{transform:`translate(${dx}px,${dy+120}px) scale(.8) rotate(${i*80}deg)`,opacity:0}],{duration:1600+Math.random()*500,easing:'cubic-bezier(.2,.7,.3,1)',fill:'forwards'})}
 }
-function render(){applyAnchors();const counts=syncCrew(),balance=totals();$('#avatarImg').src='assets/img/captain-'+(['tricorn','bandana','bicorne','kelp'].includes(S.eq.hat)?S.eq.hat:'tricorn')+'.webp';renderMate();renderTop(balance);renderMode();renderQuests();renderFood();renderWeekend();renderBoss();renderShop(balance);renderGoals();$('#conflict').value=S.set.conflict;renderDeck();renderStudy();renderVoyage();renderCrew(counts);if(activeStation==='crew')renderCrewCabin();if(activeStation==='journal')renderRest();drawMap()}
+function render(){applyAnchors();const counts=syncCrew(),balance=totals();$('#avatarImg').dataset.hat=S.eq.hat;renderMate();renderTop(balance);renderMode();renderQuests();renderFood();renderWeekend();renderBoss();renderShop(balance);renderGoals();$('#conflict').value=S.set.conflict;renderDeck();renderStudy();renderVoyage();renderCrew(counts);if(activeStation==='crew')renderCrewCabin();if(activeStation==='journal')renderRest();drawMap()}
 
 /* ---------- storage ---------- */
 let loadFailed=false,storedSave=null;
@@ -754,7 +755,7 @@ document.addEventListener('click',e=>{
     playDeckTap(t);
     if(v==='boss')openStation('battle');
     if(v==='captain')openStation('journal');
-    if(v==='mate')openCrewSpecialty(crewMember(S.crew.selected));
+    if(v==='mate'){playCaptainMotion('crew');openCrewSpecialty(crewMember(S.crew.selected));}
     return;
   }
   if(a==='station'){openStation(v);return}

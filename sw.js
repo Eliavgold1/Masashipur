@@ -1,5 +1,5 @@
 /* Keep REVISION aligned with the script and stylesheet URLs in index.html. */
-const REVISION=24;
+const REVISION=25;
 const VERSION='v'+REVISION+'-voyage-polish';
 const CACHE='voyage-log-'+VERSION;
 const SCENES=['storm','dusk','waves'];
@@ -76,7 +76,8 @@ const CORE=[
   'assets/img/pet-parrot.webp',
   'assets/img/scene-evening.webp',
   'assets/img/scene-morning.webp',
-  'assets/img/scene-victory.webp',
+  'assets/deck/captain-premium.webp',
+  'assets/deck/captain-premium-portrait.webp',
   'assets/img/ship-coral.webp',
   'assets/img/ship-drift.webp',
   'assets/img/ship-hull-midnight.webp',

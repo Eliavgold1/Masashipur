@@ -71,6 +71,26 @@ const DECK_METRICS={
   studio:'סטודיו',family:'משפחה',kids:'ילדים',goal:'צעדים'
 };
 
+const CAPTAIN_SPRITE='assets/deck/captain-premium.webp';
+const CAPTAIN_PORTRAIT='assets/deck/captain-premium-portrait.webp';
+const CAPTAIN_MOTION={
+  tap:['translateY(-3px) rotate(-3deg)',300],
+  quest:['translateY(-7px) rotate(-3deg)',470],
+  level:['translateY(-8px) scale(1.07)',520],
+  ready:['translateY(-3px) rotate(4deg)',380],
+  victory:['translateY(-10px) rotate(-5deg)',590],
+  crew:['rotate(5deg)',420]
+};
+function playCaptainMotion(pose,portrait=$('.deck-captain')){
+  if(sceneMotion.matches||!portrait?.animate)return;
+  const [transform,duration]=CAPTAIN_MOTION[pose];
+  portrait.captainMotion?.cancel();
+  portrait.captainMotion=portrait.animate(
+    [{transform:'none'},{transform,offset:.42},{transform:'none'}],
+    {duration,easing:'cubic-bezier(.22,.65,.32,1)'}
+  );
+}
+
 const DECK_SCENES=[
   {id:'storm',name:'סערה כפולה'},
   {id:'dusk',name:'סערת שקיעה'},
@@ -91,6 +111,7 @@ const deckMotionObserver=typeof IntersectionObserver==='function'?new Intersecti
 }):null;
 
 function scenePortrait(id,scene=deckScene){
+  if(id==='captain')return CAPTAIN_SPRITE;
   return `assets/cinematic/${id}-${DECK_SCENES[scene].id}.webp`;
 }
 
@@ -294,6 +315,7 @@ function playDeckTap(button){
 function deckHero(mate,boss,stats,hull,weekKey){
   const ship=HULLIMG[S.eq.hull]||'ship-drift';
   return `<section class="captains-deck" data-scene="storm" aria-labelledby="deckTitle">
+    <div class="deck-scene-image">
     <div class="deck-scene-art" aria-hidden="true">
       ${DECK_SCENES.map(scene=>`<img class="scene-backdrop" data-backdrop="${scene.id}" ${scene.id===DECK_SCENES[deckScene].id?'src':'data-src'}="assets/cinematic/sea-${scene.id}.webp" alt="">`).join('')}
       <video class="scene-backdrop scene-video" data-scene-motion data-motion-scene="storm" src="assets/cinematic/sea-storm.mp4" muted loop playsinline preload="none" tabindex="-1"></video>
@@ -319,10 +341,11 @@ function deckHero(mate,boss,stats,hull,weekKey){
         ${deckTap('captain','הקפטן')}
       </div>
     </div>
+    ${deckSceneControls()}
+    </div>
     <div class="deck-scene-footer">
       ${deckBossStatus(boss,stats,hull)}
     </div>
-    ${deckSceneControls()}
   </section>`;
 }
 
@@ -345,8 +368,8 @@ function deckBossStatus(boss,stats,hull){
       <span>${stats.beaten?'הובס השבוע':'הבוס השבועי'} <b aria-hidden="true">‹</b></span>
       <h2 id="deckBossName">${esc(boss.name)}</h2>
       <div class="deck-boss-hp">
-        <progress max="100" value="${hp}" aria-label="נקודות החיים שנותרו לבוס"></progress>
         <bdi dir="ltr">${hp}/100 HP</bdi>
+        <progress max="100" value="${hp}" aria-label="נקודות החיים שנותרו לבוס"></progress>
       </div>
       <small><bdi dir="ltr">+${reward[0]} XP</bdi> · ${reward[1]} זהב</small>
     </section>`;

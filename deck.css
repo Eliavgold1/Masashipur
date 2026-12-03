@@ -103,7 +103,7 @@ progress{color:var(--sea)}.seg{margin-block:16px;width:fit-content} .ai-answer{w
 .captains-deck{
   --captain-x:25%;
   --mate-x:48%;
-  --boss-x:76%;
+  --boss-x:74%;
   --camera:63%;
   --clay-rim-lit:#ffdfad88;
   --clay-cast:#081e23ae;
@@ -112,8 +112,8 @@ progress{color:var(--sea)}.seg{margin-block:16px;width:fit-content} .ai-answer{w
   height:clamp(428px,49vw,540px);border-radius:25px 25px 0 0;
   background:#102f33;color:var(--scene-text)
 }
-.captains-deck[data-scene=dusk]{--captain-x:20%;--mate-x:47%;--boss-x:76%;--camera:58%;--clay-rim-lit:#ffd3a58a}
-.captains-deck[data-scene=waves]{--captain-x:38%;--mate-x:17%;--boss-x:77%;--camera:62%;--clay-rim-lit:#ffe3b576}
+.captains-deck[data-scene=dusk]{--captain-x:20%;--mate-x:47%;--boss-x:74%;--camera:58%;--clay-rim-lit:#ffd3a58a}
+.captains-deck[data-scene=waves]{--captain-x:38%;--mate-x:17%;--boss-x:74%;--camera:62%;--clay-rim-lit:#ffe3b576}
 .deck-scene-art,.deck-figures,.scene-backdrop{position:absolute;inset:0;pointer-events:none}
 .deck-scene-art{z-index:-2}
 .scene-backdrop{
@@ -123,7 +123,7 @@ progress{color:var(--sea)}.seg{margin-block:16px;width:fit-content} .ai-answer{w
 [data-scene=storm] :is([data-backdrop=storm],.scene-video[data-ready]),
 [data-scene=dusk] [data-backdrop=dusk],
 [data-scene=waves] [data-backdrop=waves]{opacity:1}
-.captains-deck::before{
+.deck-scene-image::before{
   content:"";position:absolute;z-index:-1;inset:0;
   background:linear-gradient(#0d292cdb 0%,transparent 34%,transparent 64%,#0b2429a6 100%)
 }
@@ -537,15 +537,70 @@ body[data-active-screen=deck] .study-answers [data-correct=true]{
   #captainsDeck button{transition:transform .2s cubic-bezier(.2,.85,.35,1.4)}
   #captainsDeck button:active:not(:disabled){transform:scale(.94)}
 }
-@media(max-width:620px){
-  #captainsDeck .captains-deck{--scene-top:108px;--scene-footer:96px;height:clamp(400px,108vw,530px)}
-  #captainsDeck .deck-scene-heading{inset:8px 10px auto;gap:4px}
-  #captainsDeck .deck-heading{font-size:clamp(1.04rem,4.5vw,1.6rem);white-space:nowrap}
-  #captainsDeck .scene-play{top:78px;left:8px}
-  #captainsDeck .deck-scene-footer{grid-template-columns:minmax(0,1fr);gap:0;padding:5px 10px}
-  #captainsDeck .deck-boss-label{max-width:none;width:100%;padding:5px 10px}
-  #captainsDeck .deck-scene-buttons{bottom:calc(var(--scene-footer) + 12px)}
-  #captainsDeck .deck-figures{bottom:calc(var(--scene-footer) + 44px)}
-  #captainsDeck .deck-boss{--boss-height:calc(100% - var(--scene-top) - var(--scene-footer) - 44px)}
-  #captainsDeck .deck-boss-art{bottom:calc(var(--scene-footer) + 44px)}
+/* Keep the scene, its controls, and the battle footer on independent layers. */
+#captainsDeck .captains-deck{height:auto}
+.deck-scene-image{
+  position:relative;isolation:isolate;overflow:hidden;height:clamp(370px,42vw,510px);
+}
+#captainsDeck .deck-scene-heading{inset:12px 16px auto}
+#captainsDeck .deck-heading{margin:0}
+#captainsDeck .deck-shortcuts button{background:none}
+#captainsDeck .shortcut-art img{width:36px;height:36px}
+#captainsDeck .scene-play{top:87px;left:13px}
+#captainsDeck .deck-scene-buttons{bottom:12px}
+#captainsDeck .scene-choice{align-items:end;padding-bottom:0}
+#captainsDeck .scene-choice span{transition:width .2s ease,background-color .2s ease}
+#captainsDeck .deck-scene-footer{
+  position:relative;inset:auto;display:block;height:auto;
+  padding:8px 12px 10px;background:linear-gradient(#183c3d,#102e33)
+}
+#captainsDeck .deck-boss-label{
+  position:relative;inset:auto;width:100%;max-width:none;padding:8px 12px
+}
+#captainsDeck .deck-boss-hp{gap:4px}
+#captainsDeck .deck-boss-hp bdi{position:static;display:block;text-align:end}
+#captainsDeck .deck-figures{inset:91px 0 56px;margin:0}
+#captainsDeck .deck-actor{
+  left:var(--actor-x);bottom:0;width:var(--actor-width);height:var(--actor-height);mask-image:none
+}
+#captainsDeck .deck-actor-captain{--actor-x:var(--captain-x);--actor-width:39%;--actor-height:100%}
+#captainsDeck .deck-actor-mate{--actor-x:var(--mate-x);--actor-width:31%;--actor-height:81%}
+#captainsDeck .deck-actor-mate[data-crew=chopper]{--actor-height:65%}
+#captainsDeck .deck-boss{
+  --boss-size:50%;--boss-height:calc(100% - 139px);
+}
+#captainsDeck .deck-boss-art{bottom:56px;mask-image:none}
+#captainsDeck .deck-boss.defeated .deck-boss-art{height:calc(var(--boss-height) * .78)}
+#captainsDeck .deck-boss.defeated .deck-boss-art:has(.deck-sprite-video[data-ready]){height:var(--boss-height)}
+#captainsDeck .deck-actor .deck-tap{inset:12% 22% 4%}
+#captainsDeck .deck-boss-art .deck-tap{inset:8% 14% 6%}
+#captainsDeck :is(.deck-scene-buttons,.scene-play) button:focus-visible,
+#captainsDeck .scene-play:focus-visible{outline-color:#ffe3a5}
+.captain-journal-portrait img,.lvup .ring img{
+  display:block;width:100%;height:100%;object-fit:contain;transform-origin:center 85%
+}
+.captain-journal-portrait{
+  width:72px;height:72px;margin:0 0 10px auto;border-radius:50%;
+  background:radial-gradient(#efd5a1,var(--deck-rim));overflow:hidden
+}
+.captain-victory{
+  background:radial-gradient(ellipse at 50% 65%,#f2c47e84,transparent 63%),
+    url('assets/cinematic/sea-dusk.webp') center 65% / cover;
+  display:grid;place-items:center
+}
+.captain-victory img{width:auto;max-width:100%;height:100%;object-fit:contain;filter:var(--clay-light)}
+@media(max-width:760px){
+  .deck-scene-image{height:clamp(328px,94vw,460px)}
+  #captainsDeck .deck-scene-heading{inset:7px 9px auto;gap:6px}
+  #captainsDeck .deck-heading{font-size:clamp(1.05rem,4vw,1.6rem);white-space:nowrap}
+  #captainsDeck .scene-play{top:75px;left:7px}
+  #captainsDeck .deck-boss{--boss-size:53%;--boss-height:calc(100% - 139px)}
+  #captainsDeck .deck-actor-captain{--actor-width:38%}
+  #captainsDeck .deck-actor-mate{--actor-width:33%}
+}
+@media(max-width:359px){
+  #captainsDeck .deck-heading{white-space:normal;max-width:7.2em}
+}
+@media(prefers-reduced-motion:reduce){
+  #captainsDeck .scene-choice span{transition:none}
 }
