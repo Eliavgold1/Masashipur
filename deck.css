@@ -168,8 +168,6 @@ progress{color:var(--sea)}.seg{margin-block:16px;width:fit-content} .ai-answer{w
   padding:7px 10px 8px;border-radius:12px;color:#fff1e6;
   background:var(--scene-panel);border:1px solid var(--scene-edge);box-shadow:0 5px 16px var(--clay-cast)
 }
-.deck-boss-label>span,.deck-boss-label small{display:block;font-size:.73rem;line-height:1.25;color:#f3ddbd}
-.deck-boss-label>span b{float:inline-end;color:#ffe5d4;font-size:1.2em;line-height:1}
 .deck-boss-link{position:absolute;z-index:1;inset:0;width:100%;border:0;border-radius:inherit;background:transparent}
 .deck-boss-link:focus-visible{outline:2px solid #ffce95;outline-offset:2px}
 .deck-boss-label h2{margin:2px 0 5px;font-size:clamp(.94rem,2.1vw,1.42rem)}
@@ -377,7 +375,6 @@ img:has(+ .deck-sprite-video[data-motion-once][data-ready]){opacity:0}
     position:relative;right:auto;bottom:auto;box-sizing:border-box;width:100%;max-width:222px;padding:4px 6px 5px
   }
   .deck-boss-label h2{font-size:clamp(.83rem,3.4vw,1.05rem);margin:2px 0 4px}
-  .deck-boss-label>span,.deck-boss-label small{font-size:.73rem}
   .deck-boss-hp progress{height:17px}
   .deck-scene-controls{position:static;gap:0;padding:0 3px}
   #deckSceneName{display:none}
@@ -534,7 +531,7 @@ body[data-active-screen=deck] .study-answers [data-correct=true]{
 .deck-boss-reward{
   display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px 7px;
   padding:4px 8px;border-radius:9px;border:1px solid #d6ae724f;
-  background:#172f2d;color:#f5dbab;font-variant-numeric:tabular-nums
+  background:#172f2d;color:#f5dbab;font-size:.73rem;line-height:1.25;font-variant-numeric:tabular-nums
 }
 .deck-boss-reward span{white-space:nowrap}
 #captainsDeck .deck-boss-hp{width:100%;min-width:0;margin-bottom:1px}

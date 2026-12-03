@@ -91,6 +91,8 @@ test('Captain’s Deck glass, progress states and spring feedback are visible',a
   await expect(page.locator('.deck-boss-label .deck-scene-buttons')).toHaveCount(0);
   await expect(page.locator('.scene-choice[aria-pressed=true] span')).toHaveCSS('width','20px');
   await expect(page.locator('.scene-choice[aria-pressed=false] span').first()).toHaveCSS('width','6px');
+  await expect(page.locator('.deck-boss-reward')).toHaveCSS('column-gap','7px');
+  await expect(page.locator('.deck-boss-reward')).toHaveCSS('display','flex');
   await expect(page.locator('.weekly-date-range')).toHaveText('29.11–5.12');
   await expect(page.locator('.weekly-categories')).toHaveCSS('padding-bottom','20px');
   const incomplete=page.locator('.weekly-stat[data-done=false]').first();
