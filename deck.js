@@ -387,13 +387,17 @@ function deckBossStatus(boss,stats,hull){
   const reward=bossReward(hull);
   return `<section class="deck-boss-label" aria-labelledby="deckBossName">
       <button type="button" class="deck-boss-link" data-act="station" data-v="battle" aria-label="לזירת הקרב"></button>
-      <span>${stats.beaten?'הובס השבוע':'הבוס השבועי'} <b aria-hidden="true">‹</b></span>
-      <h2 id="deckBossName">${esc(boss.name)}</h2>
+      <div class="deck-boss-brief">
+        <div>
+          <p>${stats.beaten?'הובס השבוע':'הבוס השבועי'}</p>
+          <h2 id="deckBossName">${esc(boss.name)}</h2>
+        </div>
+        <small class="deck-boss-reward"><bdi dir="ltr">+${reward[0]} XP</bdi><span>${reward[1]} זהב</span></small>
+      </div>
       <div class="deck-boss-hp">
         <bdi dir="ltr">${hp}/100 HP</bdi>
         <progress max="100" value="${hp}" aria-label="נקודות החיים שנותרו לבוס"></progress>
       </div>
-      <small><bdi dir="ltr">+${reward[0]} XP</bdi> · ${reward[1]} זהב</small>
     </section>`;
 }
 
@@ -423,7 +427,7 @@ function deckWeekly(week,stats){
   return `<section class="weekly-panel" aria-labelledby="weeklyTitle">
     <div class="weekly-heading">
       <h2 id="weeklyTitle">התקדמות שבועית</h2>
-      <bdi dir="ltr">${dm(week)}–${dm(addDays(week,6))}</bdi>
+      <bdi class="weekly-date-range" dir="ltr">${dm(week)}–${dm(addDays(week,6))}</bdi>
     </div>
     <ul class="weekly-categories">${MS.map(({id,label,t})=>{
       const name=DECK_METRICS[id];

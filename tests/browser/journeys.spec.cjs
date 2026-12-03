@@ -78,6 +78,59 @@ test('premium deck keeps characters and controls distinct at all review widths',
     }
   }
 });
+test('Captain’s Deck glass, progress states and spring feedback are visible',async({page})=>{
+  await page.setViewportSize({width:393,height:852});
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await expect(page.locator('.deck-shortcuts button')).toHaveCount(3);
+  const glass=await page.locator('.deck-shortcuts .shortcut-art').first().evaluate(element=>{
+    const css=getComputedStyle(element);
+    return [css.width,css.height,css.borderRadius,css.backdropFilter,css.borderTopColor];
+  });
+  expect(glass).toEqual(['52px','52px','50%','blur(10px)','rgba(251, 191, 36, 0.4)']);
+  await expect(page.locator('.deck-scene-image .deck-scene-buttons')).toHaveCount(1);
+  await expect(page.locator('.deck-boss-label .deck-scene-buttons')).toHaveCount(0);
+  await expect(page.locator('.scene-choice[aria-pressed=true] span')).toHaveCSS('width','20px');
+  await expect(page.locator('.scene-choice[aria-pressed=false] span').first()).toHaveCSS('width','6px');
+  await expect(page.locator('.deck-boss-reward')).toHaveCSS('column-gap','7px');
+  await expect(page.locator('.deck-boss-reward')).toHaveCSS('display','flex');
+  await expect(page.locator('.weekly-date-range')).toHaveText('29.11–5.12');
+  await expect(page.locator('.weekly-categories')).toHaveCSS('padding-bottom','20px');
+  const incomplete=page.locator('.weekly-stat[data-done=false]').first();
+  await expect(incomplete.locator('.weekly-icon img')).toHaveCSS('opacity','0.7');
+  await expect(incomplete.locator('b')).toHaveCSS('opacity','1');
+
+  const pressScale=control=>control.evaluate(button=>{
+    const transform=getComputedStyle(button).transform;
+    return transform==='none'?1:new DOMMatrixReadOnly(transform).a;
+  });
+  for(const control of [page.locator('.deck-shortcuts button').first(),page.locator('.bottom-nav button').first()]){
+    await control.scrollIntoViewIfNeeded();
+    const box=await control.boundingBox();
+    await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+    await page.mouse.down();
+    await expect.poll(()=>pressScale(control)).toBeCloseTo(.94,2);
+    await page.mouse.move(0,0);
+    await page.mouse.up();
+  }
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const control=page.locator('.bottom-nav button').first();
+  const box=await control.boundingBox();
+  await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+  await page.mouse.down();
+  expect(await pressScale(control)).toBe(1);
+  await page.mouse.up();
+
+  await page.clock.setSystemTime(new Date('2026-12-05T19:00:00+02:00'));
+  await page.evaluate(()=>{
+    const week=weekStart(new Date());
+    for(let index=0;index<5;index++)day(keyOf(addDays(week,index))).water=2500;
+    renderDeck();
+  });
+  const completed=page.locator('.weekly-stat[data-done=true]').filter({hasText:'מים'});
+  await expect(completed.locator('.weekly-icon')).toHaveCSS('border-top-color','rgb(16, 185, 129)');
+  await expect(completed.locator('.weekly-icon img')).toHaveCSS('opacity','1');
+});
+
 test('deck interactions, Arabic practice and weekly quotes retain their progress',async({page})=>{
   const headline='فرق الإغاثة توزع المياه في غزة';
   await page.route('**/news-feed/data/gaza-headline.json',route=>route.fulfill({json:{
