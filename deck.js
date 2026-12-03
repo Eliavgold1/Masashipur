@@ -114,13 +114,13 @@ function changeScenePortrait(actor,portrait){
 
 function deckSceneControls(){
   return `<div class="deck-scene-controls" role="group" aria-label="זווית הסצנה">
-    <span id="deckSceneName" aria-live="off">${DECK_SCENES[0].name}</span>
+    <span id="deckSceneName" class="sr-only" aria-live="off">${DECK_SCENES[0].name}</span>
     <div class="deck-scene-buttons">
       ${DECK_SCENES.map((scene,index)=>`<button type="button" class="scene-choice" data-act="scenechoice" data-v="${index}" aria-label="${scene.name}" aria-pressed="${index===0}"><span></span></button>`).join('')}
-      <button type="button" class="scene-play" data-act="sceneplay" aria-label="עצירת החלפת הסצנות">
-        <span aria-hidden="true"></span>
-      </button>
     </div>
+    <button type="button" class="scene-play" data-act="sceneplay" aria-label="עצירת החלפת הסצנות">
+      <span aria-hidden="true"></span>
+    </button>
   </div>`;
 }
 
@@ -258,7 +258,7 @@ function renderDeck(){
   }else if(label!==bossLabelMarkup){
     deck.querySelector('.deck-boss-label').outerHTML=bossLabelMarkup=label;
   }
-  const markup=deckMission(next,locked,today)+'<details class="deck-week-details"><summary>התקדמות שבועית</summary>'+deckWeekly(week,stats)+'</details>';
+  const markup=deckMission(next,locked,today)+deckWeekly(week,stats);
   if(markup!==deckMarkup){
     let consolePanel=deck.querySelector('.deck-console');
     if(!consolePanel){
@@ -266,14 +266,14 @@ function renderDeck(){
       consolePanel.className='deck-console';
       deck.append(consolePanel);
     }
-    const details=consolePanel.querySelector('.deck-week-details');
-    const expanded=details?.open;
-    const focused=consolePanel.contains(document.activeElement);
-    const summaryFocused=details?.firstElementChild===document.activeElement;
+    const active=document.activeElement;
+    const focused=consolePanel.contains(active);
+    const action=active?.dataset.act, value=active?.dataset.v;
     consolePanel.innerHTML=deckMarkup=markup;
-    const nextDetails=consolePanel.querySelector('.deck-week-details');
-    nextDetails.open=!!expanded;
-    if(focused)(summaryFocused?nextDetails.firstElementChild:consolePanel.querySelector('.next-quest button'))?.focus({preventScroll:true});
+    if(focused){
+      const equivalent=[...consolePanel.querySelectorAll('button')].find(b=>b.dataset.act===action&&b.dataset.v===value);
+      (equivalent||consolePanel.querySelector('.next-quest button'))?.focus({preventScroll:true});
+    }
   }
   renderDeckGuide(mate);
 }
@@ -321,8 +321,8 @@ function deckHero(mate,boss,stats,hull,weekKey){
     </div>
     <div class="deck-scene-footer">
       ${deckBossStatus(boss,stats,hull)}
-      ${deckSceneControls()}
     </div>
+    ${deckSceneControls()}
   </section>`;
 }
 
