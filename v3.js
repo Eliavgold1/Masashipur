@@ -174,7 +174,7 @@ function battleMarkup(week,stats){
       <img class="encounter-boss" width="220" height="220" src="assets/img/boss-${boss.id}${stats.beaten?'-defeated':''}.webp" alt="">
     </div>
     <div class="voyage-encounter-controls">
-      <img class="encounter-captain" src="${CAPTAIN_PORTRAIT}" width="50" height="52" alt="">
+      <img class="encounter-captain" src="${captainStill(played===phases.length?'victory':'sword-ready')}" width="60" height="69" alt="">
       <p>${activePhase?esc(activePhase.name)+' · '+(played+1)+' מתוך '+phases.length:'הקרב נרשם ביומן הספינה.'}</p>
       ${move}
     </div>
@@ -201,7 +201,7 @@ function strikeVoyage(index){
   S.voyage.battles[key]=index+1;
   save();
   reactVoyage('battle',null,phase.result);
-  if(index+1===BATTLE_PHASES.length)playCaptainMotion('victory',$('.encounter-captain'));
+  playCaptainMotion(['defense','attack','victory'][index],$('.encounter-captain'));
   ($('.voyage-encounter-controls button')||$('#voyageBattleTitle')).focus({preventScroll:true});
 }
 
@@ -327,7 +327,11 @@ function reactVoyage(kind,id,result,points=0,checkpoint=null,speaker=null){
     },next?10000:5200);
   }
   if(kind==='battle')$('.encounter-boss')?.classList.add('boss-responding');
-  if(points>0&&activeScreen==='deck'&&!activeStation)playCaptainMotion('quest');
+  if(points>0&&activeScreen==='deck'){
+    const portrait=activeStation?$('#stationCaptain'):$('.deck-captain');
+    if(portrait&&!portrait.hidden)playCaptainMotion('quest-complete',portrait);
+  }
+  if(kind==='crew'&&activeStation==='crew')playCaptainMotion('crew-interaction',$('#stationCaptain'));
   if(id)document.getElementById(id)?.focus({preventScroll:true});
 }
 

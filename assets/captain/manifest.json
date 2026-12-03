@@ -1,0 +1,1190 @@
+{
+  "character": "Voyage Log Captain",
+  "reference": "Official image supplied in chat, new dark-haired captain",
+  "frameConvention": "Full bodies centered at x=240, with boot baseline at y=540. Portraits centered at x=150, baseline y=289. Pixel coordinates on transparent normalized canvases.",
+  "assets": {
+    "front": {
+      "source": "source/front.png",
+      "webp": "webp/front.webp",
+      "group": "angles",
+      "use": "World map captain token and review gallery",
+      "sourceSize": [
+        238,
+        482
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ]
+    },
+    "three-quarter-right": {
+      "source": "source/three-quarter-right.png",
+      "webp": "webp/three-quarter-right.webp",
+      "group": "angles",
+      "use": "Animation frame or alternate pose in the asset pack",
+      "sourceSize": [
+        217,
+        487
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ]
+    },
+    "three-quarter-left": {
+      "source": "source/three-quarter-left.png",
+      "webp": "webp/three-quarter-left.webp",
+      "group": "angles",
+      "use": "Animation frame or alternate pose in the asset pack",
+      "sourceSize": [
+        221,
+        483
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ]
+    },
+    "profile-right": {
+      "source": "source/profile-right.png",
+      "webp": "webp/profile-right.webp",
+      "group": "angles",
+      "use": "Animation frame or alternate pose in the asset pack",
+      "sourceSize": [
+        152,
+        485
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ]
+    },
+    "profile-left": {
+      "source": "source/profile-left.png",
+      "webp": "webp/profile-left.webp",
+      "group": "angles",
+      "use": "Animation frame or alternate pose in the asset pack",
+      "sourceSize": [
+        157,
+        486
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ]
+    },
+    "back": {
+      "source": "source/back.png",
+      "webp": "webp/back.webp",
+      "group": "angles",
+      "use": "Animation frame or alternate pose in the asset pack",
+      "sourceSize": [
+        234,
+        484
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ]
+    },
+    "deck": {
+      "source": "source/deck.png",
+      "webp": "webp/deck.webp",
+      "group": "sea",
+      "use": "Deck and default motion fallback",
+      "sourceSize": [
+        348,
+        685
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ]
+    },
+    "storm": {
+      "source": "source/storm.png",
+      "webp": "webp/storm.webp",
+      "group": "sea",
+      "use": "Storm backdrop",
+      "sourceSize": [
+        524,
+        648
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ]
+    },
+    "dusk": {
+      "source": "source/dusk.png",
+      "webp": "webp/dusk.webp",
+      "group": "sea",
+      "use": "Sunset backdrop",
+      "sourceSize": [
+        310,
+        697
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ]
+    },
+    "waves": {
+      "source": "source/waves.png",
+      "webp": "webp/waves.webp",
+      "group": "sea",
+      "use": "Wave backdrop",
+      "sourceSize": [
+        514,
+        650
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ]
+    },
+    "sword-ready": {
+      "source": "source/sword-ready.png",
+      "webp": "webp/sword-ready.webp",
+      "group": "battle",
+      "use": "Battle portrait and first battle-state frame",
+      "sourceSize": [
+        318,
+        604
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ]
+    },
+    "attack": {
+      "source": "source/attack.png",
+      "webp": "webp/attack.webp",
+      "group": "battle",
+      "use": "Breach the boss shield action",
+      "sourceSize": [
+        493,
+        588
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ]
+    },
+    "defense": {
+      "source": "source/defense.png",
+      "webp": "webp/defense.webp",
+      "group": "battle",
+      "use": "Stabilize the ship action",
+      "sourceSize": [
+        329,
+        625
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ]
+    },
+    "sword-recovery": {
+      "source": "source/sword-recovery.png",
+      "webp": "webp/sword-recovery.webp",
+      "group": "battle",
+      "use": "Animation frame or alternate pose in the asset pack",
+      "sourceSize": [
+        349,
+        634
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ]
+    },
+    "victory": {
+      "source": "source/victory.png",
+      "webp": "webp/victory.webp",
+      "group": "celebration",
+      "use": "Legacy victory display and final battle reaction",
+      "sourceSize": [
+        362,
+        696
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ]
+    },
+    "quest-complete": {
+      "source": "source/quest-complete.png",
+      "webp": "webp/quest-complete.webp",
+      "group": "celebration",
+      "use": "Quest and XP reward",
+      "sourceSize": [
+        381,
+        690
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ]
+    },
+    "level-up": {
+      "source": "source/level-up.png",
+      "webp": "webp/level-up.webp",
+      "group": "celebration",
+      "use": "Level reward",
+      "sourceSize": [
+        437,
+        701
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ]
+    },
+    "disappointed": {
+      "source": "source/disappointed.png",
+      "webp": "webp/disappointed.webp",
+      "group": "celebration",
+      "use": "Available for a future explicit loss event",
+      "sourceSize": [
+        276,
+        683
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ]
+    },
+    "map": {
+      "source": "source/map.png",
+      "webp": "webp/map.webp",
+      "group": "journal",
+      "use": "World chart reduced-motion and still pose",
+      "sourceSize": [
+        312,
+        696
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ]
+    },
+    "reading": {
+      "source": "source/reading.png",
+      "webp": "webp/reading.webp",
+      "group": "journal",
+      "use": "Academy and inspiration still pose",
+      "sourceSize": [
+        291,
+        693
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ]
+    },
+    "journal": {
+      "source": "source/journal.png",
+      "webp": "webp/journal.webp",
+      "group": "journal",
+      "use": "Captain’s journal",
+      "sourceSize": [
+        291,
+        696
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ]
+    },
+    "compass": {
+      "source": "source/compass.png",
+      "webp": "webp/compass.webp",
+      "group": "journal",
+      "use": "Map-related optional art",
+      "sourceSize": [
+        343,
+        697
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ]
+    },
+    "crew": {
+      "source": "source/crew.png",
+      "webp": "webp/crew.webp",
+      "group": "crew",
+      "use": "Crew dialog still and reduced motion",
+      "sourceSize": [
+        442,
+        696
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ]
+    },
+    "rest": {
+      "source": "source/rest.png",
+      "webp": "webp/rest.webp",
+      "group": "crew",
+      "use": "Rest day on the deck",
+      "sourceSize": [
+        293,
+        694
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ]
+    },
+    "walk-left": {
+      "source": "source/walk-left.png",
+      "webp": "webp/walk-left.webp",
+      "group": "crew",
+      "use": "Animation frame or alternate pose in the asset pack",
+      "sourceSize": [
+        428,
+        698
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ]
+    },
+    "walk-right": {
+      "source": "source/walk-right.png",
+      "webp": "webp/walk-right.webp",
+      "group": "crew",
+      "use": "Animation frame or alternate pose in the asset pack",
+      "sourceSize": [
+        447,
+        698
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ]
+    },
+    "face-neutral": {
+      "source": "source/face-neutral.png",
+      "webp": "webp/face-neutral.webp",
+      "group": "faces",
+      "use": "Profile",
+      "sourceSize": [
+        373,
+        424
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        300,
+        300
+      ],
+      "anchor": [
+        150,
+        289
+      ]
+    },
+    "face-smile": {
+      "source": "source/face-smile.png",
+      "webp": "webp/face-smile.webp",
+      "group": "faces",
+      "use": "Optional positive dialog portrait",
+      "sourceSize": [
+        373,
+        423
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        300,
+        300
+      ],
+      "anchor": [
+        150,
+        289
+      ]
+    },
+    "face-determined": {
+      "source": "source/face-determined.png",
+      "webp": "webp/face-determined.webp",
+      "group": "faces",
+      "use": "Optional battle portrait",
+      "sourceSize": [
+        373,
+        424
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        300,
+        300
+      ],
+      "anchor": [
+        150,
+        289
+      ]
+    },
+    "face-surprise": {
+      "source": "source/face-surprise.png",
+      "webp": "webp/face-surprise.webp",
+      "group": "faces",
+      "use": "Optional narrative portrait",
+      "sourceSize": [
+        373,
+        423
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        300,
+        300
+      ],
+      "anchor": [
+        150,
+        289
+      ]
+    },
+    "face-joy": {
+      "source": "source/face-joy.png",
+      "webp": "webp/face-joy.webp",
+      "group": "faces",
+      "use": "Level-up notice",
+      "sourceSize": [
+        373,
+        422
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        300,
+        300
+      ],
+      "anchor": [
+        150,
+        289
+      ]
+    },
+    "face-focus": {
+      "source": "source/face-focus.png",
+      "webp": "webp/face-focus.webp",
+      "group": "faces",
+      "use": "Optional study portrait",
+      "sourceSize": [
+        373,
+        423
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        300,
+        300
+      ],
+      "anchor": [
+        150,
+        289
+      ]
+    },
+    "face-tired": {
+      "source": "source/face-tired.png",
+      "webp": "webp/face-tired.webp",
+      "group": "faces",
+      "use": "Optional rest portrait",
+      "sourceSize": [
+        373,
+        422
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        300,
+        300
+      ],
+      "anchor": [
+        150,
+        289
+      ]
+    },
+    "face-anger": {
+      "source": "source/face-anger.png",
+      "webp": "webp/face-anger.webp",
+      "group": "faces",
+      "use": "Optional battle portrait",
+      "sourceSize": [
+        373,
+        422
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        300,
+        300
+      ],
+      "anchor": [
+        150,
+        289
+      ]
+    },
+    "idle-neutral": {
+      "source": "source/idle-neutral.png",
+      "webp": "webp/idle-neutral.webp",
+      "group": "idle",
+      "use": "Animation frame or alternate pose in the asset pack",
+      "sourceSize": [
+        230,
+        488
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ]
+    },
+    "idle-inhale": {
+      "source": "source/idle-inhale.png",
+      "webp": "webp/idle-inhale.webp",
+      "group": "idle",
+      "use": "Animation frame or alternate pose in the asset pack",
+      "sourceSize": [
+        238,
+        490
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ]
+    },
+    "idle-exhale": {
+      "source": "source/idle-exhale.png",
+      "webp": "webp/idle-exhale.webp",
+      "group": "idle",
+      "use": "Animation frame or alternate pose in the asset pack",
+      "sourceSize": [
+        230,
+        485
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ]
+    },
+    "walk-pass": {
+      "source": "source/walk-pass.png",
+      "webp": "webp/walk-pass.webp",
+      "group": "idle",
+      "use": "Animation frame or alternate pose in the asset pack",
+      "sourceSize": [
+        266,
+        489
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ]
+    },
+    "walk-forward": {
+      "source": "source/walk-forward.png",
+      "webp": "webp/walk-forward.webp",
+      "group": "idle",
+      "use": "Animation frame or alternate pose in the asset pack",
+      "sourceSize": [
+        284,
+        487
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ]
+    },
+    "walk-contact": {
+      "source": "source/walk-contact.png",
+      "webp": "webp/walk-contact.webp",
+      "group": "idle",
+      "use": "Animation frame or alternate pose in the asset pack",
+      "sourceSize": [
+        279,
+        483
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ]
+    },
+    "reading-start": {
+      "source": "source/reading-start.png",
+      "webp": "webp/reading-start.webp",
+      "group": "activity",
+      "use": "Animation frame or alternate pose in the asset pack",
+      "sourceSize": [
+        215,
+        467
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ]
+    },
+    "reading-page": {
+      "source": "source/reading-page.png",
+      "webp": "webp/reading-page.webp",
+      "group": "activity",
+      "use": "Animation frame or alternate pose in the asset pack",
+      "sourceSize": [
+        215,
+        467
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ]
+    },
+    "reading-end": {
+      "source": "source/reading-end.png",
+      "webp": "webp/reading-end.webp",
+      "group": "activity",
+      "use": "Animation frame or alternate pose in the asset pack",
+      "sourceSize": [
+        212,
+        467
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ]
+    },
+    "thinking-start": {
+      "source": "source/thinking-start.png",
+      "webp": "webp/thinking-start.webp",
+      "group": "activity",
+      "use": "Animation frame or alternate pose in the asset pack",
+      "sourceSize": [
+        229,
+        467
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ]
+    },
+    "thinking-raise": {
+      "source": "source/thinking-raise.png",
+      "webp": "webp/thinking-raise.webp",
+      "group": "activity",
+      "use": "Animation frame or alternate pose in the asset pack",
+      "sourceSize": [
+        232,
+        472
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ]
+    },
+    "thinking-point": {
+      "source": "source/thinking-point.png",
+      "webp": "webp/thinking-point.webp",
+      "group": "activity",
+      "use": "Animation frame or alternate pose in the asset pack",
+      "sourceSize": [
+        232,
+        466
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ]
+    },
+    "crew-look": {
+      "source": "source/crew-look.png",
+      "webp": "webp/crew-look.webp",
+      "group": "activity",
+      "use": "Animation frame or alternate pose in the asset pack",
+      "sourceSize": [
+        214,
+        471
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ]
+    },
+    "crew-greet": {
+      "source": "source/crew-greet.png",
+      "webp": "webp/crew-greet.webp",
+      "group": "activity",
+      "use": "Animation frame or alternate pose in the asset pack",
+      "sourceSize": [
+        285,
+        470
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ]
+    },
+    "crew-settle": {
+      "source": "source/crew-settle.png",
+      "webp": "webp/crew-settle.webp",
+      "group": "activity",
+      "use": "Animation frame or alternate pose in the asset pack",
+      "sourceSize": [
+        215,
+        470
+      ],
+      "pngAlpha": true,
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ]
+    },
+    "idle-clip": {
+      "webp": "motion/idle.webp",
+      "frames": [
+        "idle-neutral",
+        "idle-inhale",
+        "idle-exhale",
+        "idle-neutral"
+      ],
+      "frameMs": [
+        360,
+        280,
+        320,
+        380
+      ],
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ],
+      "use": "Captain journal and quiet deck visits"
+    },
+    "breathing-clip": {
+      "webp": "motion/breathing.webp",
+      "frames": [
+        "idle-exhale",
+        "idle-neutral",
+        "idle-inhale",
+        "idle-neutral"
+      ],
+      "frameMs": [
+        420,
+        360,
+        520,
+        440
+      ],
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ],
+      "use": "Rest state"
+    },
+    "walking-clip": {
+      "webp": "motion/walking.webp",
+      "frames": [
+        "walk-left",
+        "walk-pass",
+        "walk-forward",
+        "walk-contact",
+        "walk-right",
+        "walk-pass"
+      ],
+      "frameMs": [
+        145,
+        120,
+        135,
+        120,
+        145,
+        135
+      ],
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ],
+      "use": "Returning to the deck"
+    },
+    "attack-clip": {
+      "webp": "motion/attack.webp",
+      "frames": [
+        "sword-ready",
+        "attack",
+        "sword-recovery"
+      ],
+      "frameMs": [
+        170,
+        220,
+        250
+      ],
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ],
+      "use": "Confirmed shield breach"
+    },
+    "defense-clip": {
+      "webp": "motion/defense.webp",
+      "frames": [
+        "sword-ready",
+        "defense",
+        "sword-recovery"
+      ],
+      "frameMs": [
+        175,
+        230,
+        250
+      ],
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ],
+      "use": "Confirmed ship stabilization"
+    },
+    "victory-clip": {
+      "webp": "motion/victory.webp",
+      "frames": [
+        "deck",
+        "victory",
+        "quest-complete"
+      ],
+      "frameMs": [
+        130,
+        500,
+        300
+      ],
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ],
+      "use": "Final confirmed encounter move"
+    },
+    "level-up-clip": {
+      "webp": "motion/level-up.webp",
+      "frames": [
+        "deck",
+        "level-up",
+        "victory"
+      ],
+      "frameMs": [
+        125,
+        550,
+        380
+      ],
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ],
+      "use": "Actual rank increase"
+    },
+    "quest-complete-clip": {
+      "webp": "motion/quest-complete.webp",
+      "frames": [
+        "deck",
+        "quest-complete",
+        "crew-settle"
+      ],
+      "frameMs": [
+        130,
+        430,
+        250
+      ],
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ],
+      "use": "Actual XP gain"
+    },
+    "crew-interaction-clip": {
+      "webp": "motion/crew-interaction.webp",
+      "frames": [
+        "crew-look",
+        "crew-greet",
+        "crew-settle"
+      ],
+      "frameMs": [
+        160,
+        440,
+        280
+      ],
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ],
+      "use": "Crew interaction"
+    },
+    "reading-clip": {
+      "webp": "motion/reading.webp",
+      "frames": [
+        "reading-start",
+        "reading-page",
+        "reading-end"
+      ],
+      "frameMs": [
+        240,
+        280,
+        400
+      ],
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ],
+      "use": "Academy and inspiration opened"
+    },
+    "thinking-clip": {
+      "webp": "motion/thinking.webp",
+      "frames": [
+        "thinking-start",
+        "thinking-raise",
+        "thinking-point"
+      ],
+      "frameMs": [
+        270,
+        330,
+        450
+      ],
+      "frameSize": [
+        480,
+        560
+      ],
+      "anchor": [
+        240,
+        540
+      ],
+      "use": "World chart opened"
+    }
+  }
+}

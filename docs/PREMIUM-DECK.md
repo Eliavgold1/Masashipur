@@ -1,6 +1,6 @@
 # Premium Captain’s Deck
 
-The review build is based on Voyage Log 3.3. It keeps the existing save key, equipment records, battle requirements, and reward calculations. The app shell revision is 25.
+The review build is based on Voyage Log 3.3. It keeps the existing save key, equipment records, battle requirements, and reward calculations. The app shell revision is 26. See the [Captain Asset Pack](CAPTAIN-ASSET-PACK.md) for the pose sources and animation mapping.
 
 | Interaction | Behavior |
 | --- | --- |
@@ -15,4 +15,4 @@ The review build is based on Voyage Log 3.3. It keeps the existing save key, equ
 
 The three medallions and scene controls retain keyboard targets. Reduced-motion mode keeps the same destinations and status updates and skips the captain’s motion. The weekly summary is visible by default.
 
-The captain comes from the transparent sprite in the supplied Voyage Log palette pack. The two WebPs are a full figure and a head crop of that source. The transitions use the original art with translation, scale and rotation. Separate pose artwork for facial or articulated animation was not available. The hat catalogue still shows its existing item previews and equipment selections remain in the save.
+The captain art comes from the new dark-haired character reference supplied in the conversation. Different views and event frames use separate transparent illustrations. The hat catalogue retains its item previews and equipment selections remain in the save.

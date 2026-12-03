@@ -204,11 +204,11 @@ progress{color:var(--sea)}.seg{margin-block:16px;width:fit-content} .ai-answer{w
 .deck-actor .deck-tap,.deck-boss-art .deck-tap{z-index:2}
 @media(prefers-reduced-motion:no-preference){
   .deck-actor,.deck-boss-art{transition:left .6s cubic-bezier(.2,.7,.3,1),height .6s ease,width .6s ease}
-  .deck-actor [data-portraits],.deck-boss-art [data-portraits]{
+  .deck-actor-mate [data-portraits],.deck-boss-art [data-portraits]{
     animation:deck-breath var(--idle-duration,5.8s) var(--idle-delay,0s) ease-in-out infinite;
     animation-play-state:paused;transform-origin:center 93%
   }
-  [data-motion-active] :is(.deck-actor,.deck-boss-art) [data-portraits]{animation-play-state:running}
+  [data-motion-active] :is(.deck-actor-mate,.deck-boss-art) [data-portraits]{animation-play-state:running}
   .deck-actor-mate{--idle-duration:5.2s;--idle-delay:-2.5s;--idle-rise:-3px}
   .deck-boss-art{--idle-duration:6.4s;--idle-delay:-1.2s;--idle-rise:-6px}
   @keyframes deck-breath{50%{translate:0 var(--idle-rise,-2px);scale:1 1.012}}
@@ -576,13 +576,11 @@ body[data-active-screen=deck] .study-answers [data-correct=true]{
 #captainsDeck .deck-boss-art .deck-tap{inset:8% 14% 6%}
 #captainsDeck :is(.deck-scene-buttons,.scene-play) button:focus-visible,
 #captainsDeck .scene-play:focus-visible{outline-color:#ffe3a5}
-.captain-journal-portrait img,.lvup .ring img{
-  display:block;width:100%;height:100%;object-fit:contain;transform-origin:center 85%
+#stationCaptain,.lvup .ring img,.lvup-captain{
+  display:block;max-width:100%;object-fit:contain
 }
-.captain-journal-portrait{
-  width:72px;height:72px;margin:0 0 10px auto;border-radius:50%;
-  background:radial-gradient(#efd5a1,var(--deck-rim));overflow:hidden
-}
+.lvup .ring img{width:100%;height:100%}
+body .lvup .lvup-captain{width:46px;height:60px;grid-column:3;grid-row:1/3}
 .captain-victory{
   background:radial-gradient(ellipse at 50% 65%,#f2c47e84,transparent 63%),
     url('assets/cinematic/sea-dusk.webp') center 65% / cover;

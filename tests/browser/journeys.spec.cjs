@@ -19,7 +19,7 @@ async function room(page,id){
 
 test('deck uses real stats, five RTL tabs and accessible mobile layout',async({page})=>{
   await expect(page.locator('#captainsDeck')).toContainText('סיפון הקפטן');await expect(page.locator('.weekly-stat')).toHaveCount(8);await expect(page.locator('.bottom-nav button')).toHaveCount(5);
-  await expect(page.locator('.deck-captain')).toHaveAttribute('src','assets/deck/captain-premium.webp');
+  await expect(page.locator('.deck-captain')).toHaveAttribute('src','assets/captain/webp/storm.webp');
   await expect(page.locator('.deck-boss-hp progress')).toHaveAttribute('value','100');
   expect(await page.locator('.captains-deck + .deck-console > .next-quest').count()).toBe(1);
   expect(await page.locator('#captainsDeck img[src]').evaluateAll(async images=>{
@@ -139,7 +139,7 @@ test('deck rotates backgrounds and camera angles, and manual choice stops rotati
   const deck=page.locator('.captains-deck');
   await page.clock.fastForward(12100);
   await expect(deck).toHaveAttribute('data-scene','dusk');
-  await expect(page.locator('.deck-captain')).toHaveAttribute('src','assets/deck/captain-premium.webp');
+  await expect(page.locator('.deck-captain')).toHaveAttribute('src','assets/captain/webp/dusk.webp');
   await expect(page.locator('.first-mate')).toHaveAttribute('src','assets/cinematic/legacy-dusk.webp');
   await page.getByRole('button',{name:'גלי הסערה'}).click();
   await page.clock.fastForward(12100);
@@ -234,7 +234,7 @@ test('quest, kitchen, undo, day closure, recruitment and reload preserve data',a
 test('future closing is unavailable and equipment avatar refreshes',async({page})=>{
   await page.locator('header [data-act=screen][data-v=tasks],.bottom-nav [data-act=screen][data-v=tasks]').first().click();await page.locator('[data-act=nav][data-v="1"]').click();await page.locator('header [data-act=screen][data-v=deck],.bottom-nav [data-act=screen][data-v=deck]').first().click();await room(page,'journal');await page.locator('#m-debrief').click();await expect(page.locator('[data-act=close]')).toHaveCount(0);
   await page.keyboard.press('Escape');
-  await page.evaluate(()=>{S.owned.bandana='2026-01-01';save();render()});await page.locator('header [data-act=screen][data-v=shipyard],.bottom-nav [data-act=screen][data-v=shipyard]').first().click();await page.locator('[data-act=tab][data-v=hat]').click();await page.locator('[data-act=equip][data-v=bandana]').click();await expect(page.locator('#avatarImg')).toHaveAttribute('src','assets/deck/captain-premium-portrait.webp');await expect(page.locator('#avatarImg')).toHaveAttribute('data-hat','bandana');
+  await page.evaluate(()=>{S.owned.bandana='2026-01-01';save();render()});await page.locator('header [data-act=screen][data-v=shipyard],.bottom-nav [data-act=screen][data-v=shipyard]').first().click();await page.locator('[data-act=tab][data-v=hat]').click();await page.locator('[data-act=equip][data-v=bandana]').click();await expect(page.locator('#avatarImg')).toHaveAttribute('src','assets/captain/webp/face-neutral.webp');await expect(page.locator('#avatarImg')).toHaveAttribute('data-hat','bandana');
   await expect(page.getByRole('group',{name:'ציוד בשימוש'})).toContainText('בנדנה אדומה');
 });
 test('section pickers separate activities and preserve navigation from the game',async({page})=>{
@@ -297,7 +297,7 @@ test('stale AI food response cannot write after import/reset or date navigation'
   await page.locator('.bottom-nav [data-v=tasks]').click();await page.locator('[data-act=nav][data-v="-1"]').click();release();await page.clock.fastForward(1000);expect(await page.evaluate(()=>Object.values(DD).flatMap(d=>d.food).length)).toBe(0);
 });
 test('legacy migration retains data and equipment, and exports exclude keys',async({page})=>{
-  await page.evaluate(()=>{localStorage.setItem('voyage-log-v1',JSON.stringify({S:{v:2,owned:{bandana:'2026-11-01'},eq:{hat:'bandana'},cfg:{mate:'הקצין הוותיק'}},DD:{'2026-11-30':{done:{arabic:true},water:500,food:[{n:'ארוחה',k:500,p:20}],refl:{win:'הצלחתי'},closed:true}}}));localStorage.setItem('voyage-gemini-key','never-export-this')});await page.reload();await expect(page.locator('#avatarImg')).toHaveAttribute('src','assets/deck/captain-premium-portrait.webp');await expect(page.locator('#avatarImg')).toHaveAttribute('data-hat','bandana');expect(await page.evaluate(()=>DD['2026-11-30'].refl.win)).toBe('הצלחתי');
+  await page.evaluate(()=>{localStorage.setItem('voyage-log-v1',JSON.stringify({S:{v:2,owned:{bandana:'2026-11-01'},eq:{hat:'bandana'},cfg:{mate:'הקצין הוותיק'}},DD:{'2026-11-30':{done:{arabic:true},water:500,food:[{n:'ארוחה',k:500,p:20}],refl:{win:'הצלחתי'},closed:true}}}));localStorage.setItem('voyage-gemini-key','never-export-this')});await page.reload();await expect(page.locator('#avatarImg')).toHaveAttribute('src','assets/captain/webp/face-neutral.webp');await expect(page.locator('#avatarImg')).toHaveAttribute('data-hat','bandana');expect(await page.evaluate(()=>DD['2026-11-30'].refl.win)).toBe('הצלחתי');
   await page.locator('header [data-v=settings]').click();const download=page.waitForEvent('download');await page.locator('[data-act=export]').click();const stream=await(await download).createReadStream();let out='';for await(const b of stream)out+=b;expect(out).not.toContain('never-export-this');expect(JSON.parse(out).S.crew.selected).toBe('legacy');
 });
 
@@ -379,6 +379,7 @@ test('weekly crew maneuvers become playable in order and are saved',async({page}
   expect(action.y).toBeGreaterThan(boss.y+boss.height);
   expect(Math.abs((boss.x+boss.width/2)-(action.x+action.width/2))).toBeLessThan(3);
   await move.click();
+  await expect(page.locator('.encounter-captain')).toHaveAttribute('data-captain-motion','defense');
   await expect(page.locator('.voyage-phases [data-phase=passed]')).toHaveCount(1);
   await expect(page.locator('.voyage-phases [data-phase=active]')).toContainText('פריצת ההגנה');
   await page.reload();
@@ -503,6 +504,22 @@ test('quest reward keeps the scene and the visible weekly progress in place',asy
   await expect(page.locator('.earned-xp')).toHaveText('+20 XP');
   await expect(page.locator('#deckVoyageReaction img')).toHaveAttribute('src','assets/crew/robin.webp');
   await expect(page.locator('.fly')).toHaveCount(0);
+});
+
+test('captain uses real frame sequences and still illustrations with reduced motion',async({page})=>{
+  await expect(page.locator('.deck-captain')).toHaveAttribute('src','assets/captain/webp/storm.webp');
+  await page.getByRole('button',{name:'גלי הסערה'}).click();
+  await expect(page.locator('.deck-captain')).toHaveAttribute('src','assets/captain/webp/waves.webp');
+  await room(page,'academy');
+  const captain=page.locator('#stationCaptain');
+  await expect(captain).toHaveAttribute('data-captain-motion','reading');
+  await expect(captain).toHaveAttribute('src','assets/captain/motion/reading.webp');
+  await page.clock.fastForward(1200);
+  await expect(captain).toHaveAttribute('src','assets/captain/webp/reading.webp');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await room(page,'world');
+  await expect(captain).toHaveAttribute('src','assets/captain/webp/map.webp');
+  await expect(captain).not.toHaveAttribute('data-captain-motion','thinking');
 });
 
 test('a stale tab cannot overwrite a newer journal on the same origin',async({page,context})=>{

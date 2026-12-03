@@ -7,6 +7,11 @@ const STATIONS={
 };
 let activeStation='',stationOpener=null,stationOrigin='deck',worldIsland='',cabinMember='';
 let stationTransition;
+const STATION_CAPTAIN={
+  journal:['journal','idle'],world:['map','thinking'],mentor:['compass','thinking'],
+  academy:['reading','reading'],news:['reading','reading'],inspiration:['reading','reading'],
+  crew:['crew','crew-interaction']
+};
 
 function syncStation(){
   const dialog=$('#deckStation');
@@ -42,8 +47,14 @@ function openStation(id){
     stationTransition=content.animate([{opacity:.4,transform:'translateY(5px)'},{opacity:1,transform:'translateY(0)'}],
       {duration:230,easing:'cubic-bezier(.2,.7,.3,1)'});
   }
-  if(id==='journal')playCaptainMotion('tap',dialog.querySelector('.captain-journal-portrait img'));
-  if(id==='battle')playCaptainMotion('ready',dialog.querySelector('.encounter-captain'));
+  const captain=$('#stationCaptain');
+  stopCaptainMotion(captain);
+  captain.hidden=!Object.hasOwn(STATION_CAPTAIN,id);
+  if(!captain.hidden){
+    const [pose,motion]=STATION_CAPTAIN[id];
+    captain.src=captainStill(pose);
+    playCaptainMotion(motion,captain);
+  }
   dialog.querySelector('.station-header button').focus({preventScroll:true});
 }
 
@@ -52,11 +63,14 @@ function closeStation(restore=true){
   if(!dialog?.open)return;
   activeStation='';
   stationTransition?.cancel();
+  stopCaptainMotion($('#stationCaptain'));
+  stopCaptainMotion($('.encounter-captain'));
   dialog.close();
   clearVoyageReaction();
   if(restore&&stationOrigin!=='deck')screenRoute(stationOrigin,false);
   if(restore){
     syncDeckSceneRotation();
+    if(activeScreen==='deck'&&stationOrigin==='deck')playCaptainMotion('walking');
     stationOpener?.focus({preventScroll:true});
   }
   stationOpener=null;
@@ -239,7 +253,7 @@ function adventureAction(action,target){
     const key=keyOf(viewDate),entry=day(key);entry.rest=!entry.rest;
     if(entry.rest)delete S.anchorUsed[key];
     save();render();$('[data-act="adventurerest"]')?.focus({preventScroll:true});
-    if(entry.rest)reactVoyage('rest');
+    if(entry.rest){reactVoyage('rest');playCaptainMotion('breathing',$('#stationCaptain'));}
     else clearVoyageReaction();
   }
 }

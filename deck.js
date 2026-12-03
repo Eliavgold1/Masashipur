@@ -71,24 +71,45 @@ const DECK_METRICS={
   studio:'סטודיו',family:'משפחה',kids:'ילדים',goal:'צעדים'
 };
 
-const CAPTAIN_SPRITE='assets/deck/captain-premium.webp';
-const CAPTAIN_PORTRAIT='assets/deck/captain-premium-portrait.webp';
-const CAPTAIN_MOTION={
-  tap:['translateY(-3px) rotate(-3deg)',300],
-  quest:['translateY(-7px) rotate(-3deg)',470],
-  level:['translateY(-8px) scale(1.07)',520],
-  ready:['translateY(-3px) rotate(4deg)',380],
-  victory:['translateY(-10px) rotate(-5deg)',590],
-  crew:['rotate(5deg)',420]
+const CAPTAIN_ASSETS='assets/captain/';
+const captainStill=name=>CAPTAIN_ASSETS+'webp/'+name+'.webp';
+const CAPTAIN_SPRITE=captainStill('front');
+const CAPTAIN_CLIPS={
+  idle:['idle-neutral',1340],breathing:['rest',1740],walking:['walk-left',800],
+  attack:['attack',640],defense:['defense',655],victory:['victory',930],
+  'level-up':['level-up',1055],'quest-complete':['quest-complete',810],
+  'crew-interaction':['crew',880],reading:['reading',920],thinking:['map',1050]
 };
-function playCaptainMotion(pose,portrait=$('.deck-captain')){
-  if(sceneMotion.matches||!portrait?.animate)return;
-  const [transform,duration]=CAPTAIN_MOTION[pose];
-  portrait.captainMotion?.cancel();
-  portrait.captainMotion=portrait.animate(
-    [{transform:'none'},{transform,offset:.42},{transform:'none'}],
-    {duration,easing:'cubic-bezier(.22,.65,.32,1)'}
-  );
+const captainPlayback=new WeakMap();
+
+function stopCaptainMotion(portrait){
+  const playback=captainPlayback.get(portrait);
+  if(!playback)return;
+  clearTimeout(playback.timer);
+  captainPlayback.delete(portrait);
+  if(portrait.getAttribute('src')!==playback.base)portrait.src=playback.base;
+  delete portrait.dataset.captainMotion;
+}
+
+function playCaptainMotion(name,portrait=$('.deck-captain')){
+  if(!portrait?.isConnected||document.hidden||!Object.hasOwn(CAPTAIN_CLIPS,name))return;
+  stopCaptainMotion(portrait);
+  const [still,duration]=CAPTAIN_CLIPS[name];
+  const playback={base:portrait.getAttribute('src')};
+  captainPlayback.set(portrait,playback);
+  const reduced=sceneMotion.matches;
+  const asset=reduced?captainStill(still):CAPTAIN_ASSETS+'motion/'+name+'.webp';
+  const sprite=new Image();
+  sprite.src=asset;
+  sprite.decode().then(()=>{
+    if(captainPlayback.get(portrait)!==playback||portrait.getAttribute('src')!==playback.base||!portrait.isConnected)return;
+    if(document.hidden||(!reduced&&sceneMotion.matches)){stopCaptainMotion(portrait);return}
+    portrait.dataset.captainMotion=reduced?'still-'+name:name;
+    portrait.src=asset;
+    playback.timer=setTimeout(()=>stopCaptainMotion(portrait),duration);
+  }).catch(()=>{
+    if(captainPlayback.get(portrait)===playback)stopCaptainMotion(portrait);
+  });
 }
 
 const DECK_SCENES=[
@@ -111,7 +132,7 @@ const deckMotionObserver=typeof IntersectionObserver==='function'?new Intersecti
 }):null;
 
 function scenePortrait(id,scene=deckScene){
-  if(id==='captain')return CAPTAIN_SPRITE;
+  if(id==='captain')return captainStill(DD[keyOf(new Date())]?.rest?'rest':DECK_SCENES[scene].id);
   return `assets/cinematic/${id}-${DECK_SCENES[scene].id}.webp`;
 }
 
@@ -154,6 +175,7 @@ function showDeckScene(){
   const backdrop=hero.querySelector('[data-backdrop='+scene.id+']');
   if(!backdrop.hasAttribute('src'))backdrop.src=backdrop.dataset.src;
   for(const actor of hero.querySelectorAll('[data-portraits]')){
+    if(actor.dataset.portraits==='captain')stopCaptainMotion(actor);
     changeScenePortrait(actor,scenePortrait(actor.dataset.portraits));
   }
   for(const button of hero.querySelectorAll('.scene-choice')){
@@ -264,7 +286,7 @@ function renderDeck(){
   const hull=weekHull(week);
   $('#hudHull').textContent=hull+'%';
   const boss=bossFor(week),weekKey=keyOf(week);
-  const sceneKey=JSON.stringify([mate.id,crewName(mate),boss.id,stats.beaten,weekKey,S.eq.hull]);
+  const sceneKey=JSON.stringify([mate.id,crewName(mate),boss.id,stats.beaten,weekKey,S.eq.hull,!!DD[today]?.rest]);
   const label=deckBossStatus(boss,stats,hull);
   if(sceneKey!==deckSceneKey){
     const hero=deck.querySelector('.captains-deck');
