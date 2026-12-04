@@ -317,7 +317,7 @@ test('quest, kitchen, undo, day closure, recruitment and reload preserve data',a
   await page.locator('.bottom-nav [data-v=shipyard]').click();
   await page.getByRole('button',{name:'הצוות',exact:true}).click();
   await page.locator('[data-act=recruit][data-v=luffy]').click();await expect(page.locator('#recruitEvent')).toBeVisible();await page.locator('[data-act=closerecruit]').click();
-  await page.locator('[data-act=selectmate][data-v=legacy]').click();await page.locator('[data-act=selectmate][data-v=luffy]').click();await page.reload();await expect(page.locator('.first-mate')).toHaveAttribute('data-mate','luffy');await expect(page.locator('.first-mate')).toHaveAttribute('src','assets/cinematic/luffy-storm.webp');
+  await page.locator('[data-act=selectmate][data-v=legacy]').click();await page.locator('[data-act=selectmate][data-v=luffy]').click();await page.reload();await expect(page.locator('.captains-deck')).toHaveAttribute('data-duel-crew','luffy');await expect(page.locator('[data-shot][data-visible]')).toHaveAttribute('src','assets/cinematic/duels/luffy-dusk.webp');
   const state=await page.evaluate(()=>JSON.parse(localStorage.getItem('voyage-log-v1')));expect(state.S.crew.recruited.luffy).toBe(true);expect(state.DD['2026-12-01'].water).toBe(500);expect(state.DD['2026-12-01'].food[0].k).toBe(216);
 });
 test('future closing is unavailable and equipment avatar refreshes',async({page})=>{
