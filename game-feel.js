@@ -66,9 +66,9 @@ document.addEventListener('DOMContentLoaded',syncGameSound,{once:true});
 function waterFeedback(button,previous,next){
   playGameSound('water');
   if(!sceneMotion.matches)navigator.vibrate?.(12);
-  const amount=next-previous,text='+'+amount+' מ״ל';
+  const amount=next-previous,quantity=`<bdi dir="ltr">+${amount}</bdi> מ״ל`;
   const meter=$('#food [data-meter=water]');
-  if(activeScreen==='kitchen')$('#food .nutrition-feedback').textContent=text+' נוספו';
+  if(activeScreen==='kitchen')$('#food .nutrition-feedback').innerHTML=quantity+' נוספו';
   if(sceneMotion.matches)return;
   button?.animate([
     {transform:'scale(.93)'},{transform:'scale(1.06)',offset:.62},{transform:'scale(1)'}
@@ -78,8 +78,8 @@ function waterFeedback(button,previous,next){
     {transform:'scaleX('+Math.min(previous/3000,1)+')'},
     {transform:'scaleX('+Math.min(next/3000,1)+')'}
   ],{duration:340,easing:'cubic-bezier(.2,.77,.28,1)'});
-  const tag=document.createElement('bdi');
-  tag.className='water-float';tag.setAttribute('aria-hidden','true');tag.textContent=text;
+  const tag=document.createElement('span');
+  tag.className='water-float';tag.setAttribute('aria-hidden','true');tag.innerHTML=quantity;
   meter.append(tag);
   tag.animate([{transform:'translateY(7px)',opacity:0},{opacity:1,offset:.18},
     {opacity:1,offset:.65},{transform:'translateY(-19px)',opacity:0}],

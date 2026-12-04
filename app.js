@@ -565,13 +565,15 @@ let shopPreview='';
 function renderShopPreview(){
   const preview=item(shopPreview);
   const equipment=preview?{...S.eq,[preview.slot]:preview.id}:S.eq;
+  const equipped=Object.values(S.eq).filter(id=>id!=='none').map(id=>esc(item(id).name)).join(' · ');
   $('#shopShowcase').innerHTML=`<div class="shop-stage" aria-hidden="true">
     <img src="assets/img/${SHOP_ART[equipment.hat]}.webp" alt="">
     <svg viewBox="-70 -155 140 170" aria-hidden="true">${shipMapSVG(equipment,null,false)}</svg>
   </div>
   <div class="shop-stage-caption">
     <div role="status"><strong>${preview?'תצוגה מקדימה':'הציוד שלך'}</strong>
-      <span id="shopPreviewName">${preview?esc(preview.name):'זה הציוד שנמצא בשימוש.'}</span></div>
+      ${preview?`<span id="shopPreviewName">${esc(preview.name)}</span>`:
+        `<span role="group" aria-label="ציוד בשימוש">${equipped}</span>`}</div>
     ${preview?'<button type="button" class="btn soft" data-act="cancelpreview" aria-describedby="shopPreviewName">חזרה לציוד שלי</button>':''}
   </div>`;
   for(const button of $('#items').querySelectorAll('[data-act=shoppreview]')){

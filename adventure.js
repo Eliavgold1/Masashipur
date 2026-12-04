@@ -208,7 +208,7 @@ function openCrewDetails(id,opener){
       ${unlocked?'<p>אפשר לגייס את הדמות מהכרטיס שלה במספנה.</p>':
         `<progress max="${member.target}" value="${count}" aria-label="התקדמות לגיוס"></progress>
           <p>${count} מתוך ${member.target} · נותרו ${member.target-count}</p>`}`}
-    <p class="sub">אחרי הגיוס, יום עם התקדמות נספר לקצין הראשון. גם פעילות בתחום של חבר צוות שנמצא בספינה יכולה לחזק את החברות איתו, פעם אחת ביום.</p>
+    <p class="sub">אחרי הגיוס, יום עם התקדמות נספר לקצין הראשון. אפשר לצבור עם הדמות יום חברות גם כש${challenge.replace(' בשני ימים שונים','')}, עד יום חברות אחד ליום.</p>
     <ol class="crew-benefits">${BOND_LEVELS.map((level,index)=>`<li>
       <strong>${level.label} · ${friendshipDays(level.days)}</strong><span>${benefits[index]}</span></li>`).join('')}</ol>
     <form method="dialog"><button class="btn sea" type="submit">חזרה לצוות</button></form>`;
