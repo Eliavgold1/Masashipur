@@ -1,29 +1,21 @@
 /* Keep REVISION aligned with the script and stylesheet URLs in index.html. */
-const REVISION=36;
+const REVISION=37;
 const VERSION='v'+REVISION+'-voyage-polish';
 const CACHE='voyage-log-'+VERSION;
-const SCENES=['storm','dusk','waves'];
 const CREW_ACTORS=['legacy','zoro','luffy','nami','sanji','chopper','usopp','robin','vivi'];
-const SCENE_ACTORS=[...CREW_ACTORS,
-  'snooze','kraken','doomscroll','later'];
-const SCENE_ART=SCENES.flatMap(scene=>[
-  `assets/cinematic/sea-${scene}.webp`,
-  ...SCENE_ACTORS.map(actor=>`assets/cinematic/${actor}-${scene}.webp`)
-]);
+const BOSS_PHASE_ART=['snooze','kraken','doomscroll','later']
+  .flatMap(boss=>['dusk','waves'].map(scene=>`assets/cinematic/${boss}-${scene}.webp`));
 const SHELL=['game-feel.js','app.js','crew.js','deck.js','deck.css','assets/cinematic/duel-effects.css','study-content.js','study.js','v3.js','v3.css','adventure.js','academy.js','inspiration.js'];
 const CORE=[
   './',
   'index.html',
   ...SHELL.map(path=>path+'?v='+REVISION),
-  ...SCENE_ART,
-  'assets/cinematic/storm-compass.webp',
+  'assets/cinematic/sea-dusk.webp',
+  ...BOSS_PHASE_ART,
   'assets/deck/boss-cutlass.webp',
   ...['map','book','bottle'].map(asset=>`assets/deck/destinations/${asset}.webp`),
   'assets/deck/treasure-hold.webp','assets/fonts/rubik-hebrew-700.woff2',
-  ...['dusk','waves','moon'].flatMap(scene=>[
-    'assets/cinematic/battle-'+scene+'.webp',
-    'assets/cinematic/duels/legacy-'+scene+'.webp'
-  ]),
+  ...CREW_ACTORS.flatMap(actor=>['dusk','waves','moon'].map(scene=>`assets/cinematic/duels/${actor}-${scene}.webp`)),
   ...CREW_ACTORS.map(actor=>`assets/reactions/${actor}.webp`),
   'assets/deck/weekly-workout.webp','assets/deck/weekly-protein.webp','assets/deck/weekly-water.webp',
   'assets/deck/weekly-arabic.webp','assets/deck/weekly-studio.webp','assets/deck/weekly-family.webp',

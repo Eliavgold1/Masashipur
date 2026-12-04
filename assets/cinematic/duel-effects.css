@@ -3,7 +3,7 @@
   --flash:#b8caff;--arc-left:73%;--arc-top:13%;--fire-left:13%;--fire-color:#f3ae68;
   --duel-effect-time:5.4s
 }
-[data-scene=storm] [data-fx=storm],[data-scene=dusk] [data-fx=dusk],
+[data-scene=dusk] [data-fx=dusk],
 [data-scene=waves] [data-fx=waves],[data-scene=moon] [data-fx=moon]{display:block}
 [data-scene=dusk] .deck-duel-effects{
   --flash:#ffc19b;--arc-left:67%;--arc-top:10%;--fire-left:14%;--fire-color:#ffc780

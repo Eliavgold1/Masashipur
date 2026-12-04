@@ -358,8 +358,8 @@ function reactVoyage(kind,id,result,points=0,checkpoint=null,speaker=null,gold=0
     },next?10000:5200);
   }
   if(kind==='battle')$('.encounter-boss')?.classList.add('boss-responding');
-  if(points>0&&activeScreen==='deck'){
-    const portrait=activeStation?$('#stationCaptain'):$('.deck-captain');
+  if(points>0&&activeStation){
+    const portrait=$('#stationCaptain');
     if(portrait&&!portrait.hidden)playCaptainMotion('quest-complete',portrait);
   }
   if(kind==='crew'&&activeStation==='crew')playCaptainMotion('crew-interaction',$('#stationCaptain'));

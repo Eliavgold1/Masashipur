@@ -60,7 +60,7 @@ function selectScreenPanel(button){
 }
 
 function syncScreenVideo(){
-  for(const video of document.querySelectorAll('video:not([data-scene-motion])')){
+  for(const video of document.querySelectorAll('video')){
     if(RM||video.closest('[hidden]'))video.pause();
     else if(video.paused)video.play().catch(()=>{});
   }
@@ -98,7 +98,7 @@ function stopCaptainMotion(portrait){
   delete portrait.dataset.captainMotion;
 }
 
-function playCaptainMotion(name,portrait=$('.deck-captain')){
+function playCaptainMotion(name,portrait){
   if(!portrait?.isConnected||document.hidden||!Object.hasOwn(CAPTAIN_CLIPS,name))return;
   stopCaptainMotion(portrait);
   const [still,duration]=CAPTAIN_CLIPS[name];
@@ -120,10 +120,9 @@ function playCaptainMotion(name,portrait=$('.deck-captain')){
 }
 
 const DECK_SCENES=[
-  {id:'storm',name:'סערה כפולה'},
-  {id:'dusk',name:'סערת שקיעה',battle:true},
-  {id:'waves',name:'גלי הסערה',battle:true},
-  {id:'moon',name:'מארב לאור הירח',battle:true,pose:'storm'}
+  {id:'dusk',name:'סערת שקיעה'},
+  {id:'waves',name:'גלי הסערה'},
+  {id:'moon',name:'מארב לאור הירח'}
 ];
 // Normalized hit positions are tied to the artwork, before the mobile crop.
 const DUEL_HIT_POINTS={
@@ -143,142 +142,45 @@ const compactDeck=matchMedia('(max-width:760px)');
 let deckScene=0;
 let deckSceneTimer;
 let deckSceneVisible=true;
-const finishedDeckClips=new Set();
 const deckMotionObserver=typeof IntersectionObserver==='function'?new IntersectionObserver(([entry])=>{
   if(entry.target!==$('.deck-scene-image')||deckSceneVisible===entry.isIntersecting)return;
   deckSceneVisible=entry.isIntersecting;
   syncDeckSceneRotation();
 }):null;
 
-function scenePortrait(id,scene=deckScene){
-  const shot=DECK_SCENES[scene];
-  const pose=shot.pose||shot.id;
-  if(id==='captain')return captainStill(DD[keyOf(new Date())]?.rest?'rest':pose);
-  return `assets/cinematic/${id}-${pose}.webp`;
-}
-
-function changeScenePortrait(actor,portrait){
-  const current=actor.getAttribute('src');
-  if(current===portrait)return;
-  const parent=actor.parentElement;
-  parent.querySelector('.deck-pose-fade')?.remove();
-  if(!sceneMotion.matches&&deckSceneVisible&&actor.complete&&actor.naturalWidth){
-    const outgoing=document.createElement('div');
-    outgoing.className='deck-pose-fade';
-    outgoing.setAttribute('aria-hidden','true');
-    outgoing.style.backgroundImage=`url("${current}")`;
-    actor.before(outgoing);
-    actor.src=portrait;
-    actor.decode().catch(()=>{}).then(()=>outgoing.classList.add('is-leaving'));
-    outgoing.addEventListener('transitionend',()=>outgoing.remove(),{once:true});
-    setTimeout(()=>outgoing.remove(),1500);
-  }else actor.src=portrait;
-}
-
 function showDeckScene(){
   const hero=$('.captains-deck');
   if(!hero)return;
-  const scene=DECK_SCENES[deckScene];
-  hero.dataset.scene=scene.id;
-  const backdrop=hero.querySelector('[data-backdrop='+scene.id+']');
-  if(!backdrop.hasAttribute('src'))backdrop.src=backdrop.dataset.src;
-  updateDeckDuel(hero,scene);
-  const tableau=hero.querySelector('.scene-tableau');
-  if(scene.id==='storm'&&tableau&&!tableau.hasAttribute('src')){
-    tableau.addEventListener('load',()=>tableau.setAttribute('data-ready',''),{once:true});
-    tableau.src=tableau.dataset.src;
-  }
-  for(const actor of hero.querySelectorAll('[data-portraits]')){
-    if(actor.dataset.portraits==='captain')stopCaptainMotion(actor);
-    changeScenePortrait(actor,scenePortrait(actor.dataset.portraits));
-  }
-  syncSceneVideo();
-}
-
-function updateDeckDuel(hero,scene){
-  const point=DUEL_HIT_POINTS[hero.dataset.duelCrew]?.[deckScene-1];
-  const art=hero.querySelector('.deck-duel [data-shot='+scene.id+']');
-  const show=()=>{
-    if(hero.dataset.scene===scene.id)hero.toggleAttribute('data-duel-ready',!!art.naturalWidth);
-  };
-  if(!point||!art){hero.removeAttribute('data-duel-ready');return;}
-  const [capX,capY,mateX,mateY]=point;
-  for(const [name,value] of Object.entries({capX,capY,mateX,mateY})){
-    hero.style.setProperty('--duel-'+name,String(value));
-  }
-  if(!art.hasAttribute('src')){
-    art.src=art.dataset.src;
-    art.decode().then(show,()=>{});
-  }
-  show();
-}
-
-function syncSceneVideo(){
-  const motionAllowed=S.cfg.deckAutoplay&&!sceneMotion.matches&&!document.hidden&&deckSceneVisible&&activeScreen==='deck'&&!activeStation;
-  const hero=$('.captains-deck');
-  hero?.toggleAttribute('data-motion-active',motionAllowed);
-  hero?.toggleAttribute('data-battle-motion',motionAllowed);
-  for(const video of document.querySelectorAll('[data-scene-motion]')){
-    const {motionScene,motionOnce,failed}=video.dataset;
-    const sprite=video.classList.contains('deck-sprite-video');
-    const due=motionOnce?!finishedDeckClips.has(motionOnce):motionScene===DECK_SCENES[deckScene].id;
-    // The short loop footage uses tighter crops than the matched mobile portraits.
-    const fitsScene=!compactDeck.matches||!sprite||motionOnce;
-    if(motionAllowed&&due&&fitsScene&&failed===undefined){
-      video.play().catch(()=>{});
-    }else{
-      video.pause();
-      if(sprite)delete video.dataset.ready;
+  const index=deckScene,scene=DECK_SCENES[index];
+  const frame=hero.querySelector('[data-shot='+scene.id+']');
+  const reveal=()=>{
+    if(!hero.isConnected||deckScene!==index)return;
+    const [capX,capY,mateX,mateY]=DUEL_HIT_POINTS[hero.dataset.duelCrew][index];
+    for(const [name,value] of Object.entries({capX,capY,mateX,mateY})){
+      hero.style.setProperty('--duel-'+name,String(value));
     }
-  }
-}
-
-function hasVideoTransparency(video){
-  try{
-    const canvas=document.createElement('canvas');
-    canvas.width=canvas.height=12;
-    const context=canvas.getContext('2d');
-    context.drawImage(video,0,0,12,12);
-    const {data}=context.getImageData(0,0,12,12);
-    return data.some((value,index)=>index%4===3&&value<60);
-  }catch{
-    return false;
-  }
-}
-
-function watchDeckVideo(video){
-  const sprite=video.classList.contains('deck-sprite-video');
-  const fail=()=>{
-    video.dataset.failed='';
-    delete video.dataset.ready;
-    video.pause();
-  };
-  video.addEventListener('playing',()=>{
-    if(video.paused)return;
-    if(sprite&&video.dataset.alpha===undefined){
-      if(!hasVideoTransparency(video)){fail();return}
-      video.dataset.alpha='';
+    if(frame.hasAttribute('data-visible'))return;
+    hero.querySelector('[data-shot][data-visible]')?.removeAttribute('data-visible');
+    frame.setAttribute('data-visible','');
+    hero.dataset.scene=scene.id;
+    if(hero.hasAttribute('data-motion-active')){
+      hero.querySelector('.deck-duel').animate([
+        {transform:'translateX(3%) scale(1.07)'},{transform:'translateX(0) scale(1)'}
+      ],{duration:880,easing:'cubic-bezier(.22,.66,.24,1)'});
     }
-    video.dataset.ready='';
-  });
-  video.addEventListener('error',fail);
-  video.addEventListener('ended',()=>{
-    if(video.dataset.motionOnce)finishedDeckClips.add(video.dataset.motionOnce);
-    delete video.dataset.ready;
-  });
-}
-
-function deckSpriteVideo(name,once){
-  return `<video class="deck-sprite-video" data-scene-motion
-    ${once?`data-motion-once="${once}:${name}"`:'data-motion-scene="dusk" loop'}
-    src="assets/cinematic/motion-${name}.webm" muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>`;
+  };
+  if(frame.hasAttribute('data-visible')){reveal();return}
+  if(!frame.hasAttribute('src'))frame.src=frame.dataset.src;
+  frame.decode().then(reveal,()=>frame.removeAttribute('src'));
 }
 
 function syncDeckSceneRotation(){
   clearInterval(deckSceneTimer);
-  syncSceneVideo();
-  if(!$('.captains-deck')?.hasAttribute('data-motion-active'))return;
-  deckSceneTimer=setInterval(()=>chooseDeckScene((deckScene+1)%DECK_SCENES.length),SCENE_DURATION);
+  const hero=$('.captains-deck');
+  const motionAllowed=S.cfg.deckAutoplay&&!sceneMotion.matches&&!document.hidden&&deckSceneVisible&&activeScreen==='deck'&&!activeStation;
+  hero?.toggleAttribute('data-motion-active',motionAllowed);
+  hero?.toggleAttribute('data-battle-motion',motionAllowed);
+  if(hero&&motionAllowed)deckSceneTimer=setInterval(()=>chooseDeckScene((deckScene+1)%DECK_SCENES.length),SCENE_DURATION);
 }
 
 function chooseDeckScene(value){
@@ -286,21 +188,6 @@ function chooseDeckScene(value){
   if(!Number.isInteger(index)||!DECK_SCENES[index]||index===deckScene)return;
   deckScene=index;
   showDeckScene();
-  const hero=$('.captains-deck[data-motion-active]');
-  if(!hero)return;
-  const scene=DECK_SCENES[index];
-  const duel=hero.querySelector('[data-shot='+scene.id+']');
-  const tableau=scene.id==='storm'&&hero.querySelector('.scene-tableau');
-  const art=duel||tableau||hero.querySelector('[data-backdrop='+scene.id+']');
-  const pan=()=>{
-    if(!hero.isConnected||hero.dataset.scene!==scene.id||!hero.hasAttribute('data-motion-active'))return;
-    (duel?duel.parentElement:art).animate([
-      {transform:'translateX(3%) scale(1.07)'},
-      {transform:'translateX(0) scale(1)'}
-    ],{duration:880,easing:'cubic-bezier(.22,.66,.24,1)'});
-  };
-  if(art.naturalWidth)pan();
-  else art.addEventListener('load',pan,{once:true});
 }
 
 function renderDeck(){
@@ -315,17 +202,17 @@ function renderDeck(){
   const locked=blocksFor(now).find(b=>!DD[today]?.done[b.id]&&lockAt(b,today)!=null);
   const hull=weekHull(week);
   $('#hudHull').textContent=hull+'%';
-  const boss=bossFor(week),weekKey=keyOf(week);
-  const sceneKey=JSON.stringify([mate.id,crewName(mate),boss.id,stats.beaten,weekKey,S.eq.hull,!!DD[today]?.rest]);
+  const boss=bossFor(week);
+  const sceneKey=JSON.stringify([mate.id,crewName(mate),boss.id]);
   if(sceneKey!==deckSceneKey){
     const hero=deck.querySelector('.captains-deck');
-    const art=deckHero(mate,boss,stats,weekKey);
+    const art=deckHero(mate,boss);
     if(hero){deckMotionObserver?.unobserve(hero.querySelector('.deck-scene-image'));hero.outerHTML=art;}
     else deck.insertAdjacentHTML('afterbegin',art);
     deckMotionObserver?.observe(deck.querySelector('.deck-scene-image'));
     deckSceneKey=sceneKey;
-    for(const video of deck.querySelectorAll('[data-scene-motion]'))watchDeckVideo(video);
     showDeckScene();
+    syncDeckSceneRotation();
   }
   const markup=deckWeekly(week,stats,boss)+deckMission(next,locked,today);
   if(markup!==deckMarkup){
@@ -364,37 +251,18 @@ function playDeckTap(button){
   button.deckTapTimer=setTimeout(()=>button.classList.remove('deck-tap-active'),650);
 }
 
-function deckHero(mate,boss,stats,weekKey){
-  const duel=boss.id==='kraken'&&!stats.beaten&&!DD[keyOf(new Date())]?.rest&&DUEL_HIT_POINTS[mate.id];
-  const cinematic=duel&&mate.id==='legacy';
-  return `<section class="captains-deck" data-scene="storm" ${duel?`data-duel-crew="${mate.id}"`:''} aria-labelledby="deckTitle">
+function deckHero(mate,boss){
+  const active=DECK_SCENES[deckScene].id;
+  return `<section class="captains-deck" data-scene="${active}" data-duel-crew="${mate.id}" aria-labelledby="deckTitle">
     <div class="deck-scene-image">
-    <div class="deck-scene-art" aria-hidden="true">
-      ${DECK_SCENES.map(scene=>`<img class="scene-backdrop" data-backdrop="${scene.id}" ${scene.id===DECK_SCENES[deckScene].id?'src':'data-src'}="assets/cinematic/${scene.battle?'battle':'sea'}-${scene.id}.webp" alt="">`).join('')}
-      ${cinematic?'<img class="scene-backdrop scene-tableau" data-src="assets/cinematic/storm-compass.webp" alt="">':
-        '<video class="scene-backdrop scene-video" data-scene-motion data-motion-scene="storm" src="assets/cinematic/sea-storm.mp4" muted loop playsinline preload="none" tabindex="-1"></video>'}
-    </div>
-    ${duel?`<div class="deck-duel" aria-hidden="true">${DECK_SCENES.filter(scene=>scene.battle).map(scene=>
-      `<img data-shot="${scene.id}" data-src="assets/cinematic/duels/${mate.id}-${scene.id}.webp" alt="" decoding="async">`
-    ).join('')}</div>`:''}
-    <div class="deck-scene-heading">
-      <h1 id="deckTitle" class="deck-heading">סיפון הקפטן</h1>
-    </div>
-    ${deckBoss(boss,stats,weekKey)}
-    <div class="deck-figures">
-      <div class="deck-actor deck-actor-mate" data-crew="${mate.id}">
-        <img class="first-mate" data-mate="${mate.id}" data-portraits="${mate.id}"
-          src="${scenePortrait(mate.id)}" alt="${esc(crewName(mate))}, הקצין הראשון">
-        ${mate.id==='luffy'?deckSpriteVideo(stats.beaten?'luffy-victory':'luffy',stats.beaten?weekKey:null):''}
-        ${deckTap('mate',crewName(mate))}
-      </div>
-      <div class="deck-actor deck-actor-captain">
-        <img class="deck-captain" data-portraits="captain" src="${scenePortrait('captain')}" alt="הקפטן שלך">
-        ${deckTap('captain','הקפטן')}
-      </div>
-    </div>
-    <div class="deck-battle-effects" aria-hidden="true"></div>
-    ${DECK_SCENES.map(scene=>`<div class="deck-duel-effects" data-fx="${scene.id}" aria-hidden="true"><i></i><b></b></div>`).join('')}
+      <div class="deck-duel">${DECK_SCENES.map(scene=>
+        `<img data-shot="${scene.id}" ${scene.id===active?'data-visible fetchpriority="high" src':'data-src'}="assets/cinematic/duels/${mate.id}-${scene.id}.webp" alt="${scene.name} · הקפטן ו${esc(crewName(mate))}" width="647" height="809" decoding="async">`
+      ).join('')}</div>
+      <div class="deck-scene-heading"><h1 id="deckTitle" class="deck-heading">סיפון הקפטן</h1></div>
+      ${deckTap('captain','הקפטן')}
+      ${deckTap('mate',crewName(mate))}
+      ${deckTap('boss',boss.name)}
+      ${DECK_SCENES.map(scene=>`<div class="deck-duel-effects" data-fx="${scene.id}" aria-hidden="true"><i></i><b></b></div>`).join('')}
     </div>
     <nav class="deck-shortcuts" aria-label="חדרי הסיפון">
       <button type="button" class="scene-prop" data-act="station" data-v="world"><img src="assets/deck/destinations/map.webp" alt="" width="380" height="320"><span>מפת העולם</span></button>
@@ -402,17 +270,6 @@ function deckHero(mate,boss,stats,weekKey){
       <button type="button" class="scene-prop" data-act="station" data-v="inspiration" aria-label="מסע ההשראה"><img src="assets/deck/destinations/bottle.webp" alt="" width="380" height="320"><span>השראה</span></button>
     </nav>
   </section>`;
-}
-
-function deckBoss(boss,stats,weekKey){
-  const portrait=stats.beaten?`assets/img/boss-${boss.id}-defeated.webp`:scenePortrait(boss.id);
-  return `<div class="deck-boss${stats.beaten?' defeated':''}">
-    <div class="deck-boss-art">
-      <img src="${portrait}" ${stats.beaten?'':`data-portraits="${boss.id}"`} alt="">
-      ${!stats.beaten?deckSpriteVideo(boss.id):boss.id==='kraken'?deckSpriteVideo('kraken-defeat',weekKey):''}
-      ${deckTap('boss',boss.name)}
-    </div>
-  </div>`;
 }
 
 function deckBossStatus(boss,stats,week){

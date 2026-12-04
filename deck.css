@@ -101,33 +101,8 @@ progress{color:var(--sea)}.seg{margin-block:16px;width:fit-content} .ai-answer{w
 #screen-deck>.wrap{max-width:1000px}
 #captainsDeck{border-radius:25px;box-shadow:0 7px 20px #472b2233}
 .captains-deck{
-  --captain-x:25%;
-  --mate-x:48%;
-  --boss-x:74%;
-  --camera:63%;
-  --clay-rim-lit:#ffdfad88;
-  --clay-cast:#081e23ae;
-  --clay-light:drop-shadow(-1px -1px 1px var(--clay-rim-lit)) drop-shadow(0 5px 5px var(--clay-cast));
-  position:relative;isolation:isolate;overflow:hidden;
-  height:clamp(428px,49vw,540px);border-radius:25px 25px 0 0;
-  background:#102f33;color:var(--scene-text)
-}
-.captains-deck[data-scene=dusk]{--captain-x:20%;--mate-x:47%;--boss-x:74%;--camera:58%;--clay-rim-lit:#ffd3a58a}
-.captains-deck[data-scene=waves]{--captain-x:38%;--mate-x:17%;--boss-x:74%;--camera:62%;--clay-rim-lit:#ffe3b576}
-.captains-deck[data-scene=moon]{--captain-x:29%;--mate-x:48%;--boss-x:76%;--camera:60%;--clay-rim-lit:#bbcefe9c}
-.deck-scene-art,.deck-figures,.scene-backdrop{position:absolute;inset:0;pointer-events:none}
-.deck-scene-art{z-index:-2}
-.scene-backdrop{
-  width:100%;height:100%;object-fit:cover;object-position:50% var(--camera);
-  filter:saturate(.76) brightness(.87) contrast(1.045);opacity:0;transition:opacity .65s ease,object-position .85s cubic-bezier(.22,.68,.32,1)
-}
-[data-scene=storm] :is([data-backdrop=storm],.scene-video[data-ready]),
-[data-scene=dusk] [data-backdrop=dusk],
-[data-scene=waves] [data-backdrop=waves],
-[data-scene=moon] [data-backdrop=moon]{opacity:1}
-.deck-scene-image::before{
-  content:"";position:absolute;z-index:-1;inset:0;
-  background:linear-gradient(#0d292cdb 0%,transparent 30%,transparent 72%,#102e2d64 88%,var(--deck-join) 100%)
+  position:relative;isolation:isolate;overflow:hidden;border-radius:25px 25px 0 0;
+  background:linear-gradient(var(--deck-join) 70%,var(--hold-join));color:var(--scene-text)
 }
 .deck-scene-heading{
   position:absolute;z-index:6;inset:18px 20px auto;display:flex;align-items:center;justify-content:space-between;gap:10px
@@ -136,71 +111,6 @@ progress{color:var(--sea)}.seg{margin-block:16px;width:fit-content} .ai-answer{w
   color:#fff5e6;padding:5px 2px;text-shadow:0 2px 8px #0b0f22,0 1px 3px #0b0f22;
   font:800 clamp(1.36rem,3.4vw,2.5rem)/1.1 var(--f-display)
 }
-.deck-boss{
-  position:absolute;inset:0;pointer-events:none;
-  --boss-size:min(53%,510px);--boss-height:90%
-}
-.deck-boss-art{
-  position:absolute;bottom:4%;height:var(--boss-height);width:var(--boss-size);
-  left:var(--boss-x);transform:translateX(-50%);
-  mask-image:linear-gradient(#000 80%,transparent)
-}
-.scene-video{pointer-events:none}
-.deck-boss-art img{
-  display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom
-}
-.deck-boss.defeated .deck-boss-art{height:65%}
-[data-scene=waves] .deck-actor-captain,[data-scene=waves] .deck-actor-mate{width:min(67%,385px)}
-.deck-figures{z-index:2;margin-right:39%;overflow:visible}
-.deck-actor{
-  position:absolute;left:var(--actor-x);bottom:36px;transform:translateX(-50%);
-  height:calc(100% - 90px);width:min(70%,400px);
-  mask-image:linear-gradient(#000 83%,transparent 98%)
-}
-.deck-actor img{
-  display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom
-}
-.deck-actor::before{
-  content:"";position:absolute;z-index:-1;inset:auto 20% 1%;height:8%;pointer-events:none;
-  background:radial-gradient(ellipse,#17231eba 0%,transparent 72%)
-}
-.deck-pose-fade{
-  position:absolute;inset:0;z-index:1;pointer-events:none;background-position:center bottom;
-  background-repeat:no-repeat;background-size:contain;transition:opacity .5s ease;
-  filter:var(--clay-art-tone) var(--clay-light)
-}
-.deck-pose-fade.is-leaving{opacity:0}
-.deck-actor .deck-tap,.deck-boss-art .deck-tap{z-index:2}
-@media(prefers-reduced-motion:no-preference){
-  .deck-actor,.deck-boss-art{transition:left .6s cubic-bezier(.2,.7,.3,1),height .6s ease,width .6s ease}
-  .deck-actor-mate [data-portraits],.deck-boss-art [data-portraits]{
-    animation:deck-breath var(--idle-duration,5.8s) var(--idle-delay,0s) ease-in-out infinite;
-    animation-play-state:paused;transform-origin:center 93%
-  }
-  [data-motion-active] :is(.deck-actor-mate,.deck-boss-art) [data-portraits]{animation-play-state:running}
-  .deck-actor-mate{--idle-duration:5.2s;--idle-delay:-2.5s;--idle-rise:-3px}
-  .deck-boss-art{--idle-duration:6.4s;--idle-delay:-1.2s;--idle-rise:-6px}
-  @keyframes deck-breath{50%{translate:0 var(--idle-rise,-2px);scale:1 1.012}}
-}
-@media(prefers-reduced-motion:reduce){.deck-pose-fade{display:none}}
-.deck-actor-captain{--actor-x:calc(var(--captain-x) / .61);z-index:2}
-.deck-actor-mate{
-  --actor-x:calc(var(--mate-x) / .61);
-  height:calc(83% - 72px);bottom:47px;z-index:1
-}
-.deck-actor-mate[data-crew=chopper]{height:calc(63% - 60px)}
-[data-scene=waves] .deck-actor-mate[data-crew=chopper]{height:calc(74% - 62px)}
-.deck-sprite-video{
-  position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;
-  pointer-events:none;opacity:0
-}
-.deck-sprite-video[data-motion-once][data-ready]{opacity:1}
-img:has(+ .deck-sprite-video[data-motion-once][data-ready]){opacity:0}
-@media (width > 760px){
-  [data-scene=dusk] .deck-sprite-video[data-motion-scene][data-ready]{opacity:1}
-  [data-scene=dusk] img:has(+ .deck-sprite-video[data-motion-scene][data-ready]){opacity:0}
-}
-.deck-boss.defeated .deck-boss-art:has(.deck-sprite-video[data-ready]){height:var(--boss-height)}
 .deck-console{
   position:relative;display:grid;gap:12px;padding:clamp(10px,2vw,20px);
   margin-top:-1px;border:1px solid var(--deck-rim);border-radius:19px 19px 25px 25px;
@@ -290,32 +200,6 @@ img:has(+ .deck-sprite-video[data-motion-once][data-ready]){opacity:0}
   .screen-picker button{padding-inline:6px}
   #screen-deck{padding:0}
   #captainsDeck,.captains-deck{border-radius:0}
-  .captains-deck{
-    --captain-x:20.5%;--mate-x:43%;--boss-x:72%;
-    --scene-top:77px;--scene-footer:88px;
-    height:clamp(344px,96vw,495px)
-  }
-  .captains-deck[data-scene=dusk]{--captain-x:20%;--mate-x:43%;--boss-x:72%}
-  .captains-deck[data-scene=waves]{--captain-x:42%;--mate-x:18%;--boss-x:72%}
-  .deck-scene-heading{inset:8px 10px auto}
-  .deck-figures{top:var(--scene-top);bottom:var(--scene-footer);margin-right:0}
-  .deck-actor{
-    left:var(--actor-x);width:var(--actor-width);height:100%;bottom:0;
-    mask-image:none
-  }
-  .deck-actor-captain{--actor-x:var(--captain-x);--actor-width:36%}
-  .deck-actor-mate{--actor-x:var(--mate-x);--actor-width:34%;height:88%}
-  .deck-actor-mate[data-crew=chopper]{height:68%}
-  [data-scene=waves] .deck-actor-captain,[data-scene=waves] .deck-actor-mate{
-    width:36%;height:94%;mask-image:linear-gradient(#000 83%,transparent)
-  }
-  [data-scene=waves] .deck-actor-mate[data-crew=chopper]{height:82%}
-  .deck-boss{
-    --boss-size:56%;
-    --boss-height:calc(100% - var(--scene-top) - var(--scene-footer))
-  }
-  .deck-boss-art{bottom:calc(var(--scene-footer) + 9px);mask-image:linear-gradient(#000 88%,transparent)}
-  .deck-boss.defeated .deck-boss-art{height:calc(var(--boss-height) * .82)}
   .deck-console{border-radius:16px 16px 0 0}
   .deck-journal{margin-inline:12px}
   .deck-action{padding-inline:9px;font-size:.87rem}
@@ -386,8 +270,7 @@ body[data-active-screen=deck] .study-answers [data-correct=true]{
 @media(prefers-reduced-motion:reduce){.deck-tap-active span{animation:none;opacity:.55}}
 @media(max-width:620px){.deck-study{margin-inline:12px;border-radius:19px}.study-grid{grid-template-columns:1fr;gap:12px}}
 
-/* Chrome, portraits, equipment and the transparent scene clips share the same light. */
-:is(.deck-actor,.deck-boss-art) :is(img,.deck-sprite-video),
+/* Chrome, portraits and equipment share the same light. */
 :is(.crew-card,.recruit-event,.avatar,.face,.cabin-portrait,.cabin-roster,.reaction-portrait,.voyage-battle,.equipped-items,.pv) img,
 #map image{filter:var(--clay-art-tone) var(--clay-light)}
 .bossvid :is(video,img),.fig>video{filter:var(--clay-art-tone)}
@@ -590,28 +473,52 @@ body[data-active-screen=deck] .bottom-nav button[aria-current=page]{
   body[data-active-screen=deck] :is(#screen-deck,.top,.bottom-nav) button{transition:none}
   body[data-active-screen=deck] :is(#screen-deck,.top,.bottom-nav) button:active:not(:disabled,[aria-disabled=true]){transform:none}
 }
-/* Keep the cinematic art and click targets on independent layers. */
-#captainsDeck .captains-deck{height:auto;background:linear-gradient(var(--deck-join) 70%,var(--hold-join))}
+/* The scene and its hit targets share the crop of the full-frame illustration. */
 .deck-scene-image{
-  position:relative;isolation:isolate;overflow:hidden;height:clamp(370px,42vw,510px);
+  position:relative;isolation:isolate;overflow:hidden;container-type:size;
+  width:min(100%,760px);height:clamp(420px,62vw,580px);margin-inline:auto;
+  --duel-width:max(100cqw,80cqh)
+}
+.deck-duel{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.deck-duel img{
+  position:absolute;display:none;left:50%;top:50%;translate:-50% -50%;
+  width:var(--duel-width);aspect-ratio:4/5;height:auto;max-width:none;object-fit:cover
+}
+.deck-duel img[data-visible]{display:block}
+.deck-scene-image::after{
+  content:"";position:absolute;z-index:2;inset:0;pointer-events:none;
+  background:linear-gradient(#102a2c78,transparent 27%,transparent 82%,var(--deck-join))
 }
 #captainsDeck .deck-scene-heading{inset:12px 16px auto}
 #captainsDeck .deck-heading{margin:8px 0 0}
-#captainsDeck .deck-figures{inset:91px 0 56px;margin:0}
-#captainsDeck .deck-actor{
-  left:var(--actor-x);bottom:0;width:var(--actor-width);height:var(--actor-height);mask-image:none
+#captainsDeck .deck-scene-image .deck-tap{
+  z-index:5;inset:auto;
+  left:clamp(23px,calc(50% + var(--duel-width) * (var(--hit-x) - .5)),calc(100% - 23px));
+  top:clamp(65px,calc(50% + var(--duel-width) * 1.25 * (var(--hit-y) - .5)),calc(100% - 38px));
+  width:clamp(44px,calc(var(--duel-width) * .14),68px);height:56px;translate:-50% -50%;border-radius:14px
 }
-#captainsDeck .deck-actor-captain{--actor-x:var(--captain-x);--actor-width:39%;--actor-height:100%}
-#captainsDeck .deck-actor-mate{--actor-x:var(--mate-x);--actor-width:31%;--actor-height:81%}
-#captainsDeck .deck-actor-mate[data-crew=chopper]{--actor-height:65%}
-#captainsDeck .deck-boss{
-  --boss-size:53%;--boss-height:calc(100% - 128px);
+.deck-scene-image [data-v=captain]{--hit-x:var(--duel-capX,.29);--hit-y:var(--duel-capY,.52)}
+.deck-scene-image [data-v=mate]{--hit-x:var(--duel-mateX,.69);--hit-y:var(--duel-mateY,.60)}
+.deck-scene-image [data-v=boss]{--hit-x:.78;--hit-y:.30}
+.captains-deck[data-scene=dusk]{--battle-time:5.4s}
+.captains-deck[data-scene=waves]{--battle-time:5.8s}
+.captains-deck[data-scene=moon]{--battle-time:6s}
+@media(prefers-reduced-motion:no-preference){
+  .deck-duel img[data-visible]{animation:duel-camera var(--battle-time,5.5s) ease-in-out paused}
+  [data-battle-motion] .deck-duel img[data-visible]{animation-play-state:running}
+  @keyframes duel-camera{54%{scale:1.055;transform:translateY(-.7%)}}
 }
-#captainsDeck .deck-boss-art{bottom:56px;left:min(var(--boss-x),calc(100% - var(--boss-size) / 2));mask-image:none}
-#captainsDeck .deck-boss.defeated .deck-boss-art{height:calc(var(--boss-height) * .78)}
-#captainsDeck .deck-boss.defeated .deck-boss-art:has(.deck-sprite-video[data-ready]){height:var(--boss-height)}
-#captainsDeck .deck-actor .deck-tap{inset:12% 22% 4%}
-#captainsDeck .deck-boss-art .deck-tap{inset:8% 14% 6%}
+@media(max-width:760px){
+  .deck-scene-image{height:clamp(310px,100vw,540px)}
+  #captainsDeck .deck-scene-heading{inset:7px 9px auto;gap:6px}
+  #captainsDeck .deck-heading{font-size:clamp(1.05rem,4vw,1.6rem);white-space:nowrap}
+}
+@media(max-width:359px){
+  #captainsDeck .deck-heading{white-space:normal;max-width:7.2em}
+}
+@media(prefers-reduced-motion:reduce){
+  #captainsDeck .deck-shortcuts button::before{transition:none}
+}
 #stationCaptain,.lvup .ring img,.lvup-captain{
   display:block;max-width:100%;object-fit:contain
 }
@@ -623,174 +530,6 @@ body .lvup .lvup-captain{width:46px;height:60px;grid-column:3;grid-row:1/3}
   display:grid;place-items:center
 }
 .captain-victory img{width:auto;max-width:100%;height:100%;object-fit:contain;filter:var(--clay-light)}
-.captains-deck[data-scene=storm]:has(.scene-tableau[data-ready]):not(:has([data-captain-motion])) .scene-tableau{
-  opacity:1;filter:none;object-position:50% 57%;z-index:1
-}
-.captains-deck[data-scene=storm]:has(.scene-tableau[data-ready]):not(:has([data-captain-motion]))
-  :is(.deck-actor img,.deck-actor::before,.deck-boss-art img,.deck-pose-fade){
-  opacity:0;animation:none
-}
-.captains-deck[data-scene=storm]:has(.scene-tableau[data-ready]):not(:has([data-captain-motion])){
-  --captain-x:22%;--mate-x:49%;--boss-x:75%
-}
-@media(max-width:760px){
-  .deck-scene-image{height:clamp(315px,86vw,440px)}
-  #captainsDeck .deck-scene-heading{inset:7px 9px auto;gap:6px}
-  #captainsDeck .deck-heading{font-size:clamp(1.05rem,4vw,1.6rem);white-space:nowrap}
-  #captainsDeck .deck-boss{--boss-size:53%;--boss-height:calc(100% - 128px)}
-  #captainsDeck .deck-actor-captain{--actor-width:38%}
-  #captainsDeck .deck-actor-mate{--actor-width:33%}
-}
-@media(max-width:359px){
-  #captainsDeck .deck-heading{white-space:normal;max-width:7.2em}
-}
-@media(prefers-reduced-motion:reduce){
-  #captainsDeck .deck-shortcuts button::before{transition:none}
-}
-
-/* Short battle cues use the equipped officer's artwork in every composition. */
-.deck-battle-effects{position:absolute;z-index:3;inset:15% 0 5%;pointer-events:none;opacity:0}
-.captains-deck[data-scene=dusk]{
-  --battle-time:5.4s;--battle-crew:sunset-advance;--battle-boss:sunset-recoil;
-  --battle-camera:sunset-approach;--battle-light:#ffb7696b
-}
-.captains-deck[data-scene=waves]{
-  --battle-time:5.8s;--battle-crew:wave-brace;--battle-boss:wave-rise;
-  --battle-camera:wave-rock;--battle-light:#c9f9ed85
-}
-.captains-deck[data-scene=moon]{
-  --battle-time:6s;--battle-crew:moon-feint;--battle-boss:moon-strike;
-  --battle-camera:moon-reveal;--battle-light:#a6caff70
-}
-[data-scene=dusk] .deck-battle-effects{
-  background:linear-gradient(114deg,transparent 20%,var(--battle-light) 46%,transparent 70%);
-  mix-blend-mode:screen
-}
-[data-scene=waves] .deck-battle-effects{
-  inset:47% 0 0;
-  background:radial-gradient(ellipse at 80% 94%,var(--battle-light),transparent 52%),
-    radial-gradient(ellipse at 100% 70%,#9eebdf72,transparent 40%);
-  mix-blend-mode:screen
-}
-[data-scene=moon] .deck-battle-effects{
-  background:linear-gradient(153deg,transparent 15%,var(--battle-light) 47%,transparent 72%);
-  mix-blend-mode:screen
-}
-@media(prefers-reduced-motion:no-preference){
-  .captains-deck:is([data-scene=dusk],[data-scene=waves],[data-scene=moon]) .deck-scene-art{
-    animation:var(--battle-camera) var(--battle-time) ease-in-out;
-    animation-play-state:paused;
-    transform-origin:center 67%
-  }
-  .captains-deck:is([data-scene=dusk],[data-scene=waves],[data-scene=moon])
-    :is(.deck-actor-captain,.deck-actor-mate:not(:has(.deck-tap-active))){
-    --battle-step:1;
-    animation:var(--battle-crew) var(--battle-time) ease-in-out;
-    animation-play-state:paused;
-    transform-origin:center 91%
-  }
-  .captains-deck:is([data-scene=dusk],[data-scene=waves],[data-scene=moon]) .deck-actor-mate:not(:has(.deck-tap-active)){
-    --battle-step:.75;
-    animation-delay:.15s
-  }
-  .captains-deck:is([data-scene=dusk],[data-scene=waves],[data-scene=moon]) .deck-boss:not(.defeated) .deck-boss-art{
-    animation:var(--battle-boss) var(--battle-time) ease-in-out;
-    animation-play-state:paused;
-    transform-origin:center 86%
-  }
-  .captains-deck:is([data-scene=dusk],[data-scene=waves],[data-scene=moon]) .deck-battle-effects{
-    animation:battle-sweep var(--battle-time) ease-out;
-    animation-play-state:paused
-  }
-  .captains-deck[data-battle-motion] :is(.deck-scene-art,.deck-actor-captain,.deck-boss-art,.deck-battle-effects),
-  .captains-deck[data-battle-motion] .deck-actor-mate:not(:has(.deck-tap-active)){animation-play-state:running}
-  @keyframes sunset-approach{40%,62%{scale:1.055}}
-  @keyframes sunset-advance{
-    17%{translate:-3px 0;rotate:-2deg}
-    43%{translate:calc(15px * var(--battle-step)) -7px;rotate:4deg}
-    63%{translate:calc(8px * var(--battle-step)) -1px;rotate:1deg}
-  }
-  @keyframes sunset-recoil{42%{translate:-6px -3px} 54%{translate:8px 1px;rotate:4deg}}
-  @keyframes wave-rock{42%{scale:1.09;rotate:-2deg} 66%{scale:1.035;rotate:1deg}}
-  @keyframes wave-brace{
-    33%{translate:calc(-12px * var(--battle-step)) 3px;rotate:-5deg}
-    56%{translate:-3px -5px;rotate:3deg}
-    71%{translate:3px 0;rotate:-1deg}
-  }
-  @keyframes wave-rise{37%{translate:-9px -17px;scale:1.075} 62%{translate:3px -5px;rotate:3deg}}
-  @keyframes moon-reveal{49%{scale:1.06;translate:-7px 0}}
-  @keyframes moon-feint{
-    22%{translate:calc(-7px * var(--battle-step)) 0;rotate:-4deg}
-    47%{translate:calc(13px * var(--battle-step)) -8px;rotate:5deg}
-    65%{translate:calc(-4px * var(--battle-step)) 2px;rotate:-2deg}
-  }
-  @keyframes moon-strike{29%{translate:4px -3px} 50%{translate:-14px -8px;rotate:-5deg}}
-  @keyframes battle-sweep{
-    24%{opacity:0;translate:10% 3%}
-    44%{opacity:.6}
-    67%{opacity:0;translate:-8% -5%}
-  }
-}
-
-/* Shared crop keeps the three hit areas aligned with the approved full-frame art. */
-.deck-scene-image{container-type:size}
-.deck-duel{
-  --duel-width:max(min(100cqw, 615px),80cqh);
-  position:absolute;inset:0;z-index:3;overflow:hidden;pointer-events:none;display:none
-}
-.deck-duel img{
-  position:absolute;width:var(--duel-width);aspect-ratio:4/5;height:auto;max-width:none;
-  left:50%;top:50%;translate:-50% -50%;object-fit:cover;display:none
-}
-[data-duel-ready]:not(:has([data-captain-motion])) .deck-duel,
-[data-scene=dusk] [data-shot=dusk],[data-scene=waves] [data-shot=waves],[data-scene=moon] [data-shot=moon]{display:block}
-[data-duel-ready]:not(:has([data-captain-motion])) .deck-duel::after{
-  content:"";position:absolute;inset:0;
-  background:linear-gradient(#0a202466,transparent 25%,transparent 78%,#0c2429d9)
-}
-#captainsDeck [data-duel-ready]:not(:has([data-captain-motion])) :is(.deck-figures,.deck-boss){
-  --duel-width:max(min(100cqw, 615px),80cqh);
-  inset:0;z-index:5
-}
-#captainsDeck [data-duel-ready]:not(:has([data-captain-motion])) :is(.deck-actor,.deck-boss-art){
-  inset:0;width:auto;height:auto;transform:none;animation:none;transition:none
-}
-[data-duel-ready]:not(:has([data-captain-motion])) :is(.deck-actor,.deck-boss-art)
-  :is(img,video,.deck-pose-fade),
-[data-duel-ready]:not(:has([data-captain-motion])) .deck-actor::before{visibility:hidden}
-#captainsDeck [data-duel-ready]:not(:has([data-captain-motion])) .deck-tap{
-  position:absolute;inset:auto;
-  left:calc(50% + var(--duel-width) * (var(--hit-x) - .5));
-  top:clamp(103px,calc(50% + var(--duel-width) * 1.25 * (var(--hit-y) - .5)),calc(100% - 90px));
-  width:clamp(44px,calc(var(--duel-width) * .14),75px);height:62px;translate:-50% -50%;border-radius:18px
-}
-[data-duel-ready] [data-v=captain]{--hit-x:var(--duel-capX);--hit-y:var(--duel-capY)}
-[data-duel-ready] [data-v=mate]{--hit-x:var(--duel-mateX);--hit-y:var(--duel-mateY)}
-[data-duel-ready] [data-v=boss]{--hit-x:.78;--hit-y:.32}
-
-@media(prefers-reduced-motion:no-preference){
-  [data-duel-ready] .deck-duel img{
-    animation:duel-camera var(--battle-time,5.5s) ease-in-out;
-    animation-play-state:paused
-  }
-  [data-battle-motion] .deck-duel img{animation-play-state:running}
-  @keyframes duel-camera{54%{scale:1.055;transform:translateY(-.7%)}}
-}
-@media(min-width:761px){
-  .deck-duel img{mask-image:linear-gradient(90deg,transparent,#000 11%,#000 89%,transparent)}
-}
-
-
-/* Blend the third shot into the lower edge of the deck. */
-[data-scene=waves] :is([data-backdrop=waves],[data-shot=waves]){
-  mask-image:linear-gradient(#000 84%,transparent 99%);
-}
-@media(min-width:761px){
-  [data-scene=waves] [data-shot=waves]{
-    mask-image:linear-gradient(90deg,transparent,#000 11%,#000 89%,transparent),linear-gradient(#000 84%,transparent 99%);
-    mask-composite:intersect
-  }
-}
 #taskNutrition [data-act=water]{margin-inline-end:6px}
 #mapDayHotspots{position:absolute;inset:0;pointer-events:none}
 #mapDayHotspots button{

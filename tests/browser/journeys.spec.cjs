@@ -19,7 +19,7 @@ async function room(page,id){
 
 test('deck uses real stats, five RTL tabs and accessible mobile layout',async({page})=>{
   await expect(page.locator('#captainsDeck')).toContainText('סיפון הקפטן');await expect(page.locator('.weekly-stat')).toHaveCount(8);await expect(page.locator('.bottom-nav button')).toHaveCount(5);
-  await expect(page.locator('.deck-captain')).toHaveAttribute('src','assets/captain/webp/storm.webp');
+  await expect(page.locator('[data-shot][data-visible]')).toHaveAttribute('src','assets/cinematic/duels/legacy-dusk.webp');
   await expect(page.locator('.deck-boss-hp progress')).toHaveAttribute('value','100');
   expect(await page.locator('.captains-deck + .deck-console > .next-quest').count()).toBe(1);
   expect(await page.locator('#captainsDeck img[src]').evaluateAll(async images=>{
@@ -37,12 +37,12 @@ test('premium deck keeps characters and controls distinct at all review widths',
     S.crew.unlocked.luffy=S.crew.recruited.luffy=true;
     switchMate('luffy'); renderDeck();
   });
-  const shots=['סערה כפולה','סערת שקיעה','גלי הסערה','מארב לאור הירח'];
+  const shots=['dusk','waves','moon'];
   for(const width of [320,360,375,393,430,768,1440]){
     await page.setViewportSize({width,height:852});
     for(const [index,name] of shots.entries()){
       await page.evaluate(index=>chooseDeckScene(index),index);
-      if(index>0)await expect(page.locator('.captains-deck')).toHaveAttribute('data-duel-ready','');
+      await expect(page.locator('.captains-deck')).toHaveAttribute('data-scene',name);
       const layout=await page.locator('.captains-deck').evaluate(scene=>{
         const image=scene.querySelector('.deck-scene-image').getBoundingClientRect();
         const destinations=scene.querySelector('.deck-shortcuts').getBoundingClientRect();
@@ -51,26 +51,21 @@ test('premium deck keeps characters and controls distinct at all review widths',
         const hp=hold.querySelector('.deck-boss-hp progress').getBoundingClientRect();
         const route=hold.querySelector('.weekly-route').getBoundingClientRect();
         const shortcuts=[...scene.querySelectorAll('.deck-shortcuts button')].map(el=>el.getBoundingClientRect());
-        const fused=scene.hasAttribute('data-duel-ready');
-        const art=[...scene.querySelectorAll(fused?'.deck-tap':'.deck-actor,.deck-boss-art')].map(el=>el.getBoundingClientRect());
+        const hotspots=[...scene.querySelectorAll('.deck-tap')].map(el=>el.getBoundingClientRect());
         return {
           noOverflow:document.documentElement.scrollWidth<=innerWidth,
           shortcutsFit:shortcuts.every((box,index)=>box.width>=44&&box.height>=44&&
             box.left>=destinations.left-1&&box.right<=destinations.right+1&&(!index||shortcuts[index-1].left-box.right>=-1)),
-          artFits:art.every(box=>box.left>=image.left-1&&box.right<=image.right+1&&box.bottom<=image.bottom+1),
+          artFits:hotspots.length===3&&hotspots.every(box=>box.width>=44&&box.height>=44&&
+            box.left>=image.left-1&&box.right<=image.right+1&&box.bottom<=image.bottom+1),
           controlsFit:!scene.querySelector('.deck-scene-controls,.deck-boss-label')&&destinations.top>=image.bottom-1&&
             hold.getBoundingClientRect().top>=destinations.bottom-1&&boss.bottom<=route.top,
-          hpFits:hp.width>=boss.width*.45,
-          sizes:art.map(box=>box.width)
+          hpFits:hp.width>=boss.width*.45
         };
       });
       expect(layout, JSON.stringify({width,name,...layout})).toMatchObject({
         noOverflow:true,shortcutsFit:true,artFits:true,controlsFit:true,hpFits:true
       });
-      if(index===0){
-        expect(layout.sizes[0]).toBeGreaterThan(layout.sizes[2]);
-        expect(layout.sizes[2]).toBeGreaterThan(layout.sizes[1]);
-      }
       if(index===0||width===393){
         await page.locator('.captains-deck img[src]').evaluateAll(images=>Promise.all(images.map(img=>img.decode())));
         await page.locator('#captainsDeck').screenshot({
@@ -87,8 +82,8 @@ test('illustrated destinations and treasure hold respond to real progress',async
   const card=page.locator('.deck-shortcuts button').first();
   await expect(card).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
   await expect(card).toHaveCSS('min-height','44px');
-  await expect(page.locator('.scene-tableau')).toHaveAttribute('data-ready','');
-  await expect(page.locator('.scene-tableau')).toHaveCSS('opacity','1');
+  await expect(page.locator('.deck-scene-image [data-shot][data-visible]')).toHaveCount(1);
+  await expect(page.locator('.deck-scene-image video,.deck-scene-image .deck-actor')).toHaveCount(0);
   await expect(page.locator('.deck-scene-controls')).toHaveCount(0);
   await expect(page.locator('.weekly-cargo')).toHaveCSS('background-image',/treasure-hold\.webp/);
   const sword=page.locator('.weekly-cargo').getByRole('button',{name:'לזירת הקרב',exact:true});
@@ -209,20 +204,18 @@ test('deck interactions, Arabic practice and weekly quotes retain their progress
 test('the deck rotates automatically and Settings can pause the carousel',async({page})=>{
   const deck=page.locator('.captains-deck');
   await expect(deck).toHaveAttribute('data-motion-active','');
-  await page.clock.fastForward(10100);
-  await expect(deck).toHaveAttribute('data-scene','dusk');
-  await expect(page.locator('.deck-captain')).toHaveAttribute('src','assets/captain/webp/dusk.webp');
-  await expect(page.locator('.first-mate')).toHaveAttribute('src','assets/cinematic/legacy-dusk.webp');
-  for(const scene of ['waves','moon','storm']){
+  for(const scene of ['waves','moon','dusk']){
     await page.clock.fastForward(10100);
     await expect(deck).toHaveAttribute('data-scene',scene);
+    await expect(deck.locator('[data-shot][data-visible]')).toHaveAttribute('src',
+      'assets/cinematic/duels/legacy-'+scene+'.webp');
   }
   await page.locator('header [data-v=settings]').click();
   await page.locator('#c-deck-autoplay').uncheck();
   await page.locator('#cfgForm button[type=submit]').click();
   await page.locator('.bottom-nav [data-v=deck]').click();
   await page.clock.fastForward(21000);
-  await expect(deck).toHaveAttribute('data-scene','storm');
+  await expect(deck).toHaveAttribute('data-scene','dusk');
   await page.reload();
   await page.locator('header [data-v=settings]').click();
   await expect(page.locator('#c-deck-autoplay')).not.toBeChecked();
@@ -232,75 +225,51 @@ test('the deck rotates automatically and Settings can pause the carousel',async(
   await page.emulateMedia({reducedMotion:'reduce'});
   await expect(deck).not.toHaveAttribute('data-motion-active','');
   await page.clock.fastForward(21000);
-  await expect(deck).toHaveAttribute('data-scene','storm');
+  await expect(deck).toHaveAttribute('data-scene','dusk');
 });
-test('deck media follows the scene, motion controls and weekly outcome',async({page},testInfo)=>{
+test('cinematic artwork stays intact on rest days and across weekly bosses',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const deck=page.locator('.captains-deck'),frame=deck.locator('[data-visible]');
   await page.evaluate(()=>{
     S.crew.unlocked.luffy=S.crew.recruited.luffy=true;
-    switchMate('luffy'); renderDeck();
-  });
-  const boss=page.locator('.deck-boss-art video');
-  const mate=page.locator('.deck-actor-mate video');
-  await expect(boss).toHaveAttribute('src','assets/cinematic/motion-kraken.webm');
-  await expect(mate).toHaveAttribute('src','assets/cinematic/motion-luffy.webm');
-  // Exercise the same automatic transition that changes the live home screen.
-  await page.clock.fastForward(10100);
-  await expect(page.locator('.captains-deck')).toHaveAttribute('data-scene','dusk');
-  if(testInfo.project.name==='desktop'){
-    await expect(boss).toHaveAttribute('data-ready','');
-    await expect(mate).toHaveAttribute('data-ready','');
-  }
-  const viewport=page.viewportSize();
-  await page.setViewportSize({width:393,height:852});
-  await expect.poll(()=>boss.evaluate(v=>v.paused)).toBe(true);
-  await expect.poll(()=>mate.evaluate(v=>v.paused)).toBe(true);
-  await expect(mate).not.toHaveAttribute('data-ready','');
-  await expect(boss).not.toHaveAttribute('data-ready','');
-  const matePortrait=page.locator('.first-mate');
-  await expect(matePortrait).toHaveAttribute('src','assets/cinematic/luffy-dusk.webp');
-  await expect(matePortrait).toHaveCSS('opacity','1');
-  await expect(page.locator('.deck-boss-art img')).toHaveCSS('opacity','1');
-  if(testInfo.project.name==='desktop'){
-    await page.setViewportSize(viewport);
-    await expect(boss).toHaveAttribute('data-ready','');
-    await expect(mate).toHaveAttribute('data-ready','');
-  }
-  await page.emulateMedia({reducedMotion:'reduce'});
-  await expect.poll(()=>boss.evaluate(v=>v.paused)).toBe(true);
-  await expect(boss).not.toHaveAttribute('data-ready','');
-  await page.evaluate(()=>{
-    const original=weekStats;
-    weekStats=date=>({...original(date),beaten:true,frac:1});
+    switchMate('luffy');
+    day(keyOf(new Date())).rest=true;
     renderDeck();
   });
-  await expect(boss).toHaveAttribute('src','assets/cinematic/motion-kraken-defeat.webm');
-  await expect(mate).toHaveAttribute('src','assets/cinematic/motion-luffy-victory.webm');
-  expect(await boss.evaluate(v=>v.paused&&!v.loop)).toBe(true);
-  await page.emulateMedia({reducedMotion:'no-preference'});
-  await expect(boss).toHaveAttribute('data-ready','');
-  await expect(mate).toHaveAttribute('data-ready','');
-  await boss.evaluate(v=>{v.pause();v.dispatchEvent(new Event('ended'));});
-  await page.evaluate(()=>showDeckScene());
-  await expect(boss).not.toHaveAttribute('data-ready','');
-  expect(await boss.evaluate(v=>v.paused)).toBe(true);
-});
-test('every crew member and weekly boss has an asset for every shot',async({page})=>{
-  const portraits=await page.evaluate(async()=>{
-    const actors=[...CREW.map(member=>member.id),...BOSSES.map(boss=>boss.id)];
-    return Promise.all(actors.flatMap(actor=>DECK_SCENES.map(async(_,scene)=>{
-      const image=new Image();
-      image.src=scenePortrait(actor,scene);
-      await image.decode();
-      return image.naturalWidth;
-    })));
+  await expect(frame).toHaveAttribute('src','assets/cinematic/duels/luffy-dusk.webp');
+  await page.evaluate(()=>{
+    const original=weekStats;
+    weekStats=date=>({...original(date),beaten:true,frac:1,hp:0});
+    bossFor=()=>BOSSES.find(boss=>boss.id==='doomscroll');
+    renderDeck();
   });
-  expect(portraits).toHaveLength(52);
-  expect(portraits.every(width=>width>0)).toBe(true);
-  const boss=page.locator('.deck-boss-art img');
-  const first=await boss.getAttribute('data-portraits');
-  await page.evaluate(()=>chooseDeckScene(2));
-  await expect(boss).toHaveAttribute('src',`assets/cinematic/${first}-waves.webp`);
+  await expect(frame).toHaveAttribute('src','assets/cinematic/duels/luffy-dusk.webp');
+  await expect(deck.locator('.deck-scene-image img:visible')).toHaveCount(1);
+  await expect(deck.locator('video')).toHaveCount(0);
+  await expect(page.locator('#deckBossName')).toHaveText('אדמירל גלילה');
+  await page.locator('.deck-boss-link').click();
+  await expect(page.locator('#voyageEncounterBoss')).toHaveText('אדמירל גלילה');
 });
+
+test('a slow cinematic image never reveals the old scene layers',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const deck=page.locator('.captains-deck');
+  await page.evaluate(()=>{
+    const original=HTMLImageElement.prototype.decode;
+    HTMLImageElement.prototype.decode=function(){
+      const decoded=original.call(this);
+      return this.dataset.shot==='waves'?decoded.then(()=>new Promise(resolve=>{window.revealWaves=resolve;})):decoded;
+    };
+    chooseDeckScene(1);
+  });
+  await expect(deck.locator('.deck-scene-image img:visible')).toHaveAttribute('data-shot','dusk');
+  await expect(deck.locator('.deck-scene-image img:visible')).toHaveCount(1);
+  await expect.poll(()=>page.evaluate(()=>typeof window.revealWaves)).toBe('function');
+  await page.evaluate(()=>window.revealWaves());
+  await expect(deck.locator('.deck-scene-image img:visible')).toHaveAttribute('data-shot','waves');
+  await expect(deck.locator('.deck-scene-image img:visible')).toHaveCount(1);
+});
+
 test('each first mate can play every short cinematic battle',async({page})=>{
   await page.setViewportSize({width:393,height:852});
   await page.emulateMedia({reducedMotion:'no-preference'});
@@ -311,7 +280,6 @@ test('each first mate can play every short cinematic battle',async({page})=>{
       switchMate(mate.id);
       renderDeck();
       for(const [index,scene] of DECK_SCENES.entries()){
-        if(!scene.battle)continue;
         chooseDeckScene(index);
         const deck=document.querySelector('.captains-deck');
         const art=deck.querySelector('.deck-duel [data-shot='+scene.id+']');
@@ -320,7 +288,7 @@ test('each first mate can play every short cinematic battle',async({page})=>{
         const animations=[art,...effects.children].map(el=>el.getAnimations()[0]);
         shots.push({
           source:art.getAttribute('src'),expected:mate.id+'-'+scene.id+'.webp',
-          visible:deck.hasAttribute('data-duel-ready'),
+          visible:art.hasAttribute('data-visible')&&deck.querySelectorAll('[data-shot][data-visible]').length===1,
           running:animations.every(animation=>animation?.playState==='running'),
           lengths:animations.map(animation=>animation?.effect.getTiming().duration)
         });
@@ -349,7 +317,7 @@ test('quest, kitchen, undo, day closure, recruitment and reload preserve data',a
   await page.locator('.bottom-nav [data-v=shipyard]').click();
   await page.getByRole('button',{name:'הצוות',exact:true}).click();
   await page.locator('[data-act=recruit][data-v=luffy]').click();await expect(page.locator('#recruitEvent')).toBeVisible();await page.locator('[data-act=closerecruit]').click();
-  await page.locator('[data-act=selectmate][data-v=legacy]').click();await page.locator('[data-act=selectmate][data-v=luffy]').click();await page.reload();await expect(page.locator('.first-mate')).toHaveAttribute('data-mate','luffy');await expect(page.locator('.first-mate')).toHaveAttribute('src','assets/cinematic/luffy-storm.webp');
+  await page.locator('[data-act=selectmate][data-v=legacy]').click();await page.locator('[data-act=selectmate][data-v=luffy]').click();await page.reload();await expect(page.locator('.captains-deck')).toHaveAttribute('data-duel-crew','luffy');await expect(page.locator('[data-shot][data-visible]')).toHaveAttribute('src','assets/cinematic/duels/luffy-dusk.webp');
   const state=await page.evaluate(()=>JSON.parse(localStorage.getItem('voyage-log-v1')));expect(state.S.crew.recruited.luffy).toBe(true);expect(state.DD['2026-12-01'].water).toBe(500);expect(state.DD['2026-12-01'].food[0].k).toBe(216);
 });
 test('future closing is unavailable and equipment avatar refreshes',async({page})=>{
@@ -388,13 +356,13 @@ test('overnight rollover follows today and respects browsing history',async({pag
 });
 test('offline PWA reloads a cached subpath and all tabs',async({page,context})=>{
   await page.evaluate(()=>navigator.serviceWorker.ready);await page.reload();await page.waitForFunction(()=>!!navigator.serviceWorker.controller);await context.setOffline(true);await page.reload();await expect(page.locator('#captainsDeck')).toContainText('סיפון הקפטן');
-  await page.evaluate(()=>chooseDeckScene(2));
-  for(const selector of ['[data-backdrop=waves]','.deck-captain','.first-mate']){
-    expect(await page.locator(selector).evaluate(async image=>{
-      await image.decode();
-      return image.naturalWidth;
-    })).toBeGreaterThan(0);
-  }
+  await page.evaluate(()=>{
+    S.crew.unlocked.robin=S.crew.recruited.robin=true;
+    switchMate('robin');renderDeck();chooseDeckScene(1);
+  });
+  const art=page.locator('[data-shot][data-visible]');
+  await expect(art).toHaveAttribute('src','assets/cinematic/duels/robin-waves.webp');
+  expect(await art.evaluate(image=>image.naturalWidth)).toBeGreaterThan(0);
   await page.locator('.bottom-nav [data-v=shipyard]').click();
   await page.getByRole('button',{name:'הצוות',exact:true}).click();
   await expect(page.locator('.crew-card').first()).toBeVisible();
@@ -403,7 +371,7 @@ test('offline PWA reloads a cached subpath and all tabs',async({page,context})=>
 test('keyboard, reduced motion and contrast audit across screens',async({page})=>{
   await page.emulateMedia({reducedMotion:'reduce'});await page.reload();await page.keyboard.press('Tab');await expect(page.locator('.skip-link')).toBeFocused();await page.keyboard.press('Enter');await expect(page.locator('#appMain')).toBeFocused();
   for(const id of ['deck','tasks','kitchen','voyages','shipyard','settings']){await page.locator(`header [data-act=screen][data-v=${id}],.bottom-nav [data-act=screen][data-v=${id}]`).first().click();const results=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();expect(results.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}))).toEqual([])}
-  expect(await page.locator('.deck-boss-art img').evaluate(el=>getComputedStyle(el).animationName)).toBe('none');
+  expect(await page.locator('[data-shot][data-visible]').evaluate(el=>getComputedStyle(el).animationName)).toBe('none');
   expect(await page.locator('video').evaluateAll(vs=>vs.every(v=>v.paused))).toBe(true);
 });
 test('AI timeout restores local food fallback without duplicate writes',async({page})=>{
@@ -632,9 +600,9 @@ test('quest reward keeps the scene and the visible weekly progress in place',asy
 });
 
 test('captain uses real frame sequences and still illustrations with reduced motion',async({page})=>{
-  await expect(page.locator('.deck-captain')).toHaveAttribute('src','assets/captain/webp/storm.webp');
-  await page.evaluate(()=>chooseDeckScene(2));
-  await expect(page.locator('.deck-captain')).toHaveAttribute('src','assets/captain/webp/waves.webp');
+  await expect(page.locator('[data-shot][data-visible]')).toHaveAttribute('src','assets/cinematic/duels/legacy-dusk.webp');
+  await page.evaluate(()=>chooseDeckScene(1));
+  await expect(page.locator('[data-shot][data-visible]')).toHaveAttribute('src','assets/cinematic/duels/legacy-waves.webp');
   await room(page,'academy');
   const captain=page.locator('#stationCaptain');
   await expect(captain).toHaveAttribute('data-captain-motion','reading');
