@@ -65,9 +65,10 @@ gymA:{title:'גוף מלא A',focus:'סקוואט, דחיקה, משיכה',warmu
 gymB:{title:'גוף מלא B',focus:'ציר ירך, דחיקה, נשיאה',warmup:['5 דק׳ אופניים או חתירה בקצב קל','פתיחות אגן ומשיכות גומייה, 10 מכל אחד','2 סטים קלים של התרגיל הראשון'],
  main:[{name:'לחיצת רגליים',sets:3,reps:'12',rest:'90 שנ׳'},{name:'לחיצת חזה בשיפוע חיובי במשקולות',sets:3,reps:'10',rest:'90 שנ׳'},{name:'חתירה ביד אחת במשקולת',sets:3,reps:'10 לכל צד',rest:'60 שנ׳'},{name:'היפ ת׳ראסט',sets:3,reps:'12',rest:'75 שנ׳'},{name:'לחיצת כתפיים בישיבה במשקולות',sets:3,reps:'10',rest:'75 שנ׳'},{name:'הליכת חקלאי',sets:3,reps:'40 מ׳',rest:'60 שנ׳'}],
  finisher:'מכונת חתירה: 6 סבבים של 30 שנ׳ חזק ו־30 שנ׳ קל',cooldown:'5 דק׳ מתיחות: ארבע־ראשי, גב, כתפיים'},
-partner:{title:'מעגל זוגי',focus:'גוף מלא וסיבולת',warmup:['5 דק׳ הליכה מהירה או ריצה קלה ביחד','סקוואט במשקל גוף וסיבובי ידיים, 10 מכל אחד'],
- main:[{name:'ישיבה על הקיר מול שכיבות סמיכה',sets:4,reps:'אחד מחזיק ישיבה על הקיר, השני עושה 10 שכיבות סמיכה, ומחליפים',rest:'30 שנ׳'},{name:'מכרע אחורי במשקולות',sets:3,reps:'10 לכל רגל',rest:'60 שנ׳'},{name:'פלאנק עם כפיים לשותף',sets:3,reps:'30 שנ׳',rest:'30 שנ׳'},{name:'חתירה במשקולת',sets:3,reps:'12',rest:'60 שנ׳'},{name:'סקוואט ולחיצה עם כדור כוח',sets:3,reps:'12',rest:'60 שנ׳'}],
- finisher:'10 דק׳ ריצה קלה או הליכה זה לצד זה',cooldown:'5 דק׳ מתיחות בעזרת השותף: ירך אחורית וחזה'},
+friday:{title:'אימון שישי פשוט',focus:'גוף מלא בעצימות מתונה',solo:true,
+ warmup:['5 דק׳ הליכה מהירה','סיבובי כתפיים ו־10 סקוואטים במשקל גוף'],
+ main:[{name:'סקוואט',sets:3,reps:'10',rest:'60 שנ׳'},{name:'שכיבות סמיכה',sets:3,reps:'8–10',rest:'60 שנ׳'},{name:'חתירה ביד אחת במשקולת או בתיק',sets:3,reps:'10 לכל צד',rest:'60 שנ׳'},{name:'פלאנק',sets:3,reps:'25 שנ׳',rest:'45 שנ׳'}],
+ finisher:'5 דק׳ הליכה קלה',cooldown:'3 דק׳ מתיחות קלות'},
 home:{title:'גיבוי ביתי, 30 דק׳',focus:'מעגל במשקל גוף ובמשקולות',warmup:['3 דק׳ הליכה במקום וסיבובי ידיים'],
  main:[{name:'סקוואט (עם משקולות אם יש)',sets:3,reps:'12',rest:'בלי'},{name:'שכיבות סמיכה (אפשר על הברכיים)',sets:3,reps:'10',rest:'בלי'},{name:'גשר עכוז',sets:3,reps:'15',rest:'בלי'},{name:'מכרע אחורי',sets:3,reps:'10 לכל רגל',rest:'בלי'},{name:'חתירה במשקולת או בתיק גב',sets:3,reps:'12',rest:'בלי'},{name:'פלאנק',sets:3,reps:'30 שנ׳',rest:'60 שנ׳ אחרי כל סבב'}],
  finisher:'2 דק׳ קפיצות פיסוק או צעדים מהירים',cooldown:'3 דק׳ מתיחות'}};
@@ -156,7 +157,7 @@ const arr=(x,n,m)=>Array.isArray(x)?x.slice(0,n).map(s=>str(s,m)).filter(Boolean
 function normPlan(p){if(!p||typeof p!=='object')return null;
   const main=Array.isArray(p.main)?p.main.slice(0,9).map(e=>({name:str(e?.name,80),sets:str(e?.sets,12),reps:str(e?.reps,80),rest:str(e?.rest,30),note:str(e?.note,140)})).filter(e=>e.name):[];
   if(!main.length)return null;
-  return{title:str(p.title,60)||'Workout',focus:str(p.focus,80),warmup:arr(p.warmup,6,140),main,finisher:str(p.finisher,160),cooldown:str(p.cooldown,160),src:p.src==='gemini'?'gemini':'library'}}
+  return{title:str(p.title,60)||'Workout',focus:str(p.focus,80),warmup:arr(p.warmup,6,140),main,finisher:str(p.finisher,160),cooldown:str(p.cooldown,160),src:p.src==='gemini'?'gemini':'library',...(p.solo===true?{solo:true}:{})}}
 function normIdea(i){if(!i||typeof i!=='object'||!i.title)return null;return{title:str(i.title,80),where:str(i.where,80),duration:str(i.duration,40),cost:str(i.cost,30),why:str(i.why,220),prep:arr(i.prep,5,100),src:i.src==='gemini'?'gemini':'library'}}
 function completedHistory(g){return g.milestones.map(m=>({...m,bonusEligible:m.bonusEligible!==false&&m.tasks.length>0&&m.tasks.every(t=>t.done),tasks:m.tasks.filter(t=>t.done)})).filter(m=>m.tasks.length)}
 function normProfile(v){const f=fresh();v=v||{};const sugg={};
@@ -184,7 +185,7 @@ function blocksFor(d){
   B.push({id:'arabic',t0:m0,t1:m0+20,title:'תרגול ערבית',sub:'15–20 דקות, פותחים במילה של היום',kind:'mind',xp:20});
   B.push({id:'quote',t0:m0+20,t1:m0+30,title:'ציטוט הבוקר',sub:'לקרוא ולכתוב שורה אחת: איך זה רלוונטי להיום',kind:'mind',xp:10});
   if(train)B.push({id:'workout',t0:early?420:480,t1:early?480:540,title:'אימון בחדר כושר',sub:'גיבוי: 30 דקות בבית',kind:'body',xp:40,alt:['חדר כושר','בבית']});
-  if(w===5){const pn=S.cfg.partner.trim();B.push({id:'workout',t0:600,t1:660,title:pn?'אימון עם '+pn:'אימון זוגי',sub:'גיבוי: 30 דקות בבית',kind:'body',xp:40,alt:[pn?'עם '+pn:'ביחד','בבית']})}
+  if(w===5)B.push({id:'workout',t0:600,t1:660,title:'אימון שישי',sub:'אימון גוף מלא פשוט או גיבוי של 30 דקות בבית',kind:'body',xp:40,alt:['אימון רגיל','בבית']});
   if(w<=4)B.push({id:'work',t0:train&&mode==='late'?540:480,t1:1080,title:'שעות עבודה',sub:'פוקוס: בלי משימות סטודיו בשעות האלה',kind:'work',xp:30,unlock:1020,protect:true});
   if(w===1||w===3||w===4)B.push({id:'studio',t0:1140,t1:1230,title:'פיתוח עסקי לסטודיו',sub:'תוצאה מוחשית אחת: ליד, הצעה או פוסט',kind:'studio',xp:50});
   if(w===5)B.push({id:'family',t0:960,t1:1260,title:'זמן משפחה',sub:'בלוק בעדיפות, הטלפון בצד',kind:'family',xp:50,unlock:960,protect:true});
@@ -545,9 +546,14 @@ function abilityIcon(id){
   return `<svg viewBox="-75 -60 150 120" aria-hidden="true"><circle cx="0" cy="4" r="46" fill="#000" opacity=".15"/><circle cx="0" cy="0" r="46" fill="${col}"/><ellipse cx="-16" cy="-24" rx="14" ry="7" fill="#fff" opacity=".35"/>${sym}</svg>`;
 }
 /* ---------- recommendations ---------- */
-function libPlan(dt){const w=dt.getDay();if(w===5)return{...WORKOUTS.partner,src:'library'};
+function libPlan(dt){const w=dt.getDay();if(w===5)return{...WORKOUTS.friday,src:'library'};
   const odd=Math.round(weekStart(dt).getTime()/6048e5)%2;return{...(((w===0)!==!!odd)?WORKOUTS.gymA:WORKOUTS.gymB),src:'library'}}
-function planFor(k){return DD[k]?.plan||libPlan(parse(k))}
+function planFor(k){
+  const date=parse(k),plan=DD[k]?.plan;
+  // Preserve historical plans. Older Friday plans for dates still ahead were authored for two people.
+  if(date.getDay()===5&&k>=keyOf(new Date())&&!plan?.solo)return libPlan(date);
+  return plan||libPlan(date);
+}
 function exTable(p){return `<div class="scroll"><table class="ex"><thead><tr><th>תרגיל</th><th>סטים × חזרות</th><th>מנוחה</th></tr></thead><tbody>${p.main.map(e=>`<tr><td><b>${esc(e.name)}</b>${e.note?`<span class="nt">${esc(e.note)}</span>`:''}</td><td class="n">${esc(e.sets)} × ${esc(e.reps)}</td><td class="n">${esc(e.rest)}</td></tr>`).join('')}</tbody></table></div>`}
 function planBody(p){return `${p.focus?`<div class="sub">${esc(p.focus)}</div>`:''}${p.warmup.length?`<h4>חימום</h4><ul>${p.warmup.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`:''}<h4>עיקר האימון</h4>${exTable(p)}${p.finisher?`<h4>סיום</h4><div>${esc(p.finisher)}</div>`:''}${p.cooldown?`<h4>שחרור</h4><div>${esc(p.cooldown)}</div>`:''}`}
 function planHTML(k,d){const p=planFor(k),fut=k>keyOf(new Date());
@@ -611,18 +617,18 @@ async function gemini(prompt,temp=.9){
 
 async function askPlan(){
   if(busy.plan)return;const epoch=aiEpoch;
-  const k=keyOf(viewDate),w=viewDate.getDay(),kind=w===5?`60-minute partner workout for two people`:'60-minute gym workout';
+  const k=keyOf(viewDate),w=viewDate.getDay(),kind=w===5?'simple solo full-body workout using basic equipment':'60-minute gym workout';
   const recent=Object.keys(DD).filter(x=>x<k&&DD[x].plan).sort().slice(-4).map(x=>DD[x].plan.title+' ('+DD[x].plan.focus+')').join('; ')||'none';
   const prompt=`You are an experienced strength coach. Write one ${kind} for ${['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][w]}.
 Goal: ${S.cfg.goal}. Equipment: ${S.cfg.equip}.
-Context: the person eats about 1500-1600 kcal and 110-120 g protein a day, so favour strength work with moderate volume. Trains Sun, Tue (gym) and Fri (partner).
+Context: the person eats about 1500-1600 kcal and 110-120 g protein a day, so favour strength work with moderate volume. Trains Sun and Tue in the gym, and does a simple solo workout on Friday.
 Recent workouts, do not repeat the same focus: ${recent}.
 Write every text value in natural Israeli Hebrew, using the gym terms Israelis actually use (e.g. סקוואט, דדליפט, פולי עליון). Use Hebrew units like "60 שנ׳".
 Return JSON only, in this shape:
 {"title":"short name","focus":"one line","warmup":["..."],"main":[{"name":"exercise","sets":"3","reps":"10","rest":"60 שנ׳","note":"optional short cue"}],"finisher":"one line","cooldown":"one line"}
-Use 5 to 7 main exercises.`;
+Use ${w===5?'4 simple exercises that can all be done alone':'5 to 7 main exercises'}.`;
   busy.plan=true;msgs.plan=null;renderQuests();
-  try{const p=normPlan({...(await gemini(prompt)),src:'gemini'});if(!p)throw new Error('בתוכנית מ־Gemini חסרו תרגילים. כדאי לנסות שוב.');day(k).plan=p;save();msgs.plan={t:'תוכנית חדשה נשמרה ליום הזה.'}}
+  try{const p=normPlan({...(await gemini(prompt)),src:'gemini',solo:w===5});if(!p)throw new Error('בתוכנית מ־Gemini חסרו תרגילים. כדאי לנסות שוב.');day(k).plan=p;save();msgs.plan={t:'תוכנית חדשה נשמרה ליום הזה.'}}
   catch(e){if(e.name!=='AbortError')msgs.plan={t:e.message,err:1}}finally{if(epoch===aiEpoch){busy.plan=false;renderQuests()}}
 }
 async function askIdeas(){
@@ -640,7 +646,7 @@ Return JSON only: {"ideas":[{"title":"","where":"","duration":"","cost":"","why"
     if(!ideas.length)throw new Error('Gemini לא החזיר רעיונות שאפשר להשתמש בהם. כדאי לנסות שוב.');S.sugg[wk]=ideas;save();msgs.ideas={t:'רעיונות חדשים נשמרו לשבוע הזה.'}}
   catch(e){if(e.name!=='AbortError')msgs.ideas={t:e.message,err:1}}finally{if(epoch===aiEpoch){busy.ideas=false;renderWeekend()}}
 }
-function renderSettings(){const c=S.cfg;$('#c-deck-autoplay').checked=c.deckAutoplay;$('#c-consent').checked=!!c.aiConsent;$('#c-model').value=c.model;$('#c-partner').value=c.partner;$('#c-mate').value=c.mate;$('#c-kids').value=c.kids;$('#c-place').value=c.place;$('#c-goal').value=c.goal;$('#c-equip').value=c.equip;
+function renderSettings(){const c=S.cfg;$('#c-deck-autoplay').checked=c.deckAutoplay;$('#c-consent').checked=!!c.aiConsent;$('#c-model').value=c.model;$('#c-mate').value=c.mate;$('#c-kids').value=c.kids;$('#c-place').value=c.place;$('#c-goal').value=c.goal;$('#c-equip').value=c.equip;
   $('#c-key').value='';$('#keyState').textContent=getKey()?'יש מפתח שמור במכשיר הזה. משאירים ריק כדי לשמור עליו.':'עוד אין מפתח שמור. מקבלים מפתח ב־aistudio.google.com.'}
 let cheer=null,cheerT=null;
 function say(t){cheer=t;clearTimeout(cheerT);cheerT=setTimeout(()=>{cheer=null;renderMate()},6000);renderMate(true)}
@@ -679,7 +685,7 @@ function completeMission(date,mission,value,source){
   recordMission(date,mission.id,completion);
   const entry=day(key),gold=key===keyOf(new Date())&&GOLD_MISSIONS.includes(mission.id)?5:0;
   if(gold&&!entry.goldMissions.includes(mission.id))entry.goldMissions.push(mission.id);
-  if(mission.id==='workout'&&!day(key).plan)day(key).plan=libPlan(date);
+  if(mission.id==='workout')entry.plan=planFor(key);
   touch();render();
   rewardProgress(mission.id,key,point,before,checkpoint,gold);
   springMission(mission.id);
@@ -906,7 +912,7 @@ document.addEventListener('submit',e=>{
   if(e.target.classList.contains('gadd')){e.preventDefault();const inp=e.target.querySelector('input'),v=inp.value.trim();if(!v)return;const g=S.goals.find(x=>x.id===e.target.dataset.g),m=g?.milestones.find(x=>x.id===e.target.dataset.m);if(!m)return;
     m.tasks.push({id:uid(),title:v.slice(0,140),done:null,day:null});touch();renderGoals();renderQuests();return}
   if(e.target.id==='cfgForm'){e.preventDefault();cancelAI();S.cfg.aiConsent=$('#c-consent').checked;const c=S.cfg,val=id=>$(id).value.trim();c.deckAutoplay=$('#c-deck-autoplay').checked;
-    c.model=val('#c-model')||DEF_CFG.model;c.partner=val('#c-partner');c.mate=val('#c-mate')||DEF_CFG.mate;c.kids=val('#c-kids')||DEF_CFG.kids;c.place=val('#c-place');c.goal=val('#c-goal')||DEF_CFG.goal;c.equip=val('#c-equip')||DEF_CFG.equip;
+    c.model=val('#c-model')||DEF_CFG.model;c.mate=val('#c-mate')||DEF_CFG.mate;c.kids=val('#c-kids')||DEF_CFG.kids;c.place=val('#c-place');c.goal=val('#c-goal')||DEF_CFG.goal;c.equip=val('#c-equip')||DEF_CFG.equip;
     const key=val('#c-key');let kmsg='';if(key){try{localStorage.setItem(KEYLS,key);kmsg=' המפתח נשמר במכשיר.'}catch(err){kmsg=' הדפדפן חסם את שמירת המפתח.'}}
     save();render();renderSettings();syncDeckSceneRotation();$('#cfgMsg').textContent='ההגדרות נשמרו.'+kmsg;return}
   if(e.target.id!=='foodForm')return;e.preventDefault();

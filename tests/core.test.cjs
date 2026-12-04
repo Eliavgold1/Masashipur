@@ -154,3 +154,23 @@ test('boss HP phases use shared decimal thresholds',()=>{
   assert.equal(run('battlePhaseFor(33)'),2);
   assert.equal(run('battlePhaseFor(0)'),2);
 });
+test('Friday workouts are solo while past plans and workout credit are preserved',()=>{
+  const run=app();
+  const friday=run(`(()=>{
+    const date=addDays(weekStart(new Date()),5);
+    return keyOf(keyOf(date)<keyOf(new Date())?addDays(date,7):date);
+  })()`);
+  run(`
+    const nextFriday=parse('${friday}'), oldFriday=keyOf(addDays(nextFriday,-7));
+    const legacy=normPlan({title:'מעגל זוגי',main:[{name:'אימון זוגי'}],src:'gemini'});
+    day('${friday}').plan=legacy;
+    day(oldFriday).plan=legacy;
+    day(oldFriday).done.workout=true;
+  `);
+  assert.equal(run(`blocksFor(nextFriday).find(block=>block.id==='workout').alt[0]`),'אימון רגיל');
+  assert.equal(run(`planFor('${friday}').title`),'אימון שישי פשוט');
+  assert.equal(run('planFor(oldFriday).title'),'מעגל זוגי');
+  assert.equal(run('dayXP(oldFriday)'),40);
+  run(`day('${friday}').plan=normPlan({title:'תוכנית אישית',main:[{name:'סקוואט'}],src:'gemini',solo:true})`);
+  assert.equal(run(`planFor('${friday}').title`),'תוכנית אישית');
+});
