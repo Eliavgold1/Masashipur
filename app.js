@@ -796,7 +796,7 @@ document.addEventListener('click',e=>{
     playDeckTap(t);
     if(v==='boss')openStation('battle');
     if(v==='captain')openStation('journal');
-    if(v==='mate'){playCaptainMotion('crew-interaction');openCrewSpecialty(crewMember(S.crew.selected));}
+    if(v==='mate')openCrewSpecialty(crewMember(S.crew.selected));
     return;
   }
   if(a==='station'){openStation(v);return}
@@ -953,7 +953,6 @@ document.addEventListener('visibilitychange',()=>{
   if(!document.hidden)checkRollover();
   syncDeckSceneRotation();
 });
-compactDeck.addEventListener('change',syncSceneVideo);
 sceneMotion.addEventListener('change',()=>{
   if(sceneMotion.matches){
     for(const portrait of document.querySelectorAll('[data-captain-motion]'))stopCaptainMotion(portrait);

@@ -71,7 +71,6 @@ function closeStation(restore=true){
   if(restore&&stationOrigin!=='deck')screenRoute(stationOrigin,false);
   if(restore){
     syncDeckSceneRotation();
-    if(activeScreen==='deck'&&stationOrigin==='deck')playCaptainMotion('walking');
     stationOpener?.focus({preventScroll:true});
   }
   stationOpener=null;

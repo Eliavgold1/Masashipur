@@ -113,7 +113,7 @@ function showBattleImpact(event){
     activeScreen==='deck'?$('.deck-scene-image'):activeScreen==='voyages'?$('#bossFig'):null;
   if(!target)return;
   const boss=inArena?target.querySelector('.encounter-boss'):
-    target.querySelector('.bossvid img,.bossvid video,.deck-boss-art img');
+    target.querySelector('.bossvid img,.bossvid video');
   target.querySelector('.battle-damage')?.remove();
   const damage=document.createElement('bdi');
   damage.className='battle-damage';
