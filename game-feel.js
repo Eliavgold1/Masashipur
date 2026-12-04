@@ -11,7 +11,10 @@ const GAME_TONES={
   hit:[[165,0,.14]],team:[[130,0,.18],[261,.09,.14]],
   phase:[[392,0,.11],[523,.09,.11],[698,.18,.15]],
   treasure:[[523,0,.14],[659,.09,.14],[784,.18,.14],[1047,.27,.21]],
-  victory:[[392,0,.13],[523,.10,.13],[659,.20,.13],[784,.30,.23]]
+  victory:[[392,0,.13],[523,.10,.13],[659,.20,.13],[784,.30,.23]],
+  water:[[850,0,.065],[510,.055,.125]],
+  purchase:[[784,0,.075],[1047,.062,.095],[1568,.13,.145]],
+  locked:[[294,0,.08],[220,.055,.10]]
 };
 let gameAudio,gameVolume,gameMuted=false;
 try{gameMuted=localStorage.getItem(GAME_AUDIO_KEY)==='1'}catch{}
@@ -54,11 +57,62 @@ function playGameSound(cue){
 }
 document.addEventListener('click',event=>{
   const button=event.target.closest('button:not(:disabled)');
-  if(event.isTrusted&&button&&!['gameaudio','done','deckdone','v3teamstrike','v3treasure'].includes(button.dataset.act)){
+  if(event.isTrusted&&button&&!['gameaudio','done','deckdone','v3teamstrike','v3treasure','water','shoplocked','crewdetails'].includes(button.dataset.act)){
     playGameSound('tap');
   }
 },true);
 document.addEventListener('DOMContentLoaded',syncGameSound,{once:true});
+
+function waterFeedback(button,previous,next){
+  playGameSound('water');
+  if(!sceneMotion.matches)navigator.vibrate?.(12);
+  const amount=next-previous,text='+'+amount+' מ״ל';
+  const meter=$('#food [data-meter=water]');
+  if(activeScreen==='kitchen')$('#food .nutrition-feedback').textContent=text+' נוספו';
+  if(sceneMotion.matches)return;
+  button?.animate([
+    {transform:'scale(.93)'},{transform:'scale(1.06)',offset:.62},{transform:'scale(1)'}
+  ],{duration:320,easing:'cubic-bezier(.2,.8,.3,1)'});
+  if(activeScreen!=='kitchen'||!meter)return;
+  meter.querySelector('.f').animate([
+    {transform:'scaleX('+Math.min(previous/3000,1)+')'},
+    {transform:'scaleX('+Math.min(next/3000,1)+')'}
+  ],{duration:340,easing:'cubic-bezier(.2,.77,.28,1)'});
+  const tag=document.createElement('bdi');
+  tag.className='water-float';tag.setAttribute('aria-hidden','true');tag.textContent=text;
+  meter.append(tag);
+  tag.animate([{transform:'translateY(7px)',opacity:0},{opacity:1,offset:.18},
+    {opacity:1,offset:.65},{transform:'translateY(-19px)',opacity:0}],
+    {duration:770,easing:'ease-out'}).onfinish=()=>tag.remove();
+  const glint=document.createElement('span');
+  glint.className='water-glint';glint.setAttribute('aria-hidden','true');
+  meter.querySelector('.mbar').append(glint);
+  glint.animate([{transform:'translateX(150%)',opacity:0},{opacity:.8,offset:.3},
+    {transform:'translateX(-340%)',opacity:0}],{duration:480,easing:'ease-out'})
+    .onfinish=()=>glint.remove();
+}
+
+function showNutritionMilestones(first){
+  const goals=first.filter(key=>key!=='water');
+  if(activeScreen!=='kitchen'||!goals.length)return;
+  const labels={calories:'קלוריות',protein:'חלבון'};
+  $('#food .nutrition-feedback').textContent='בטווח היומי: '+goals.map(key=>labels[key]).join(' ו');
+  if(sceneMotion.matches)return;
+  for(const key of goals){
+    const meter=$('#food [data-meter="'+key+'"] .mbar');
+    meter?.animate([{transform:'scale(1)'},{transform:'scale(1.032,1.11)',offset:.48},{transform:'scale(1)'}],
+      {duration:470,easing:'cubic-bezier(.18,.75,.3,1)'});
+    if(meter)celebrationBurst(meter.closest('.mt'));
+  }
+}
+
+function lockedFeedback(button){
+  playGameSound('locked');
+  if(!sceneMotion.matches)button.animate([
+    {transform:'translateX(0)'},{transform:'translateX(-3px)'},{transform:'translateX(3px)'},
+    {transform:'translateX(-2px)'},{transform:'translateX(0)'}
+  ],{duration:240,easing:'ease-out'});
+}
 
 function battleHealth(hp,week){
   return `<div class="battle-health" data-health-week="${week}">

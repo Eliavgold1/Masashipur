@@ -254,7 +254,7 @@ function renderVoyage(){
   const markup='<div data-station-room="world"><h3 id="voyageTitle" tabindex="-1">מסע בין האיים</h3>'+progress+'</div>'+
     '<article class="study-card" data-station-room="battle">'+studyCardHeading('assets/img/icon-streak.webp','קרב השבוע','','voyageBattleTitle')+battleMarkup(battleWeek,stats)+'</article>'+
     '<article class="study-card" data-station-room="mentor">'+studyCardHeading(crewImage(member),'שיחה עם '+esc(crewName(member)))+
-    '<p class="sub">'+(S.crew.friendship[member.id]||0)+' ימי חברות</p>'+
+    '<p class="sub">'+friendshipDays(crewBond(member).days)+'</p>'+
     '<div class="study-actions"><button type="button" class="deck-action" id="voyageTalk" data-act="v3talk">לדבר עם הקצין הראשון</button>'+
     '<button type="button" class="deck-action deck-action-soft" data-act="station" data-v="crew">צוות הספינה</button></div>'+
     '<p class="study-inset voyage-line" id="voyageDialogue">'+esc(voyageDialogue?.id===member.id?voyageDialogue.line:'')+'</p>'+
@@ -348,10 +348,11 @@ function reactVoyage(kind,id,result,points=0,checkpoint=null,speaker=null,gold=0
     const portrait=sceneMotion.matches?crewImage(member):`assets/reactions/${member.id}.webp`;
     status.innerHTML=`<span class="reaction-portrait" data-portrait="${member.id}"><img width="48" height="52" src="${portrait}" alt=""></span><div role="status"><strong>${esc(crewName(member))}</strong>
       <span>${esc(line)}</span>${next?`<small>${next.text}</small>`:''}</div>
-      ${points||gold||damage?`<span class="mission-earnings">${points?`<bdi class="earned-xp">+${fmt(points)} XP</bdi>`:''}${gold?`<bdi class="earned-gold">+${gold} זהב</bdi>`:''}${damage?`<bdi class="earned-damage" dir="ltr" aria-label="נזק לבוס: ${damage} נקודות חיים">−${damage} HP</bdi>`:''}</span>`:''}
+      ${points||gold||damage?`<span class="mission-earnings">${points?`<bdi class="earned-xp">+${fmt(points)} XP</bdi>`:''}${gold?`<bdi class="earned-gold">+${gold} זהב</bdi>`:''}${damage?`<span class="earned-damage"><bdi dir="ltr">${damage}</bdi> נזק לבוס</span>`:''}</span>`:''}
       ${next&&activeStation!=='world'?`<button type="button" class="reaction-link" data-act="adventurefollow" data-v="${next.destination}">${next.label}</button>`:''}`;
     status.querySelector('img').addEventListener('error',event=>{event.target.src=crewImage(member)},{once:true});
     status.hidden=false;
+    status.dataset.rewardKind=kind;
     status.toggleAttribute('data-earnings',points>0||gold>0);
     if(!activeStation)reactionTimer=setTimeout(()=>{
       if(!status.contains(document.activeElement))clearVoyageReaction();

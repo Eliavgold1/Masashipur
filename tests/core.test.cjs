@@ -176,3 +176,16 @@ test('Friday workouts are solo while past plans and workout credit are preserved
   run(`day('${friday}').plan=normPlan({title:'תוכנית אישית',main:[{name:'סקוואט'}],src:'gemini',solo:true})`);
   assert.equal(run(`planFor('${friday}').title`),'תוכנית אישית');
 });
+test('nutrition milestones survive corrections and legacy saves infer already reached ranges',()=>{
+  const run=app();
+  assert.equal(run('normDay({water:2500}).nutritionCelebrated.water'),true);
+  assert.equal(run(`(()=>{
+    const entry=normDay({water:2250});entry.water=2500;
+    if(!recordNutritionMilestones(entry).includes('water'))return false;
+    entry.water=2250;
+    const restored=normDay(JSON.parse(JSON.stringify(entry)));
+    restored.water=2500;
+    return !recordNutritionMilestones(restored).includes('water');
+  })()`),true);
+  assert.equal(run("normDay({food:[{k:1550,p:127}]}).nutritionCelebrated.protein"),false);
+});

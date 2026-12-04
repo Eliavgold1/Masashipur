@@ -710,3 +710,95 @@ test('a manual blow can win the arena and credits the hull-adjusted loot once',a
   expect(await page.evaluate(()=>totals().xp)).toBe(before.xp+300);
   expect(await page.evaluate(()=>totals().gold)).toBe(before.gold+250);
 });
+
+test('the galley celebrates hydration once across corrections and saves',async({page})=>{
+  await page.evaluate(()=>{
+    const entry=day(keyOf(new Date()));
+    entry.water=2250;
+    entry.food=[{n:'ארוחה',q:'',k:1400,p:100,src:'manual'}];
+    save();render();
+  });
+  await page.locator('.bottom-nav [data-v=kitchen]').click();
+  const meter=page.locator('[data-meter=water]');
+  const add=page.locator('#food [data-act=water][data-v="250"]');
+  const remove=page.locator('#food [data-act=water][data-v="-250"]');
+  const reaction=page.locator('#deckVoyageReaction');
+  await expect(meter.locator('.meter-scale')).toContainText('יעד 2.50 ליטר');
+  await add.click();
+  await expect(reaction.locator('.earned-xp')).toHaveText('+30 XP');
+  await expect(reaction.locator('.earned-damage')).toHaveText('2.5 נזק לבוס');
+  await expect(page.locator('.nutrition-feedback')).toHaveText('+250 מ״ל נוספו');
+  await remove.click();
+  await expect(reaction).toBeHidden();
+  await page.reload();
+  await page.locator('.bottom-nav [data-v=kitchen]').click();
+  await add.click();
+  await expect(meter).toHaveAttribute('data-in-range','true');
+  await expect(reaction.locator('.earned-xp')).toHaveCount(0);
+  expect(await page.evaluate(()=>[
+    day(keyOf(new Date())).nutritionCelebrated.water,dayXP(keyOf(new Date()))
+  ])).toEqual([true,40]);
+
+  const editMeal=async(calories,protein)=>{
+    await page.locator('#food [data-act=editfood]').click();
+    await page.locator('#ef-k').fill(String(calories));
+    await page.locator('#ef-p').fill(String(protein));
+    await page.locator('#food [data-act=savefood]').click();
+  };
+  await editMeal(1550,115);
+  await expect(page.locator('.nutrition-feedback')).toHaveText('בטווח היומי: קלוריות וחלבון');
+  await editMeal(1400,100);
+  await editMeal(1550,115);
+  await expect(page.locator('.nutrition-feedback')).toBeEmpty();
+});
+
+test('shipyard fittings stay temporary and the shop explains prices and purchases',async({page})=>{
+  await page.locator('.bottom-nav [data-v=shipyard]').click();
+  const preview=page.locator('#shopShowcase');
+  for(const [slot,id,art] of [
+    ['hat','bandana','captain-bandana'],['flag','compass','flag-compass'],
+    ['hull','coralhull','ship-coral'],['pet','crab','pet-crab']
+  ]){
+    await page.locator('#tabs [data-v='+slot+']').click();
+    await page.locator('#items [data-act=shoppreview][data-v='+id+']').click();
+    await expect(preview).toContainText('תצוגה מקדימה');
+    await expect(preview.locator('[src*="'+art+'"],[href*="'+art+'"]')).toHaveCount(1);
+    expect(await page.evaluate(({slot,id})=>S.eq[slot]!==id&&!S.owned[id],{slot,id})).toBe(true);
+    await preview.getByRole('button',{name:'חזרה לציוד שלי'}).click();
+    await expect(preview).toContainText('הציוד שלך');
+  }
+  await page.locator('#tabs [data-v=hat]').click();
+  const bandana=page.locator('#items article').filter({has:page.getByRole('heading',{name:'בנדנה אדומה'})});
+  await expect(bandana).toContainText('מחיר: 80 זהב');
+  await bandana.getByRole('button',{name:'חסרים 80 זהב'}).click();
+  await expect(bandana.getByRole('status')).toContainText('אפשר להשלים משימות או להביס את הבוס');
+  await page.evaluate(()=>{
+    const entry=day(keyOf(new Date()));
+    entry.done.quote=true;
+    entry.water=2500;entry.food=[{n:'ארוחה',k:1550,p:115,q:'',src:'manual'}];
+    save();render();
+  });
+  await bandana.getByRole('button',{name:'קנייה ב־80 זהב'}).click();
+  await bandana.getByRole('button',{name:'אישור קנייה: 80 זהב'}).click();
+  await expect(bandana).toContainText('בשימוש');
+  expect(await page.evaluate(()=>[S.eq.hat,totals().gold])).toEqual(['bandana',0]);
+});
+
+test('crew details show recruitment conditions and the next friendship rank',async({page})=>{
+  await page.evaluate(()=>{S.crew.friendship.legacy=1;save();render()});
+  await page.locator('.bottom-nav [data-v=shipyard]').click();
+  await page.getByRole('button',{name:'הצוות',exact:true}).click();
+  const legacy=page.getByRole('button',{name:'פרטים על סאמי'});
+  const zoro=page.getByRole('button',{name:'פרטים על זורו'});
+  await zoro.click();
+  const details=page.locator('#crewDetails');
+  await expect(details).toContainText('להשלים 3 אימונים');
+  await expect(details).toContainText('גישה לתוכנית האימון');
+  await expect(details).toContainText('בנדנת האימון');
+  await details.getByRole('button',{name:'חזרה לצוות'}).click();
+  await expect(zoro).toBeFocused();
+  await legacy.click();
+  await expect(details).toContainText('יום חברות אחד');
+  await expect(details).toContainText('עוד 2 ימי חברות לדרגת חברים לסיפון');
+  await expect(details.getByRole('progressbar',{name:'התקדמות לדרגת חברים לסיפון'})).toHaveAttribute('value','1');
+});

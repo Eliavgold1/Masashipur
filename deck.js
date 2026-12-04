@@ -44,6 +44,7 @@ function screenRoute(id,focus=true,panel){
   const selected=choices.find(choice=>choice.dataset.v===panel)||
     choices.find(choice=>choice.getAttribute('aria-pressed')==='true');
   if(selected)selectScreenPanel(selected);
+  if(id==='shipyard'){renderShop();renderCrew();}
   syncDeckSceneRotation();
   syncScreenVideo();
   if(focus){window.scrollTo({top:0,behavior:'instant'});$('#appMain').focus({preventScroll:true})}
@@ -361,7 +362,7 @@ function renderDeckGuide(mate){
   const guide=$('#deckGuide');
   const name=esc(crewName(mate));
   $('#guideSummary').textContent=`הקצין הראשון · ${crewName(mate)}`;
-  const markup=`<p class="eyebrow">${esc(mate.role)} · ${S.crew.friendship[mate.id]||0} ימי חברות</p>
+  const markup=`<p class="eyebrow">${esc(mate.role)} · ${friendshipDays(crewBond(mate).days)}</p>
     <h2>${name} לצידך</h2><p>${esc(mate.line)}</p>
     <div class="row-btns">
       <button class="btn soft small" data-act="guide">${mate.ability}</button>
@@ -372,7 +373,34 @@ function renderDeckGuide(mate){
     <div class="ai-answer" role="status">${esc(msgs.crew?.t||'')}</div>`;
   if(markup!==guideMarkup)guide.innerHTML=guideMarkup=markup;
 }
-function renderCrew(counts=syncCrew()){$('#crewRoster').innerHTML=`<div class="hd"><div><h2>הצוות שלך</h2><p class="sub">מגייסים בעזרת הישגים אמיתיים. קצין ראשון אחד בכל פעם; ההחלפה חופשית.</p></div></div><p class="hint">יום עם התקדמות מוסיף יום חברות אחד לקצין שנבחר. החלפת קצין וביטול פעולה לא מכפילים חברות. יכולות הצוות הן קיצורי דרך והכוונה; הן לא משנות XP או בריאות.</p><div class="crew-grid">${CREW.map(c=>{const unlocked=S.crew.unlocked[c.id],recruited=S.crew.recruited[c.id],selected=S.crew.selected===c.id,n=counts[c.category]||0;return `<article class="crew-card${selected?' selected':''}${unlocked?'':' locked'}"><img loading="lazy" src="${crewImage(c)}" alt="${esc(crewName(c))}"><h3>${esc(crewName(c))}</h3><p>${c.role}</p><p>${c.ability}</p><p class="requirement">${c.requirement}${!unlocked?` · ${n}/${c.target}`:''}</p>${!unlocked?`<progress value="${Math.min(n,c.target)}" max="${c.target}" aria-label="התקדמות לגיוס ${esc(c.name)}"></progress>`:''}<p>${S.crew.friendship[c.id]||0} ימי חברות</p>${selected?'<button class="btn soft" disabled>הקצין הראשון שלך</button>':recruited?`<button class="btn sea" data-act="selectmate" data-v="${c.id}">בחירה ללא עלות</button>`:unlocked?`<button class="btn sea" data-act="recruit" data-v="${c.id}">גיוס לצוות</button>`:'<button class="btn soft" disabled>ההישג עוד בדרך</button>'}</article>`}).join('')}</div>${S.crew.events.length?`<details class="crew-history"><summary>יומן גיוסים (${S.crew.events.length})</summary><ul>${S.crew.events.slice().reverse().map(e=>`<li>${esc(crewName(crewMember(e.id)))} הצטרף לצוות · ${dm(parse(e.date))}</li>`).join('')}</ul></details>`:''}`}
+function renderCrew(counts=syncCrew()){
+  const roster=$('#crewRoster'),historyOpen=roster.querySelector('.crew-history')?.open;
+  const focused=roster.contains(document.activeElement)?document.activeElement.dataset:{};
+  roster.innerHTML=`<div class="hd"><div><h2>הצוות שלך</h2><p class="sub">מגייסים בעזרת הישגים אמיתיים. אפשר להחליף קצין ראשון בכל עת.</p></div></div>
+    <div class="crew-grid">${CREW.map(member=>{
+      const {id,role,requirement,target,category}=member;
+      const name=esc(crewName(member)),unlocked=S.crew.unlocked[id],recruited=S.crew.recruited[id];
+      const selected=S.crew.selected===id,count=Math.min(counts[category]||0,target);
+      const action=selected?'<span class="crew-state">הקצין הראשון שלך</span>':
+        recruited?`<button class="btn sea" data-act="selectmate" data-v="${id}">בחירה ללא עלות</button>`:
+        unlocked?`<button class="btn sea" data-act="recruit" data-v="${id}">גיוס לצוות</button>`:
+        '<span class="crew-state">בהמתנה לגיוס</span>';
+      return `<article class="crew-card${selected?' selected':''}${unlocked?'':' locked'}">
+        <img loading="lazy" src="${crewImage(member)}" alt="">
+        <h3><button type="button" class="crew-details-button" data-act="crewdetails" data-v="${id}"
+          aria-haspopup="dialog" aria-label="פרטים על ${name}">${name}</button></h3>
+        <p>${role}</p>
+        ${recruited?crewBondMeter(member):`<p class="requirement">${requirement}</p>
+          ${unlocked?'':`<progress value="${count}" max="${target}" aria-label="התקדמות לגיוס ${name}"></progress>
+            <span class="crew-state"><bdi>${count}/${target}</bdi></span>`}`}
+        ${action}</article>`;
+    }).join('')}</div>
+    ${S.crew.events.length?`<details class="crew-history" ${historyOpen?'open':''}><summary>יומן גיוסים (${S.crew.events.length})</summary>
+      <ul>${S.crew.events.slice().reverse().map(event=>'<li>'+esc(crewName(crewMember(event.id)))+' הצטרף לצוות · '+dm(parse(event.date))+'</li>').join('')}</ul></details>`:''}`;
+  if(focused.act&&focused.v){
+    roster.querySelector('[data-act="'+focused.act+'"][data-v="'+focused.v+'"]')?.focus({preventScroll:true});
+  }
+}
 function showRecruitment(id){const c=crewMember(id),el=$('#recruitEvent');el.innerHTML=`<img src="${crewImage(c)}" alt=""><h2 id="recruitTitle">${esc(c.name)} על הסיפון!</h2><p>${esc(c.line)}</p><p>${c.requirement} — ההישג שלך פתח מקום חדש בצוות.</p><button class="btn sea" data-act="closerecruit">מפליגים יחד</button>`;el.showModal();el.querySelector('button').focus()}
 async function askCrew(){if(busy.crew)return;const epoch=aiEpoch;const member=crewMember(S.crew.selected),st=weekStats(weekStart(new Date()));busy.crew=true;msgs.crew=null;renderDeckGuide(member);
   try{const r=await gemini(`Write one brief supportive Hebrew suggestion in the friendly voice of ${member.name}, focused on ${member.role}. Weekly completed counts: ${JSON.stringify(st.c)}. Do not invent accomplishments, award points, recommend dieting or diagnose health. Suggest one optional small action. Return JSON {"advice":"one or two sentences"}.`,.6);msgs.crew={t:str(r?.advice,500)||member.line}}

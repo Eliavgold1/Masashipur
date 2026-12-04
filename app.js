@@ -173,7 +173,12 @@ function normDay(v){v=v||{};const acts=Array.isArray(v.acts)?v.acts.map(a=>{cons
   const done={};for(const id of ['arabic','quote','workout','work','studio','family'])if(v.done?.[id])done[id]=id==='workout'&&v.done[id]==='home'?'home':true;
   const refl={};for(const k of ['win','lesson','next'])refl[k]=str(v.refl?.[k],140);
   const goldMissions=Array.isArray(v.goldMissions)?GOLD_MISSIONS.filter(id=>v.goldMissions.includes(id)):[];
-  return{done,goldMissions,teamStrikes:bounded(v.teamStrikes,2),food:Array.isArray(v.food)?v.food.filter(f=>f&&typeof f==='object').map(f=>({n:str(f.n,80)||'מזון',q:str(f.q,40),k:bounded(f.k,5000),p:bounded(f.p,400),src:['gemini','local','unknown','manual'].includes(f.src)?f.src:'manual'})):[],water:bounded(v.water,20000),refl,closed:!!v.closed,rest:v.rest===true,plan:normPlan(v.plan),acts,study:normStudy(v.study)}}
+  const entry={done,goldMissions,teamStrikes:bounded(v.teamStrikes,2),food:Array.isArray(v.food)?v.food.filter(f=>f&&typeof f==='object').map(f=>({n:str(f.n,80)||'מזון',q:str(f.q,40),k:bounded(f.k,5000),p:bounded(f.p,400),src:['gemini','local','unknown','manual'].includes(f.src)?f.src:'manual'})):[],water:bounded(v.water,20000),refl,closed:!!v.closed,rest:v.rest===true,plan:normPlan(v.plan),acts,study:normStudy(v.study)};
+  const reached=nutritionRanges(entry);
+  entry.nutritionCelebrated=Object.fromEntries(Object.keys(reached).map(key=>
+    [key,reached[key]||v.nutritionCelebrated?.[key]===true]));
+  return entry;
+}
 
 const day=k=>DD[k]||(DD[k]=normDay());
 const has=(id,k)=>!!S.owned[id]&&S.owned[id]<=k;
@@ -195,6 +200,16 @@ function blocksFor(d){
 function conflicts(B){const c=[];for(let i=0;i<B.length;i++)for(let j=i+1;j<B.length;j++){const a=B[i],b=B[j];if(a.t0<b.t1&&b.t0<a.t1)c.push([a,b])}return c}
 function nut(d){return{k:d.food.reduce((a,f)=>a+f.k,0),p:d.food.reduce((a,f)=>a+f.p,0),w:d.water}}
 function goals(d){const n=nut(d);return{n,k:n.k>=T.kMin&&n.k<=T.kMax,p:n.p>=T.pMin,w:n.w>=T.w}}
+function nutritionRanges(entry){
+  const {n,k,p,w}=goals(entry);
+  return {calories:k,protein:p&&n.p<=T.pMax,water:w};
+}
+function recordNutritionMilestones(entry){
+  const ranges=nutritionRanges(entry);
+  const first=Object.keys(ranges).filter(key=>ranges[key]&&!entry.nutritionCelebrated[key]);
+  for(const key of first)entry.nutritionCelebrated[key]=true;
+  return first;
+}
 function blockXP(b,v,k){if(b.id==='workout')return v==='home'&&!has('second-wind',k)?30:40;if(b.id==='studio')return 50+(has('tailwind',k)?15:0);return b.xp}
 function dayXP(k){const d=DD[k];if(!d||k>keyOf(new Date()))return 0;let x=0;for(const b of blocksFor(parse(k))){const v=d.done[b.id];if(v)x+=blockXP(b,v,k)}
   const g=goals(d);if(d.food.some(f=>f.src!=='unknown'&&(f.k>0||f.p>0)))x+=10;if(g.k)x+=40;if(g.p)x+=40+(has('iron-belly',k)?15:0);if(g.w)x+=30;if(g.k&&g.p&&g.w)x+=30;if(d.closed)x+=20;x+=studyXP(d.study);x+=40*d.acts.filter(a=>a.status==='done').length;x+=ledger().xp[k]||0;return x}
@@ -328,9 +343,9 @@ function petSVG(p){
   return '';
 }
 const HULLIMG={drift:'ship-drift',coralhull:'ship-coral',midnight:'ship-midnight'};
-function shipMapSVG(eq,hull){const I='assets/img/';
+function shipMapSVG(eq,hull,showCaptain=true){const I='assets/img/';
   return `<ellipse cx="0" cy="7" rx="60" ry="8" fill="#063845" opacity=".35"/>
-<image href="${CAPTAIN_SPRITE}" x="6" y="-100" width="56" height="66" preserveAspectRatio="xMidYMax meet"/>
+${showCaptain?`<image href="${CAPTAIN_SPRITE}" x="6" y="-100" width="56" height="66" preserveAspectRatio="xMidYMax meet"/>`: ''}
 <image href="${I}${HULLIMG[eq.hull]||'ship-drift'}.webp" x="-65" y="-131" width="130" height="143" preserveAspectRatio="xMidYMax meet"/>
 ${eq.pet==='crab'||eq.pet==='parrot'?`<image href="${I}pet-${eq.pet}.webp" x="-44" y="-78" width="30" height="30" preserveAspectRatio="xMidYMax meet"/>`:''}
 ${eq.flag==='spoons'||eq.flag==='compass'?`<image href="${I}flag-${eq.flag}.webp" x="4" y="-146" width="38" height="36" preserveAspectRatio="xMinYMid meet"/>`:''}
@@ -488,25 +503,42 @@ ${miss.length?`<ul class="miss">${miss.map(b=>`<li>עוד פתוח: ${esc(b.titl
 <label for="r-next">הצעד הראשון של מחר<input id="r-next" data-refl="next" maxlength="140" value="${esc(d.refl.next)}"></label></div>
 ${k>keyOf(new Date())?'<p class="hint">אפשר לסגור את היומן רק ביום עצמו או אחריו.</p>':d.closed?'<button class="btn soft" data-act="close" data-v="0">היומן נסגר (+20 XP). פתיחה מחדש</button>':'<button class="btn" data-act="close" data-v="1">סגירת היומן של היום <span class="xp">+20</span></button>'}`;
 }
-function meter(label,val,max,lo,hi,unit,col,note,ok){
-  const pc=v=>Math.min(100,v/max*100).toFixed(1);
-  return `<div class="mt"><div class="row"><span>${label}</span><span>${val} ${unit}</span></div><div class="mbar"><div class="z" style="inset-inline-start:${pc(lo)}%;width:${(pc(hi)-pc(lo)).toFixed(1)}%"></div><div class="f" style="width:${pc(parseFloat(String(val).replace(/,/g,'')))}%;background:${col}"></div></div><div class="note" style="color:${ok?'var(--ok)':'var(--mut)'}">${note}</div></div>`;
+function meter(id,label,value,val,max,lo,hi,unit,col,note,inRange){
+  const pc=v=>Math.min(100,v/max*100);
+  return `<div class="mt" data-meter="${id}" data-in-range="${inRange}">
+    <div class="row"><span>${label}</span><span><bdi>${val}</bdi> ${unit}</span></div>
+    <div class="mbar" aria-hidden="true" style="--target:${pc(lo)}%">
+      <div class="z" style="width:${pc(hi)-pc(lo)}%"></div>
+      <div class="f" style="--fill:${pc(value)/100};background:${col}"></div>
+    </div><div class="meter-scale"><span>0</span><span class="meter-target" style="--target:${pc(lo)}%">${id==='water'?'יעד <bdi dir="ltr">2.50</bdi> ליטר':'<bdi dir="ltr">'+fmt(lo)+'–'+fmt(hi)+'</bdi>'}</span></div>
+    <div class="note">${note}</div></div>`;
 }
 function renderFood(){
   const k=keyOf(viewDate),d=DD[k]||normDay(),g=goals(d),fut=k>keyOf(new Date());
-  const kn=g.k?'בטווח: +40 XP':g.n.k>T.kMax?`${fmt(g.n.k-T.kMax)} קלוריות מעל הטווח`:`עוד ${fmt(T.kMin-g.n.k)} קלוריות עד הטווח`;
-  const pn=g.p?(g.n.p>T.pMax?'היעד הושג, מעל התקרה של 120 גרם':'היעד הושג: +40 XP'):`עוד ${fmt(T.pMin-g.n.p)} גרם`;
-  const wn=g.w?'היעד הושג: +30 XP':`עוד ${((T.w-g.n.w)/1000).toFixed(2)} ליטר`;
+  const kn=g.k?'בטווח: <bdi dir="ltr">+40 XP</bdi>':g.n.k>T.kMax?`${fmt(g.n.k-T.kMax)} קלוריות מעל הטווח`:`עוד ${fmt(T.kMin-g.n.k)} קלוריות עד הטווח`;
+  const pn=g.p?(g.n.p>T.pMax?'היעד הושג, מעל התקרה של 120 גרם':'היעד הושג: <bdi dir="ltr">+40 XP</bdi>'):`עוד ${fmt(T.pMin-g.n.p)} גרם`;
+  const wn=g.w?'היעד הושג: <bdi dir="ltr">+30 XP</bdi>':`עוד ${((T.w-g.n.w)/1000).toFixed(2)} ליטר`;
   $('#food').innerHTML=`<div class="hd"><div><h2>יומן המטבח</h2><div class="sub">${esc(fmtDay(viewDate))}. שלושת היעדים יחד מוסיפים בונוס של 30 XP.</div></div></div>
-<div class="meters">${meter('קלוריות',fmt(g.n.k),2000,T.kMin,T.kMax,'','linear-gradient(180deg,#ff9b7d,#e4553a)',kn,g.k)}
-${meter('חלבון',fmt(g.n.p),150,T.pMin,T.pMax,'גרם','linear-gradient(180deg,#c3a2f0,#7b5ea7)',pn,g.p)}
-${meter('מים',(g.n.w/1000).toFixed(2),3,2.5,3,'ליטר','linear-gradient(180deg,#7fe3ee,#1b93a8)',wn,g.w)}</div>
+<div class="meters">${meter('calories','קלוריות',g.n.k,fmt(g.n.k),2000,T.kMin,T.kMax,'','linear-gradient(180deg,#ff9b7d,#e4553a)',kn,g.k)}
+${meter('protein','חלבון',g.n.p,fmt(g.n.p),150,T.pMin,T.pMax,'גרם','linear-gradient(180deg,#c3a2f0,#7b5ea7)',pn,g.p&&g.n.p<=T.pMax)}
+${meter('water','מים',g.n.w,(g.n.w/1000).toFixed(2),3000,T.w,3000,'ליטר','linear-gradient(180deg,#7fe3ee,#1b93a8)',wn,g.w)}</div>
 ${fut?'':`<div class="water"><button class="btn sea" data-act="water" data-v="250">${ic('plus')}250 מ״ל</button><button class="btn sea" data-act="water" data-v="500">${ic('plus')}500 מ״ל</button><button class="btn soft" data-act="water" data-v="-250">${ic('minus')}250 מ״ל</button></div>`}
+<p class="nutrition-feedback" role="status"></p>
 ${fut?'':`<form class="ftext" id="foodForm"><label for="f-text">מה אכלת, ובערך כמה<textarea id="f-text" rows="2" maxlength="600" placeholder="למשל: 2 ביצים, פרוסת לחם עם כף טחינה, סלט ירקות וכוס קפה עם חלב"></textarea></label>
 <div class="row-btns" style="margin-top:0"><button class="btn" type="submit" ${busy.food?'disabled':''}>${busy.food?'מחשב…':'חישוב והוספה'}</button><span class="hint">${getKey()?'Gemini מעריך קלוריות וחלבון. כל מספר אפשר לתקן אחרי ההוספה.':'בלי מפתח Gemini, ההערכה לפי טבלה מובנית של מאכלים נפוצים. עם מפתח היא מדויקת יותר.'}</span></div>
 ${msgs.food?`<div class="msg${msgs.food.err?' err':''}">${esc(msgs.food.t)}</div>`:''}</form>`}
 ${d.food.length?`<ul class="foods">${d.food.map((f,i)=>editFood===i?`<li class="editing"><b>${esc(f.n)}</b><label>קלוריות<input id="ef-k" type="number" min="0" max="5000" inputmode="numeric" value="${f.k}"></label><label>חלבון<input id="ef-p" type="number" min="0" max="400" inputmode="numeric" value="${f.p}"></label><button class="mini" data-act="savefood" data-v="${i}">שמירה</button></li>`
   :`<li class="${f.src==='unknown'?'unknown':''}"><div><b>${esc(f.n)}</b>${f.q||f.src==='unknown'?`<small>${f.src==='unknown'?'לא זוהה. אפשר לתקן ידנית':esc(f.q)}</small>`:''}</div><span>${fmt(f.k)} קל׳</span><span>${fmt(f.p)} גר׳ חלבון</span><span class="fbtns"><button class="x" data-act="editfood" data-v="${i}" aria-label="תיקון ${esc(f.n)}">${ic('edit')}</button><button class="x" data-act="delfood" data-v="${i}" aria-label="הסרת ${esc(f.n)}">${ic('x')}</button></span></li>`).join('')}</ul>`:`<p class="empty">${fut?'היום הזה עוד לא הגיע.':'עוד לא נרשם כלום. הרישום הראשון שווה 10 XP.'}</p>`}`;
+}
+function updateFoodProgress(key,mutate){
+  const entry=day(key),today=key===keyOf(new Date());
+  const before=today?totals().xp:0,checkpoint=today?voyageCheckpoint():null;
+  mutate(entry);
+  const first=recordNutritionMilestones(entry);
+  touch();render();
+  if(!today)return;
+  showNutritionMilestones(first);
+  if(first.includes('protein'))reactVoyage('protein',null,null,Math.max(0,totals().xp-before),checkpoint,null,0,renderedImpact?.damage||0);
 }
 function renderBoss(){
   const ws=weekStart(viewDate),st=weekStats(ws),b=bossFor(ws),hp=st.hp,vid=!st.beaten;
@@ -523,20 +555,84 @@ ${battleHealth(hp,wk)}<div class="hpline">${st.beaten?`<span>הובס: +${points
   $('#bossMs').innerHTML=MS.map(m=>{const c=Math.min(st.c[m.id],m.t);return `<li><span>${m.label}</span><div class="track"><i style="width:${c/m.t*100}%"></i></div><b>${st.c[m.id]}/${m.t}</b></li>`}).join('');
 }
 function hullHTML(h,beaten){return `<div class="hpline"><span>גוף הספינה${h<50?': בסערה':''}</span><b>${h}/100</b></div><div class="track hullbar${h<50?' low':''}"><i style="width:${h}%"></i></div>${h===0?`<div class="hint" style="color:var(--warn)">הספינה ספגה נזק כבד. ${beaten?'פרס הבוס השבוע ירד לחצי.':'אם הבוס יובס השבוע, הפרס יהיה חצי.'} סגירת היומן בערב מתקנת 10.</div>`:''}`}
+const SHOP_ART={
+  'second-wind':'ability-second-wind',anchor:'ability-iron-belly',tailwind:'ability-tailwind',
+  tricorn:'captain-tricorn',bandana:'captain-bandana',bicorne:'captain-bicorne',kelp:'captain-kelp',
+  crab:'pet-crab',parrot:'pet-parrot',spoons:'flag-spoons',compass:'flag-compass',
+  drift:'ship-drift',coralhull:'ship-coral',midnight:'ship-midnight',plain:'ship-drift',none:'ship-drift'
+};
+let shopPreview='';
+function renderShopPreview(){
+  const preview=item(shopPreview);
+  const equipment=preview?{...S.eq,[preview.slot]:preview.id}:S.eq;
+  $('#shopShowcase').innerHTML=`<div class="shop-stage" aria-hidden="true">
+    <img src="assets/img/${SHOP_ART[equipment.hat]}.webp" alt="">
+    <svg viewBox="-70 -155 140 170" aria-hidden="true">${shipMapSVG(equipment,null,false)}</svg>
+  </div>
+  <div class="shop-stage-caption">
+    <div role="status"><strong>${preview?'תצוגה מקדימה':'הציוד שלך'}</strong>
+      <span id="shopPreviewName">${preview?esc(preview.name):'זה הציוד שנמצא בשימוש.'}</span></div>
+    ${preview?'<button type="button" class="btn soft" data-act="cancelpreview" aria-describedby="shopPreviewName">חזרה לציוד שלי</button>':''}
+  </div>`;
+  for(const button of $('#items').querySelectorAll('[data-act=shoppreview]')){
+    button.setAttribute('aria-pressed',String(button.dataset.v===shopPreview));
+  }
+}
 function renderShop(balance=totals()){
-  const g=balance.gold;
-  $('#tabs').innerHTML=TABS.map(([id,l])=>`<button class="btn small" aria-pressed="${tab===id}" data-act="tab" data-v="${id}">${l}</button>`).join('');
-  const IMGS={'second-wind':'ability-second-wind',anchor:'ability-iron-belly','tailwind':'ability-tailwind',tricorn:'captain-tricorn',bandana:'captain-bandana',bicorne:'captain-bicorne',kelp:'captain-kelp',crab:'pet-crab',parrot:'pet-parrot',spoons:'flag-spoons',compass:'flag-compass',drift:'ship-drift',coralhull:'ship-coral',midnight:'ship-midnight',plain:'ship-drift',none:'ship-drift'};
-  const equipped=[S.eq.hat,S.eq.pet].filter(id=>id!=='none'&&item(id));
-  $('#equippedItems').innerHTML=equipped.map(id=>`<span><img src="assets/img/${IMGS[id]}.webp" alt="" class="${id===S.eq.hat?'deck-gear-hat':'deck-gear-pet'}">${esc(item(id).name)}</span>`).join('');
-  const buyBtn=i=>pendingBuy===i.id?`<button class="btn" data-act="buy" data-v="${i.id}">אישור קנייה: ${i.cost} זהב</button>`:g>=i.cost?`<button class="btn sea" data-act="buy" data-v="${i.id}">קנייה ב־${i.cost} זהב</button>`:`<button class="btn soft" disabled>חסרים ${fmt(i.cost-g)} זהב</button>`;
-  $('#items').innerHTML=(balance.debt?'<p class="gold-debt">הציוד נשאר שלך. '+balance.debt+' מטבעות מההתקדמות הבאה יכסו תגמולים שבוטלו.</p>':'')+ITEMS.filter(i=>i.slot===tab).map(i=>{
-    const own=owns(i.id),eqd=i.slot!=='ability'&&S.eq[i.slot]===i.id;let btn;
-    if(i.slot==='supply'){const inv=anchorInv();btn=inv>=2?'<button class="btn soft" disabled>המלאי מלא</button>':buyBtn(i);return `<div class="item"><div class="pv"><img src="assets/img/${IMGS[i.id]}.webp" alt=""></div><h3>${esc(i.name)}</h3><p>${esc(i.desc)}</p><div class="stock">במלאי: ${inv} מתוך 2</div>${btn}</div>`}
-    if(i.slot==='ability')btn=own?'<button class="btn soft" disabled>פעילה</button>':buyBtn(i);
-    else btn=eqd?'<button class="btn soft" disabled>בשימוש</button>':own?`<button class="btn sea" data-act="equip" data-v="${i.id}">שימוש</button>`:buyBtn(i);
-    const pv=IMGS[i.id]?`<div class="pv"><img src="assets/img/${IMGS[i.id]}.webp" alt=""></div>`:i.slot==='ability'?abilityIcon(i.id):`<svg viewBox="-75 -112 150 140" aria-hidden="true"><rect x="-75" y="-112" width="150" height="140" fill="url(#waves)"/>${shipSVG({...S.eq,[i.slot]:i.id})}</svg>`;
-    return `<div class="item">${pv}<h3>${esc(i.name)}</h3><p>${esc(i.desc)}</p>${btn}</div>`}).join('');
+  const gold=balance.gold;
+  $('#tabs').innerHTML=TABS.map(([id,label])=>`<button class="btn small" aria-pressed="${tab===id}" data-act="tab" data-v="${id}">${label}</button>`).join('');
+  $('#items').innerHTML=(balance.debt?'<p class="gold-debt">הציוד נשאר שלך. '+balance.debt+' מטבעות מההתקדמות הבאה יכסו תגמולים שבוטלו.</p>':'')+
+    ITEMS.filter(entry=>entry.slot===tab).map(entry=>{
+      const {id,slot,name,desc,cost}=entry;
+      const equipment=Object.hasOwn(S.eq,slot),owned=owns(id),stock=slot==='supply'?anchorInv():null;
+      const gap=Math.max(0,cost-gold);
+      const button=stock>=2?
+        `<button class="btn soft" data-act="shoplocked" data-v="${id}">המלאי מלא</button>`:
+        slot==='ability'&&owned?'<span class="shop-equipped">יכולת פעילה</span>':
+        equipment&&S.eq[slot]===id?'<span class="shop-equipped">בשימוש</span>':
+        equipment&&owned?`<button class="btn sea" data-act="equip" data-v="${id}">שימוש</button>`:
+        gap?`<button class="btn soft" data-act="shoplocked" data-v="${id}">חסרים ${fmt(gap)} זהב</button>`:
+        `<button class="btn ${pendingBuy===id?'':'sea'}" data-act="buy" data-v="${id}">${pendingBuy===id?'אישור קנייה: ':'קנייה ב־'}${fmt(cost)} זהב</button>`;
+      const art=SHOP_ART[id]?`<img loading="lazy" src="assets/img/${SHOP_ART[id]}.webp" alt="">`:abilityIcon(id);
+      const picture=equipment?`<button type="button" class="pv shop-item-preview" data-act="shoppreview" data-v="${id}" aria-pressed="${shopPreview===id}" aria-label="תצוגה מקדימה של ${esc(name)}">${art}<span>מדידה</span></button>`:`<div class="pv">${art}</div>`;
+      return `<article class="item">${picture}<h3>${esc(name)}</h3><p>${esc(desc)}</p>
+        ${stock!==null?`<div class="stock">במלאי: ${stock} מתוך 2</div>`:''}
+        <div class="shop-price">מחיר: <bdi>${fmt(cost)}</bdi> זהב</div>${button}
+        <div class="shop-locked-note" role="status"></div></article>`;
+    }).join('');
+  renderShopPreview();
+}
+function buyShopItem(id){
+  const entry=item(id);
+  if(!entry)return;
+  const supply=entry.slot==='supply';
+  if((supply?anchorInv()>=2:owns(id))||totals().gold<entry.cost){
+    pendingBuy=null;renderShop();return;
+  }
+  if(pendingBuy!==id){
+    pendingBuy=id;renderShop();
+    $('#items [data-act=buy][data-v="'+id+'"]')?.focus({preventScroll:true});
+    return;
+  }
+  const equipped=S.eq[entry.slot];
+  if(supply)S.anchorsBought++;
+  else{
+    S.owned[id]=keyOf(new Date());
+    if(equipped!==undefined)S.eq[entry.slot]=id;
+  }
+  if(!save()){
+    if(supply)S.anchorsBought--;
+    else{
+      delete S.owned[id];
+      if(equipped!==undefined)S.eq[entry.slot]=equipped;
+    }
+    return;
+  }
+  pendingBuy=null;shopPreview='';
+  render();
+  playGameSound('purchase');
+  reactVoyage('equipment',null,supply?'עוגן חדש במחסן.':`${entry.name} נוסף לציוד שלך.`);
+  $('#items [data-act=shoppreview][data-v="'+id+'"]')?.focus({preventScroll:true});
 }
 function abilityIcon(id){
   const sym=id==='second-wind'?'<path d="M-30,-8 q20,-14 40,0 t40,0" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M-30,10 q20,-14 40,0" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" opacity=".7"/>'
@@ -723,7 +819,7 @@ function levelUp(lv,rank){
     const ang=Math.PI*2*i/(compactDeck.matches?8:14)+Math.random()*.3,dist=76+Math.random()*78,dx=Math.cos(ang)*dist,dy=Math.sin(ang)*dist;
     b.animate([{transform:'translate(0,0) scale(.3) rotate(0)',opacity:0},{transform:`translate(${dx*.7}px,${dy*.7}px) scale(1) rotate(${i*40}deg)`,opacity:1,offset:.35},{transform:`translate(${dx}px,${dy+120}px) scale(.8) rotate(${i*80}deg)`,opacity:0}],{duration:1600+Math.random()*500,easing:'cubic-bezier(.2,.7,.3,1)',fill:'forwards'})}
 }
-function render(impact){applyAnchors();const counts=syncCrew(),balance=totals();$('#avatarImg').dataset.hat=S.eq.hat;renderMate();renderTop(balance);renderMode();renderQuests();renderFood();renderWeekend();renderBoss();renderShop(balance);renderGoals();$('#conflict').value=S.set.conflict;renderDeck();renderStudy();renderVoyage();renderCrew(counts);if(activeStation==='crew')renderCrewCabin();if(activeStation==='journal')renderRest();drawMap();syncBattleFeedback(impact)}
+function render(impact){applyAnchors();const counts=syncCrew(),balance=totals();$('#avatarImg').dataset.hat=S.eq.hat;renderMate();renderTop(balance);renderMode();renderQuests();renderFood();renderWeekend();renderBoss();if(activeScreen==='shipyard'){renderShop(balance);renderCrew(counts)}renderGoals();$('#conflict').value=S.set.conflict;renderDeck();renderStudy();renderVoyage();if(activeStation==='crew')renderCrewCabin();if(activeStation==='journal')renderRest();drawMap();syncBattleFeedback(impact)}
 
 /* ---------- storage ---------- */
 let loadFailed=false,storedSave=null;
@@ -778,7 +874,7 @@ function prepareData(j,strict=true){
   return {S:profile,DD:days};
 }
 function applyPrepared(prepared){
-  cancelAI();S=prepared.S;DD=prepared.DD;resetBattleFeedback();clearVoyageTransient();LEDGER=null;loadFailed=false;
+  cancelAI();S=prepared.S;DD=prepared.DD;shopPreview='';resetBattleFeedback();clearVoyageTransient();LEDGER=null;loadFailed=false;
 }
 function applyData(j,strict=true){applyPrepared(prepareData(j,strict))}
 
@@ -801,6 +897,7 @@ document.addEventListener('click',e=>{
   }
   if(a==='station'){openStation(v);return}
   if(a==='stationclose'){closeStation();return}
+  if(a==='crewdetails'){openCrewDetails(v,t);return}
   if(a.startsWith('academy')){academyAction(a,t);return}
   if(a.startsWith('adventure')){adventureAction(a,t);return}
   if(a.startsWith('v3')){voyageAction(a,t);return}
@@ -819,7 +916,7 @@ document.addEventListener('click',e=>{
     return;
   }
 
-  if(a!=='buy')pendingBuy=null;if(a!=='reset'&&pendingReset){pendingReset=false;$('#resetBtn').textContent='איפוס כל ההתקדמות'}
+  if(!['buy','shoppreview','cancelpreview','shoplocked'].includes(a))pendingBuy=null;if(a!=='reset'&&pendingReset){pendingReset=false;$('#resetBtn').textContent='איפוס כל ההתקדמות'}
   if(a==='mode'){mode=v;renderTop();renderMode();renderMate();return}
   if(a==='nav'){cancelAI();editFood=null;viewDate=v==='0'?new Date():addDays(viewDate,+v);msgs={};render();return}
   if(a==='done'){
@@ -829,17 +926,38 @@ document.addEventListener('click',e=>{
   }
   if(a==='undo'){delete day(k).done[t.dataset.id];touch();render();return}
   if(a==='water'){
-    if(k>keyOf(new Date()))return;
-    const d=day(k),was=goals(d).w;
-    const before=totals().xp,checkpoint=voyageCheckpoint(),point=t.getBoundingClientRect();
-    d.water=bounded(d.water+(+v),20000);touch();render();
-    if(t.closest('#taskNutrition'))$('#taskNutrition [data-act=water]')?.focus({preventScroll:true});
-    if(!was&&goals(d).w)rewardProgress('water',k,point,before,checkpoint);
+    if(k>keyOf(new Date())||!['250','500','-250'].includes(v))return;
+    const d=day(k),previous=d.water,task=t.closest('#taskNutrition');
+    const next=bounded(previous+Number(v),20000);
+    if(next===previous)return;
+    const firstWater=previous<T.w&&!d.nutritionCelebrated.water&&next>=T.w;
+    const before=firstWater?totals().xp:0,checkpoint=firstWater?voyageCheckpoint():null;
+    const point=t.getBoundingClientRect();
+    d.water=next;
+    recordNutritionMilestones(d);
+    touch();
+    if((previous>=T.w)!==(next>=T.w)||!previous||!next){
+      render();
+    }else{
+      renderFood();renderQuests();renderMate();
+    }
+    const button=$(task?'#taskNutrition [data-act=water]':'#food [data-act=water][data-v="'+v+'"]');
+    button?.focus({preventScroll:true});
+    if(next>previous)waterFeedback(button,previous,next);
+    if(next<T.w&&$('#deckVoyageReaction').dataset.rewardKind==='water')clearVoyageReaction();
+    if(firstWater)rewardProgress('water',k,point,before,checkpoint);
     return;
   }
-  if(a==='delfood'){day(k).food.splice(+v,1);editFood=null;touch();render();return}
+  if(a==='delfood'){editFood=null;updateFoodProgress(k,entry=>entry.food.splice(+v,1));return}
   if(a==='editfood'){editFood=+v;renderFood();$('#ef-k')?.focus();return}
-  if(a==='savefood'){const f=day(k).food[+v];if(f){f.k=bounded($('#ef-k').value,5000);f.p=bounded($('#ef-p').value,400);f.src='manual'}editFood=null;touch();render();return}
+  if(a==='savefood'){
+    const food=day(k).food[+v];
+    if(!food)return;
+    const calories=bounded($('#ef-k').value,5000),protein=bounded($('#ef-p').value,400);
+    editFood=null;
+    updateFoodProgress(k,()=>Object.assign(food,{k:calories,p:protein,src:'manual'}));
+    return;
+  }
   if(a==='close'){
     if(k>keyOf(new Date())||!['0','1'].includes(v))return;
     const d=day(k),closed=v==='1';if(d.closed===closed)return;
@@ -883,13 +1001,33 @@ document.addEventListener('click',e=>{
   if(a==='gsched'){const f=findTask(t.dataset.g,t.dataset.t);if(!f)return;f.t.day=keyOf(new Date());touch();render();say('שיבצתי את הצעד לרשימת המשימות של היום.');return}
   if(a==='gai'){askGoal(t.dataset.g);return}
   if(a==='gdel'){cancelAI();const id=t.dataset.g;if(pendingGoalDel!==id){pendingGoalDel=id;renderGoals();return}pendingGoalDel=null;S.goals=S.goals.filter(g=>g.id!==id);touch();render();return}
-  if(a==='tab'){tab=v;renderShop();return}
-  if(a==='equip'){const i=item(v);if(i&&owns(v)&&S.eq[i.slot]!==v){S.eq[i.slot]=v;touch();render();reactVoyage('equipment',null,`${i.name} בשימוש.`)}return}
-  if(a==='buy'&&item(v)?.slot==='supply'){const i=item(v);if(anchorInv()>=2)return;if(pendingBuy!==v){pendingBuy=v;renderShop();return}
-    pendingBuy=null;if(totals().gold<i.cost){renderShop();return}S.anchorsBought++;touch();render();reactVoyage('equipment',null,'עוגן חדש במחסן.');return}
-  if(a==='buy'){const i=item(v);if(!i||owns(v))return;if(pendingBuy!==v){pendingBuy=v;renderShop();return}
-    if(totals().gold<i.cost){pendingBuy=null;renderShop();return}
-    S.owned[v]=keyOf(new Date());if(i.slot!=='ability')S.eq[i.slot]=v;pendingBuy=null;touch();render();reactVoyage('equipment',null,`${i.name} נוסף לציוד שלך.`);return}
+  if(a==='tab'){tab=v;shopPreview='';renderShop();$('#tabs [aria-pressed=true]')?.focus({preventScroll:true});return}
+  if(a==='shoppreview'){
+    const entry=item(v);
+    if(!entry||!Object.hasOwn(S.eq,entry.slot))return;
+    shopPreview=v;renderShopPreview();
+    $('#shopShowcase').scrollIntoView({block:'nearest',behavior:'instant'});
+    $('#shopShowcase [data-act=cancelpreview]')?.focus({preventScroll:true});
+    return;
+  }
+  if(a==='cancelpreview'){
+    const selected=shopPreview;
+    shopPreview='';renderShopPreview();
+    $('#items [data-act=shoppreview][data-v="'+selected+'"]')?.focus();
+    return;
+  }
+  if(a==='shoplocked'){
+    const entry=item(v);
+    if(!entry)return;
+    const missing=Math.max(0,entry.cost-totals().gold);
+    t.closest('.item').querySelector('.shop-locked-note').textContent=
+      entry.slot==='supply'&&anchorInv()>=2?'יש כבר שני עוגנים במלאי.':
+      missing?'חסרים עוד '+fmt(missing)+' זהב. אפשר להשלים משימות או להביס את הבוס.':'הפריט זמין לקנייה.';
+    lockedFeedback(t);
+    return;
+  }
+  if(a==='equip'){const i=item(v);if(i&&owns(v)&&S.eq[i.slot]!==v){S.eq[i.slot]=v;shopPreview='';touch();render();reactVoyage('equipment',null,`${i.name} בשימוש.`)}return}
+  if(a==='buy'){buyShopItem(v);return}
   if(a==='forgetkey'){cancelAI();try{localStorage.removeItem(KEYLS)}catch(e){}renderSettings();renderVoyage();$('#cfgMsg').textContent='המפתח נמחק מהמכשיר.';return}
   if(a==='export'){exportData();return}
   if(a==='doimport'){
@@ -900,7 +1038,7 @@ document.addEventListener('click',e=>{
     return;
   }
   if(a==='reset'){if(!pendingReset){pendingReset=true;t.textContent='לחיצה נוספת תמחק את כל ההתקדמות (ההגדרות והמפתח נשארים)';return}
-    pendingReset=false;cancelAI();loadFailed=false;const cfg=S.cfg;S=fresh();S.cfg=cfg;DD={};resetBattleFeedback();clearVoyageTransient();shipFrac=0;touch();render();t.textContent='איפוס כל ההתקדמות'}
+    pendingReset=false;cancelAI();loadFailed=false;const cfg=S.cfg;S=fresh();S.cfg=cfg;DD={};shopPreview='';resetBattleFeedback();clearVoyageTransient();shipFrac=0;touch();render();t.textContent='איפוס כל ההתקדמות'}
 });
 document.addEventListener('submit',e=>{
   if(e.target.id==='academyDrill'){e.preventDefault();submitAcademy(e.target);return}
@@ -918,11 +1056,9 @@ document.addEventListener('submit',e=>{
   if(e.target.id!=='foodForm')return;e.preventDefault();
   const text=$('#f-text').value.trim(),k=keyOf(viewDate);if(!text||busy.food||k>keyOf(new Date()))return;
   const add=(items,note)=>{
-    const was=goals(day(k)).p,before=totals().xp,checkpoint=voyageCheckpoint();
-    day(k).food.push(...items);const kc=items.reduce((a,i)=>a+i.k,0),pr=items.reduce((a,i)=>a+i.p,0),unk=items.filter(i=>i.src==='unknown').length;
+    const kc=items.reduce((a,i)=>a+i.k,0),pr=items.reduce((a,i)=>a+i.p,0),unk=items.filter(i=>i.src==='unknown').length;
     msgs.food={t:`נוספו ${items.length} פריטים: בערך ${fmt(kc)} קלוריות ו־${fmt(pr)} גרם חלבון.${unk?` ${unk} לא זוהו; אפשר לתקן אותם ידנית.`:''}${note||''}`,err:!!unk};
-    touch();render();
-    if(k===keyOf(new Date())&&!was&&goals(day(k)).p)reactVoyage('protein',null,null,Math.max(0,totals().xp-before),checkpoint);
+    updateFoodProgress(k,entry=>entry.food.push(...items));
     say(`רשמתי ביומן המטבח: ${fmt(kc)} קלוריות, ${fmt(pr)} גרם חלבון.`);
   };
   if(!getKey()||!S.cfg.aiConsent){add(localFood(text));return}
