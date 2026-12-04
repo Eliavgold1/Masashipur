@@ -474,17 +474,16 @@ body[data-active-screen=deck] .bottom-nav button[aria-current=page]{
 #captainsDeck .deck-shortcuts button:is(:hover,:focus-visible,:active)::before{opacity:1}
 #captainsDeck .deck-shortcuts button:focus-visible{outline:2px solid #ffe3a5;outline-offset:-3px}
 #captainsDeck .deck-boss-label{
-  display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:center;
-  width:min(100%,340px);margin:0 auto 8px;padding:0 6px 0 10px;
-  border-radius:10px;background:linear-gradient(90deg,#172e2af2,#182821eb);
-  color:#fff0d1
+  display:grid;grid-template-columns:minmax(0,1fr) 60px;gap:10px;align-items:center;
+  width:min(100%,326px);margin:0 auto 6px;padding-inline:8px 0;
+  color:#fff0d1;text-shadow:0 1px 2px #140d08,0 2px 5px #140d08
 }
 #captainsDeck .deck-boss-link{
-  display:grid;place-items:center;width:44px;height:44px;padding:0;
+  display:grid;place-items:center;width:60px;height:60px;padding:0;
   border:0;border-radius:8px;background:transparent
 }
 #captainsDeck .deck-boss-link img{
-  display:block;width:32px;height:32px;filter:drop-shadow(0 3px 3px #0d201c)
+  display:block;width:56px;height:56px;filter:drop-shadow(0 5px 4px #100c07d9)
 }
 #captainsDeck .deck-boss-link:is(:hover,:focus-visible){
   background:radial-gradient(ellipse,#f2b15c4f,transparent 72%)

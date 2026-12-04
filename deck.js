@@ -423,7 +423,7 @@ function deckBossStatus(boss,stats){
         <bdi dir="ltr">${stats.beaten?'הובס השבוע':`${hp}/100 HP`}</bdi>
         <progress dir="ltr" max="100" value="${hp}" aria-label="נקודות החיים שנותרו לבוס"></progress>
       </div>
-      <button type="button" class="deck-boss-link" data-act="station" data-v="battle" aria-label="לזירת הקרב"><img src="assets/deck/boss-cutlass.webp" alt="" width="32" height="32"></button>
+      <button type="button" class="deck-boss-link" data-act="station" data-v="battle" aria-label="לזירת הקרב"><img src="assets/deck/boss-cutlass.webp" alt="" width="56" height="56"></button>
     </section>`;
 }
 

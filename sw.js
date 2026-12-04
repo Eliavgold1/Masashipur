@@ -1,5 +1,5 @@
 /* Keep REVISION aligned with the script and stylesheet URLs in index.html. */
-const REVISION=33;
+const REVISION=34;
 const VERSION='v'+REVISION+'-voyage-polish';
 const CACHE='voyage-log-'+VERSION;
 const SCENES=['storm','dusk','waves'];

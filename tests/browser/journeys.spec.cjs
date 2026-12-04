@@ -93,8 +93,9 @@ test('illustrated destinations and treasure hold respond to real progress',async
   await expect(page.locator('.weekly-cargo')).toHaveCSS('background-image',/treasure-hold\.webp/);
   const sword=page.locator('.weekly-cargo').getByRole('button',{name:'לזירת הקרב',exact:true});
   await expect(sword).toHaveText('');
-  await expect(sword).toHaveCSS('height','44px');
-  await expect(sword.locator('img')).toHaveCSS('width','32px');
+  await expect(sword).toHaveCSS('height','60px');
+  await expect(sword.locator('img')).toHaveCSS('width','56px');
+  await expect(page.locator('.deck-boss-label')).toHaveCSS('background-image','none');
   await sword.click();
   await expect(page.locator('#deckStation [data-station-room=battle]')).toBeVisible();
   await page.getByRole('button',{name:'חזרה לסיפון'}).click();
