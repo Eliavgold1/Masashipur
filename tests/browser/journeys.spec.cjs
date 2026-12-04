@@ -93,6 +93,12 @@ test('illustrated destinations and treasure hold respond to real progress',async
   await expect(page.locator('.weekly-cargo')).toHaveCSS('background-image',/treasure-hold\.webp/);
   await expect(page.locator('.deck-boss-reward')).toHaveCSS('column-gap','7px');
   await expect(page.locator('.deck-boss-reward')).toHaveCSS('display','flex');
+  const sword=page.getByRole('button',{name:'לזירת הקרב',exact:true});
+  await expect(sword).toHaveText('');
+  await expect(sword.locator('img')).toHaveAttribute('src','assets/deck/boss-cutlass.webp');
+  await sword.click();
+  await expect(page.locator('#deckStation [data-station-room=battle]')).toBeVisible();
+  await page.getByRole('button',{name:'חזרה לסיפון'}).click();
   await expect(page.locator('.weekly-date-range')).toHaveText('29.11–5.12');
   await expect(page.locator('.weekly-route-progress')).toHaveAttribute('value','0');
   await expect(page.locator('.weekly-route [data-stage=active]')).toHaveCount(1);
