@@ -37,11 +37,12 @@ test('premium deck keeps characters and controls distinct at all review widths',
     S.crew.unlocked.luffy=S.crew.recruited.luffy=true;
     switchMate('luffy'); renderDeck();
   });
-  const shots=['סערה כפולה','סערת שקיעה','גלי הסערה'];
+  const shots=['סערה כפולה','סערת שקיעה','גלי הסערה','מארב לאור הירח'];
   for(const width of [320,360,375,393,430,768,1440]){
     await page.setViewportSize({width,height:852});
     for(const [index,name] of shots.entries()){
       await page.getByRole('button',{name}).click();
+      if(index>0)await expect(page.locator('.captains-deck')).toHaveAttribute('data-duel-ready','');
       const layout=await page.locator('.captains-deck').evaluate(scene=>{
         const image=scene.querySelector('.deck-scene-image').getBoundingClientRect();
         const footer=scene.querySelector('.deck-scene-footer').getBoundingClientRect();
@@ -50,7 +51,8 @@ test('premium deck keeps characters and controls distinct at all review widths',
         const dots=scene.querySelector('.deck-scene-controls').getBoundingClientRect();
         const title=scene.querySelector('#deckTitle').getBoundingClientRect();
         const shortcuts=[...scene.querySelectorAll('.deck-shortcuts button')].map(el=>el.getBoundingClientRect());
-        const art=[...scene.querySelectorAll('.deck-actor,.deck-boss-art')].map(el=>el.getBoundingClientRect());
+        const fused=scene.hasAttribute('data-duel-ready');
+        const art=[...scene.querySelectorAll(fused?'.deck-tap':'.deck-actor,.deck-boss-art')].map(el=>el.getBoundingClientRect());
         return {
           noOverflow:document.documentElement.scrollWidth<=innerWidth,
           shortcutsFit:shortcuts.every((box,index)=>box.width>=44&&box.height>=44&&
@@ -65,8 +67,10 @@ test('premium deck keeps characters and controls distinct at all review widths',
       expect(layout, JSON.stringify({width,name,...layout})).toMatchObject({
         noOverflow:true,shortcutsFit:true,artFits:true,controlsFit:true,hpFits:true
       });
-      expect(layout.sizes[0]).toBeGreaterThan(layout.sizes[2]);
-      expect(layout.sizes[2]).toBeGreaterThan(layout.sizes[1]);
+      if(index===0){
+        expect(layout.sizes[0]).toBeGreaterThan(layout.sizes[2]);
+        expect(layout.sizes[2]).toBeGreaterThan(layout.sizes[1]);
+      }
       if(index===0||width===393){
         await page.locator('.captains-deck img[src]').evaluateAll(images=>Promise.all(images.map(img=>img.decode())));
         await page.locator('#captainsDeck').screenshot({
@@ -211,6 +215,8 @@ test('deck rotates backgrounds and camera angles, and manual choice stops rotati
   await expect(page.getByRole('button',{name:'גלי הסערה'})).toHaveAttribute('aria-pressed','true');
   await page.getByRole('button',{name:'הפעלת החלפת הסצנות'}).click();
   await page.clock.fastForward(12100);
+  await expect(deck).toHaveAttribute('data-scene','moon');
+  await page.clock.fastForward(12100);
   await expect(deck).toHaveAttribute('data-scene','storm');
   await page.emulateMedia({reducedMotion:'reduce'});
   await expect(page.locator('.scene-play')).toBeHidden();
@@ -277,13 +283,53 @@ test('every crew member and weekly boss has an asset for every shot',async({page
       return image.naturalWidth;
     })));
   });
-  expect(portraits).toHaveLength(39);
+  expect(portraits).toHaveLength(52);
   expect(portraits.every(width=>width>0)).toBe(true);
   const boss=page.locator('.deck-boss-art img');
   const first=await boss.getAttribute('data-portraits');
   await page.getByRole('button',{name:'גלי הסערה'}).click();
   await expect(boss).toHaveAttribute('src',`assets/cinematic/${first}-waves.webp`);
 });
+test('each first mate can play every short cinematic battle',async({page})=>{
+  await page.setViewportSize({width:393,height:852});
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  const shots=await page.evaluate(async()=>{
+    const shots=[];
+    for(const mate of CREW){
+      S.crew.unlocked[mate.id]=S.crew.recruited[mate.id]=true;
+      switchMate(mate.id);
+      renderDeck();
+      for(const [index,scene] of DECK_SCENES.entries()){
+        if(!scene.battle)continue;
+        chooseDeckScene(index);
+        const deck=document.querySelector('.captains-deck');
+        const art=deck.querySelector('.deck-duel [data-shot='+scene.id+']');
+        await art.decode();
+        const effects=deck.querySelector('[data-fx='+scene.id+']');
+        const animations=[art,...effects.children].map(el=>el.getAnimations()[0]);
+        shots.push({
+          source:art.getAttribute('src'),expected:mate.id+'-'+scene.id+'.webp',
+          visible:deck.hasAttribute('data-duel-ready'),
+          running:animations.every(animation=>animation?.playState==='running'),
+          lengths:animations.map(animation=>animation?.effect.getTiming().duration)
+        });
+      }
+    }
+    return shots;
+  });
+  expect(shots).toHaveLength(27);
+  for(const shot of shots){
+    expect(shot.source).toContain('/'+shot.expected);
+    expect(shot.visible).toBe(true);
+    expect(shot.running).toBe(true);
+    expect(shot.lengths.every(length=>length>=5000&&length<=6000)).toBe(true);
+  }
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await expect(page.locator('[data-shot=moon]')).toHaveCSS('animation-name','none');
+  await expect(page.locator('[data-fx=moon] i')).toHaveCSS('opacity','0');
+  await expect(page.locator('.captains-deck')).not.toHaveAttribute('data-battle-motion','');
+});
+
 test('quest, kitchen, undo, day closure, recruitment and reload preserve data',async({page})=>{
   await page.locator('[data-act=deckdone]').click();await expect(page.locator('#xptxt')).toContainText('20 XP');
   await page.locator('header [data-act=screen][data-v=kitchen],.bottom-nav [data-act=screen][data-v=kitchen]').first().click();await page.locator('#f-text').fill('1,5 כוסות חלב');await page.locator('#foodForm button[type=submit]').click();await expect(page.locator('.foods li')).toHaveCount(1);await expect(page.locator('.foods')).toContainText('216');await page.locator('[data-act=water][data-v="500"]').click();

@@ -1,5 +1,5 @@
 /* Keep REVISION aligned with the script and stylesheet URLs in index.html. */
-const REVISION=28;
+const REVISION=30;
 const VERSION='v'+REVISION+'-voyage-polish';
 const CACHE='voyage-log-'+VERSION;
 const SCENES=['storm','dusk','waves'];
@@ -10,13 +10,17 @@ const SCENE_ART=SCENES.flatMap(scene=>[
   `assets/cinematic/sea-${scene}.webp`,
   ...SCENE_ACTORS.map(actor=>`assets/cinematic/${actor}-${scene}.webp`)
 ]);
-const SHELL=['app.js','crew.js','deck.js','deck.css','study-content.js','study.js','v3.js','v3.css','adventure.js','academy.js','inspiration.js'];
+const SHELL=['app.js','crew.js','deck.js','deck.css','assets/cinematic/duel-effects.css','study-content.js','study.js','v3.js','v3.css','adventure.js','academy.js','inspiration.js'];
 const CORE=[
   './',
   'index.html',
   ...SHELL.map(path=>path+'?v='+REVISION),
   ...SCENE_ART,
   'assets/cinematic/storm-compass.webp',
+  ...['dusk','waves','moon'].flatMap(scene=>[
+    'assets/cinematic/battle-'+scene+'.webp',
+    'assets/cinematic/duels/legacy-'+scene+'.webp'
+  ]),
   ...CREW_ACTORS.map(actor=>`assets/reactions/${actor}.webp`),
   'assets/deck/weekly-workout.webp','assets/deck/weekly-protein.webp','assets/deck/weekly-water.webp',
   'assets/deck/weekly-arabic.webp','assets/deck/weekly-studio.webp','assets/deck/weekly-family.webp',
