@@ -1,5 +1,5 @@
 /* Keep REVISION aligned with the script and stylesheet URLs in index.html. */
-const REVISION=28;
+const REVISION=29;
 const VERSION='v'+REVISION+'-voyage-polish';
 const CACHE='voyage-log-'+VERSION;
 const SCENES=['storm','dusk','waves'];
@@ -17,6 +17,7 @@ const CORE=[
   ...SHELL.map(path=>path+'?v='+REVISION),
   ...SCENE_ART,
   'assets/cinematic/storm-compass.webp',
+  ...['dusk','waves','moon'].map(scene=>'assets/cinematic/battle-'+scene+'.webp'),
   ...CREW_ACTORS.map(actor=>`assets/reactions/${actor}.webp`),
   'assets/deck/weekly-workout.webp','assets/deck/weekly-protein.webp','assets/deck/weekly-water.webp',
   'assets/deck/weekly-arabic.webp','assets/deck/weekly-studio.webp','assets/deck/weekly-family.webp',
