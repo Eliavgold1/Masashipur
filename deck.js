@@ -207,8 +207,8 @@ function updateDeckDuel(hero,scene){
     hero.style.setProperty('--duel-'+name,String(value));
   }
   if(!art.hasAttribute('src')){
-    art.addEventListener('load',show,{once:true});
     art.src=art.dataset.src;
+    art.decode().then(show,()=>{});
   }
   show();
 }
