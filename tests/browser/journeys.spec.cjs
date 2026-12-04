@@ -431,6 +431,8 @@ test('a task, Arabic review and weekly insight open the next two treasures',asyn
   await page.locator('#deckVoyageReaction').getByRole('button',{name:'למפת העולם'}).click();
   await expect(page.locator('.world-stop[data-v=harbor]')).toHaveAttribute('data-ready','true');
   await page.locator('[data-act=v3treasure][data-v=harbor]').click();
+  await expect(page.getByRole('dialog',{name:'מצפן היומן'})).toBeVisible();
+  await page.getByRole('button',{name:'חזרה למפה',exact:true}).click();
   await expect(page.locator('#deckVoyage')).toContainText('מצפן היומן');
   await room(page,'academy');
   await page.locator('#studyNextWord').click();
@@ -451,6 +453,8 @@ test('a task, Arabic review and weekly insight open the next two treasures',asyn
   await expect(inRoom).toContainText('מפרץ המילים מוכן לגילוי');
   await inRoom.getByRole('button',{name:'למפת העולם'}).click();
   await page.locator('[data-act=v3treasure][data-v=words]').click();
+  await expect(page.getByRole('dialog',{name:'מפת הגאות'})).toBeVisible();
+  await page.getByRole('button',{name:'חזרה למפה',exact:true}).click();
   await page.reload();
   await room(page,'world');
   await page.locator('.world-stop[data-v=words]').click();
@@ -657,4 +661,84 @@ test('a stale tab cannot overwrite a newer journal on the same origin',async({pa
   expect(saved.done.arabic).toBe(true);
   expect(saved.water).toBe(0);
   await other.close();
+});
+
+test('crew strikes spend real daily charges and keep health and gold consistent',async({page})=>{
+  await page.locator('.bottom-nav [data-v=tasks]').click();
+  const quest=id=>page.locator('#quests [data-mission='+id+']');
+  await quest('arabic').locator('[data-act=done]').click();
+  await quest('quote').locator('[data-act=done]').click();
+  await page.locator('#taskNutrition summary').click();
+  await page.getByRole('button',{name:/הוספת כוס מים/}).click();
+  await expect(page.locator('#taskNutrition')).toBeVisible();
+  await expect(page.locator('#taskNutrition')).toContainText('0.25 ליטר עד עכשיו');
+  await room(page,'battle');
+  const arena=page.locator('.voyage-encounter');
+  const strike=arena.locator('#teamStrike');
+  await expect(arena.locator('.arena-health bdi')).toHaveText('97.5/100 HP');
+  await expect(strike).toBeEnabled();
+  await strike.click();
+  await expect(arena.locator('.arena-health bdi')).toHaveText('89.5/100 HP');
+  await expect(arena.locator('.battle-damage')).toHaveText('−8 HP');
+  await expect(strike).toBeDisabled();
+  await page.reload();
+  await expect(page.locator('.deck-boss-hp bdi')).toHaveText('89.5/100 HP');
+  await page.locator('.bottom-nav [data-v=voyages]').click();
+  await expect(page.locator('#bossTop')).toContainText('89.5/100 HP');
+  await page.locator('#mapDayHotspots [data-act=mapday]').nth(2).click();
+  const mapDay=page.locator('#mapDayDialog');
+  await expect(mapDay).toBeVisible();
+  await expect(mapDay.locator('li').filter({hasText:'תרגול ערבית'})).toContainText('בוצע');
+  await mapDay.getByRole('button',{name:'חזרה למסע'}).click();
+  await page.locator('.bottom-nav [data-v=tasks]').click();
+  await quest('quote').locator('[data-act=undo]').click();
+  await expect(page.locator('.deck-boss-hp bdi')).toHaveText('97.5/100 HP');
+  await quest('quote').locator('[data-act=done]').click();
+  await expect(page.locator('.deck-boss-hp bdi')).toHaveText('89.5/100 HP');
+  const before=await page.evaluate(()=>totals().gold);
+  await quest('workout').locator('[data-act=done][data-v=gym]').click();
+  await expect(page.locator('#deckVoyageReaction')).toContainText('+5 זהב');
+  expect(await page.evaluate(()=>totals().gold)).toBe(before+25);
+  await quest('workout').locator('[data-act=undo]').click();
+  expect(await page.evaluate(()=>totals().gold)).toBe(before);
+  await quest('workout').locator('[data-act=done][data-v=gym]').click();
+  expect(await page.evaluate(()=>totals().gold)).toBe(before+25);
+  await page.locator('header [data-v=settings]').click();
+  await page.getByRole('button',{name:'השתקת סאונד'}).click();
+  await page.reload();
+  await page.locator('header [data-v=settings]').click();
+  await expect(page.getByRole('button',{name:'השתקת סאונד'})).toHaveAttribute('aria-pressed','true');
+});
+
+test('a manual blow can win the arena and credits the hull-adjusted loot once',async({page})=>{
+  await page.clock.setSystemTime(new Date('2026-12-05T19:00:00+02:00'));
+  await page.reload();
+  const before=await page.evaluate(()=>{
+    const week=weekStart(new Date());
+    for(let offset=0;offset<7;offset++){
+      const date=addDays(week,offset),entry=day(keyOf(date));
+      for(const block of blocksFor(date))entry.done[block.id]=true;
+      entry.water=2500;entry.closed=true;
+      entry.food=[{n:'meal',k:1550,p:115,q:'',src:'manual'}];
+      if(offset<2)entry.teamStrikes=2-offset;
+    }
+    save();render();
+    const stats=weekStats(week);
+    return {hp:stats.hp,xp:totals().xp,gold:totals().gold};
+  });
+  expect(before.hp).toBeGreaterThan(0);
+  expect(before.hp).toBeLessThanOrEqual(8);
+  await room(page,'battle');
+  const arena=page.locator('.voyage-encounter');
+  await expect(arena.locator('[data-hp-phase="2"]')).toContainText('חילוץ הצוות');
+  await arena.locator('#teamStrike').click();
+  await expect(arena.locator('.arena-health bdi')).toHaveText('0/100 HP');
+  await expect(arena.locator('.arena-victory')).toContainText('+300 XP');
+  await expect(arena.locator('.arena-victory')).toContainText('100 זהב');
+  await expect(arena.locator('#teamStrike')).toHaveCount(0);
+  expect(await page.evaluate(()=>totals().xp)).toBe(before.xp+300);
+  expect(await page.evaluate(()=>totals().gold)).toBe(before.gold+250);
+  await page.reload();
+  expect(await page.evaluate(()=>totals().xp)).toBe(before.xp+300);
+  expect(await page.evaluate(()=>totals().gold)).toBe(before.gold+250);
 });

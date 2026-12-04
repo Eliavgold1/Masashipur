@@ -150,6 +150,11 @@ function battlePhases(stats,played){
 let battleWeekSelection='';
 function battleMarkup(week,stats){
   const boss=bossFor(week),key=keyOf(week),played=S.voyage.battles[key]||0;
+  const now=new Date(),today=keyOf(now),phase=battlePhaseFor(stats.hp);
+  const current=keyOf(weekStart(now));
+  const charges=key===current?Math.max(0,teamChargeCount(now)-(DD[today]?.teamStrikes||0)):0;
+  const portrait=stats.beaten?`assets/img/boss-${boss.id}-defeated.webp`:
+    phase?`assets/cinematic/${boss.id}-${phase===1?'dusk':'waves'}.webp`:`assets/img/boss-${boss.id}.webp`;
   const phases=battlePhases(stats,played),activePhase=phases[played];
   const missing=activePhase?.objectives.find(metric=>metric.value<metric.t);
   const preparation=missing&&BATTLE_ACTIONS[missing.id];
@@ -161,7 +166,7 @@ function battleMarkup(week,stats){
   const journal=Object.entries(S.voyage.battles)
     .filter(([date,count])=>date<=key&&count===BATTLE_PHASES.length)
     .sort(([a],[b])=>b.localeCompare(a));
-  const current=keyOf(weekStart(new Date())),first=firstDay();
+  const first=firstDay();
   const previous=keyOf(addDays(week,-7));
   const weekNav=`<nav class="battle-weeks" aria-label="בחירת שבוע לקרב">
     <button class="deck-action deck-action-soft" type="button" data-act="adventurebattle" data-v="-1" ${first&&previous>=keyOf(weekStart(parse(first)))?'':'disabled'}>השבוע הקודם</button>
@@ -169,10 +174,16 @@ function battleMarkup(week,stats){
     <button class="deck-action deck-action-soft" type="button" data-act="adventurebattle" data-v="1" ${key<current?'':'disabled'}>השבוע הבא</button>
   </nav>`;
   return weekNav+`<section class="voyage-encounter" aria-labelledby="voyageEncounterBoss">
-    <div class="voyage-battle">
+    <div class="voyage-battle" data-hp-phase="${phase}" data-arena-week="${key}">
       <h3 id="voyageEncounterBoss">${esc(boss.name)}</h3>
-      <img class="encounter-boss" width="220" height="220" src="assets/img/boss-${boss.id}${stats.beaten?'-defeated':''}.webp" alt="">
+      <div class="arena-phase"><strong>${BATTLE_PHASES[phase].name}</strong><span>${BATTLE_PHASE_LINES[phase]}</span></div>
+      <img class="encounter-boss" width="220" height="220" src="${portrait}" alt="">
+      <div class="arena-health"><bdi dir="ltr">${stats.hp}/100 HP</bdi>${battleHealth(stats.hp,key)}</div>
     </div>
+    ${stats.beaten?battleVictory(week):key===current?`<div class="arena-team">
+      <button class="deck-action" id="teamStrike" type="button" data-act="v3teamstrike" aria-describedby="teamStrikeHint" ${charges?'':'disabled'}>מכת צוות${charges?' · '+charges:''}</button>
+      <p id="teamStrikeHint">${charges?'משחררת מכה של עד '+TEAM_DAMAGE+' HP.':'כל שתי משימות שהשלמת היום טוענות מכה.'}</p>
+    </div>`:''}
     <div class="voyage-encounter-controls">
       <img class="encounter-captain" src="${captainStill(played===phases.length?'victory':'sword-ready')}" width="60" height="69" alt="">
       <p>${activePhase?esc(activePhase.name)+' · '+(played+1)+' מתוך '+phases.length:'הקרב נרשם ביומן הספינה.'}</p>
@@ -203,6 +214,25 @@ function strikeVoyage(index){
   reactVoyage('battle',null,phase.result);
   playCaptainMotion(['defense','attack','victory'][index],$('.encounter-captain'));
   ($('.voyage-encounter-controls button')||$('#voyageBattleTitle')).focus({preventScroll:true});
+}
+
+function teamStrike(){
+  const now=new Date(),key=keyOf(now),week=weekStart(now);
+  if(activeStation!=='battle'||battleWeekSelection&&battleWeekSelection!==keyOf(week)||weekStats(week).beaten)return;
+  const entry=DD[key];
+  if(!entry||teamChargeCount(now)<=(entry.teamStrikes||0))return;
+  const spent=entry.teamStrikes||0;
+  entry.teamStrikes=spent+1;
+  if(!save()){entry.teamStrikes=spent;return}
+  if(weekStats(week).beaten)render('team');
+  else{
+    renderDeck();
+    renderBoss();
+    renderVoyage();
+    syncBattleFeedback('team');
+  }
+  const button=$('#teamStrike');
+  (button&&!button.disabled?button:$('#voyageBattleTitle'))?.focus({preventScroll:true});
 }
 
 function bondScene(member){
@@ -299,7 +329,7 @@ const VOYAGE_REACTIONS={
   equipment:['usopp','הציוד מוכן להפלגה.']
 };
 
-function reactVoyage(kind,id,result,points=0,checkpoint=null,speaker=null){
+function reactVoyage(kind,id,result,points=0,checkpoint=null,speaker=null,gold=0,damage=0){
   const [specialist,message]=VOYAGE_REACTIONS[kind]||[];
   const guide=['arabic','news','vocabulary','quote','treasure'].includes(kind);
   const member=speaker||crewMember(guide||S.crew.recruited[specialist]?specialist:S.crew.selected);
@@ -318,10 +348,11 @@ function reactVoyage(kind,id,result,points=0,checkpoint=null,speaker=null){
     const portrait=sceneMotion.matches?crewImage(member):`assets/reactions/${member.id}.webp`;
     status.innerHTML=`<span class="reaction-portrait" data-portrait="${member.id}"><img width="48" height="52" src="${portrait}" alt=""></span><div role="status"><strong>${esc(crewName(member))}</strong>
       <span>${esc(line)}</span>${next?`<small>${next.text}</small>`:''}</div>
-      ${points?`<bdi class="earned-xp">+${fmt(points)} XP</bdi>`:''}
+      ${points||gold||damage?`<span class="mission-earnings">${points?`<bdi class="earned-xp">+${fmt(points)} XP</bdi>`:''}${gold?`<bdi class="earned-gold">+${gold} זהב</bdi>`:''}${damage?`<bdi class="earned-damage" dir="ltr" aria-label="נזק לבוס: ${damage} נקודות חיים">−${damage} HP</bdi>`:''}</span>`:''}
       ${next&&activeStation!=='world'?`<button type="button" class="reaction-link" data-act="adventurefollow" data-v="${next.destination}">${next.label}</button>`:''}`;
     status.querySelector('img').addEventListener('error',event=>{event.target.src=crewImage(member)},{once:true});
     status.hidden=false;
+    status.toggleAttribute('data-earnings',points>0||gold>0);
     if(!activeStation)reactionTimer=setTimeout(()=>{
       if(!status.contains(document.activeElement))clearVoyageReaction();
     },next?10000:5200);
@@ -339,6 +370,7 @@ function voyageAction(action,target){
   if(action==='v3jump'){jumpVoyage(target.dataset.v);return}
   if(action==='v3talk'){reactVoyage('talk','voyageTalk');return}
   if(action==='v3strike'){strikeVoyage(Number(target.dataset.v));return}
+  if(action==='v3teamstrike'){teamStrike();return}
   if(action==='v3mentor'){askVoyageMentor();return}
   if(action!=='v3treasure')return;
   const index=ISLANDS.findIndex(island=>island.id===target.dataset.v);
@@ -347,9 +379,9 @@ function voyageAction(action,target){
   if(S.voyage.treasures[island.id]||(index&&!S.voyage.treasures[ISLANDS[index-1].id])||!islandReady(island,voyageProgress(today,Object.hasOwn(island.goals,'boss'))))return;
   worldIsland=island.id;
   S.voyage.treasures[island.id]=today;
-  save();
-  reactVoyage('treasure',null,`${island.treasure} נוסף לאוסף.`);
-  $('#voyageTitle').focus({preventScroll:true});
+  if(!save()){delete S.voyage.treasures[island.id];return}
+  renderVoyage();
+  showTreasureReward(island);
 }
 
 function localMentor(focus){

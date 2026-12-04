@@ -28,7 +28,7 @@ The key is stored only in that browser's `localStorage`, without encryption. It 
 
 ## Your data
 
-Progress is saved in the browser on the device you use. Use **Export backup** / **Import backup** in Settings to move it between devices or keep a copy. Personal details (partner name, kids, area) are entered in Settings, not in the code, so the repository stays free of personal data.
+Progress is saved in the browser on the device you use. Use **Export backup** / **Import backup** in Settings to move it between devices or keep a copy. Personal details (kids, area) are entered in Settings, not in the code, so the repository stays free of personal data.
 
 ## Art
 

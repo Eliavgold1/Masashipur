@@ -207,8 +207,8 @@ function updateDeckDuel(hero,scene){
     hero.style.setProperty('--duel-'+name,String(value));
   }
   if(!art.hasAttribute('src')){
-    art.addEventListener('load',show,{once:true});
     art.src=art.dataset.src;
+    art.decode().then(show,()=>{});
   }
   show();
 }
@@ -415,13 +415,13 @@ function deckBoss(boss,stats,weekKey){
   </div>`;
 }
 
-function deckBossStatus(boss,stats){
-  const hp=Number((100-Math.min(stats.frac,1)*100).toFixed(1));
+function deckBossStatus(boss,stats,week){
+  const hp=stats.hp;
   return `<section class="deck-boss-label" aria-labelledby="deckBossName">
       <div class="deck-boss-hp">
         <h3 id="deckBossName">${esc(boss.name)}</h3>
-        <bdi dir="ltr">${stats.beaten?'הובס השבוע':`${hp}/100 HP`}</bdi>
-        <progress dir="ltr" max="100" value="${hp}" aria-label="נקודות החיים שנותרו לבוס"></progress>
+        <bdi dir="ltr">${hp}/100 HP</bdi>
+        ${battleHealth(hp,keyOf(week))}
       </div>
       <button type="button" class="deck-boss-link" data-act="station" data-v="battle" aria-label="לזירת הקרב"><img src="assets/deck/boss-cutlass.webp" alt="" width="56" height="56"></button>
     </section>`;
@@ -450,7 +450,7 @@ function deckMission(next,locked,today){
 }
 
 function deckWeekly(week,stats,boss){
-  const percent=stats.beaten?100:Math.floor(stats.frac*100);
+  const percent=Math.floor(stats.frac*100);
   const passed=DECK_WEEKLY_STOPS.filter(stop=>percent>=stop.goal).length;
   return `<section class="weekly-panel" aria-labelledby="weeklyTitle">
     <div class="weekly-cargo">
@@ -463,7 +463,7 @@ function deckWeekly(week,stats,boss){
       <bdi dir="ltr">${percent}%</bdi>
     </div>
     <progress class="weekly-route-progress" max="100" value="${percent}" aria-label="התקדמות שבועית במסלול"></progress>
-    ${deckBossStatus(boss,stats)}
+    ${deckBossStatus(boss,stats,week)}
     <ol class="weekly-route">${DECK_WEEKLY_STOPS.map((stop,index)=>{
       const state=index<passed?'passed':index===passed?'active':'locked';
       const label=state==='passed'?'הושלם':state==='active'?'בתהליך':'נעול';
