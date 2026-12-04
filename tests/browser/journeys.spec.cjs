@@ -45,11 +45,11 @@ test('premium deck keeps characters and controls distinct at all review widths',
       if(index>0)await expect(page.locator('.captains-deck')).toHaveAttribute('data-duel-ready','');
       const layout=await page.locator('.captains-deck').evaluate(scene=>{
         const image=scene.querySelector('.deck-scene-image').getBoundingClientRect();
-        const footer=scene.querySelector('.deck-scene-footer').getBoundingClientRect();
-        const boss=scene.querySelector('.deck-boss-label').getBoundingClientRect();
-        const hp=scene.querySelector('.deck-boss-hp progress').getBoundingClientRect();
         const destinations=scene.querySelector('.deck-shortcuts').getBoundingClientRect();
-        const hold=document.querySelector('.weekly-cargo').getBoundingClientRect();
+        const hold=document.querySelector('.weekly-cargo');
+        const boss=hold.querySelector('.deck-boss-label').getBoundingClientRect();
+        const hp=hold.querySelector('.deck-boss-hp progress').getBoundingClientRect();
+        const route=hold.querySelector('.weekly-route').getBoundingClientRect();
         const shortcuts=[...scene.querySelectorAll('.deck-shortcuts button')].map(el=>el.getBoundingClientRect());
         const fused=scene.hasAttribute('data-duel-ready');
         const art=[...scene.querySelectorAll(fused?'.deck-tap':'.deck-actor,.deck-boss-art')].map(el=>el.getBoundingClientRect());
@@ -58,8 +58,8 @@ test('premium deck keeps characters and controls distinct at all review widths',
           shortcutsFit:shortcuts.every((box,index)=>box.width>=44&&box.height>=44&&
             box.left>=destinations.left-1&&box.right<=destinations.right+1&&(!index||shortcuts[index-1].left-box.right>=-1)),
           artFits:art.every(box=>box.left>=image.left-1&&box.right<=image.right+1&&box.bottom<=image.bottom+1),
-          controlsFit:!scene.querySelector('.deck-scene-controls')&&destinations.top>=footer.bottom-1&&
-            hold.top>=destinations.bottom-1&&boss.top>=footer.top,
+          controlsFit:!scene.querySelector('.deck-scene-controls,.deck-boss-label')&&destinations.top>=image.bottom-1&&
+            hold.getBoundingClientRect().top>=destinations.bottom-1&&boss.bottom<=route.top,
           hpFits:hp.width>=boss.width*.45,
           sizes:art.map(box=>box.width)
         };
@@ -91,11 +91,10 @@ test('illustrated destinations and treasure hold respond to real progress',async
   await expect(page.locator('.scene-tableau')).toHaveCSS('opacity','1');
   await expect(page.locator('.deck-scene-controls')).toHaveCount(0);
   await expect(page.locator('.weekly-cargo')).toHaveCSS('background-image',/treasure-hold\.webp/);
-  await expect(page.locator('.deck-boss-reward')).toHaveCSS('column-gap','7px');
-  await expect(page.locator('.deck-boss-reward')).toHaveCSS('display','flex');
-  const sword=page.getByRole('button',{name:'לזירת הקרב',exact:true});
+  const sword=page.locator('.weekly-cargo').getByRole('button',{name:'לזירת הקרב',exact:true});
   await expect(sword).toHaveText('');
-  await expect(sword.locator('img')).toHaveAttribute('src','assets/deck/boss-cutlass.webp');
+  await expect(sword).toHaveCSS('height','44px');
+  await expect(sword.locator('img')).toHaveCSS('width','32px');
   await sword.click();
   await expect(page.locator('#deckStation [data-station-room=battle]')).toBeVisible();
   await page.getByRole('button',{name:'חזרה לסיפון'}).click();

@@ -1,6 +1,6 @@
 'use strict';
 let activeScreen='deck';
-let deckMarkup='',deckSceneKey='',bossLabelMarkup='',guideMarkup='';
+let deckMarkup='',deckSceneKey='',guideMarkup='';
 const crewMember=id=>CREW.find(c=>c.id===id)||CREW[0];
 const crewName=c=>c.id==='legacy'?(S.cfg.mate||c.name):c.name;
 const crewImage=c=>c.id==='legacy'?'assets/img/mate.webp':`assets/crew/${c.id}.webp`;
@@ -317,21 +317,17 @@ function renderDeck(){
   $('#hudHull').textContent=hull+'%';
   const boss=bossFor(week),weekKey=keyOf(week);
   const sceneKey=JSON.stringify([mate.id,crewName(mate),boss.id,stats.beaten,weekKey,S.eq.hull,!!DD[today]?.rest]);
-  const label=deckBossStatus(boss,stats,hull);
   if(sceneKey!==deckSceneKey){
     const hero=deck.querySelector('.captains-deck');
-    const art=deckHero(mate,boss,stats,hull,weekKey);
+    const art=deckHero(mate,boss,stats,weekKey);
     if(hero){deckMotionObserver?.unobserve(hero.querySelector('.deck-scene-image'));hero.outerHTML=art;}
     else deck.insertAdjacentHTML('afterbegin',art);
     deckMotionObserver?.observe(deck.querySelector('.deck-scene-image'));
     deckSceneKey=sceneKey;
-    bossLabelMarkup=label;
     for(const video of deck.querySelectorAll('[data-scene-motion]'))watchDeckVideo(video);
     showDeckScene();
-  }else if(label!==bossLabelMarkup){
-    deck.querySelector('.deck-boss-label').outerHTML=bossLabelMarkup=label;
   }
-  const markup=deckWeekly(week,stats)+deckMission(next,locked,today);
+  const markup=deckWeekly(week,stats,boss)+deckMission(next,locked,today);
   if(markup!==deckMarkup){
     let consolePanel=deck.querySelector('.deck-console');
     if(!consolePanel){
@@ -368,7 +364,7 @@ function playDeckTap(button){
   button.deckTapTimer=setTimeout(()=>button.classList.remove('deck-tap-active'),650);
 }
 
-function deckHero(mate,boss,stats,hull,weekKey){
+function deckHero(mate,boss,stats,weekKey){
   const duel=boss.id==='kraken'&&!stats.beaten&&!DD[keyOf(new Date())]?.rest&&DUEL_HIT_POINTS[mate.id];
   const cinematic=duel&&mate.id==='legacy';
   return `<section class="captains-deck" data-scene="storm" ${duel?`data-duel-crew="${mate.id}"`:''} aria-labelledby="deckTitle">
@@ -400,9 +396,6 @@ function deckHero(mate,boss,stats,hull,weekKey){
     <div class="deck-battle-effects" aria-hidden="true"></div>
     ${DECK_SCENES.map(scene=>`<div class="deck-duel-effects" data-fx="${scene.id}" aria-hidden="true"><i></i><b></b></div>`).join('')}
     </div>
-    <div class="deck-scene-footer">
-      ${deckBossStatus(boss,stats,hull)}
-    </div>
     <nav class="deck-shortcuts" aria-label="חדרי הסיפון">
       <button type="button" class="scene-prop" data-act="station" data-v="world"><img src="assets/deck/destinations/map.webp" alt="" width="380" height="320"><span>מפת העולם</span></button>
       <button type="button" class="scene-prop" data-act="station" data-v="academy" aria-label="האקדמיה של רובין"><img src="assets/deck/destinations/book.webp" alt="" width="380" height="320"><span>האקדמיה</span></button>
@@ -422,21 +415,15 @@ function deckBoss(boss,stats,weekKey){
   </div>`;
 }
 
-function deckBossStatus(boss,stats,hull){
+function deckBossStatus(boss,stats){
   const hp=Number((100-Math.min(stats.frac,1)*100).toFixed(1));
-  const reward=bossReward(hull);
   return `<section class="deck-boss-label" aria-labelledby="deckBossName">
-      <img class="deck-boss-portrait" src="assets/img/boss-${boss.id}${stats.beaten?'-defeated':''}.webp" alt="" width="88" height="88">
-      <div class="deck-boss-brief">
-        <p>${stats.beaten?'הובס השבוע':'הבוס השבועי'}</p>
-        <h2 id="deckBossName">${esc(boss.name)}</h2>
-      </div>
       <div class="deck-boss-hp">
-        <bdi dir="ltr">${hp}/100 HP</bdi>
-        <small class="deck-boss-reward" dir="rtl"><bdi dir="ltr">+${reward[0]} XP</bdi><span>${reward[1]} זהב</span></small>
-        <progress max="100" value="${hp}" aria-label="נקודות החיים שנותרו לבוס"></progress>
+        <h3 id="deckBossName">${esc(boss.name)}</h3>
+        <bdi dir="ltr">${stats.beaten?'הובס השבוע':`${hp}/100 HP`}</bdi>
+        <progress dir="ltr" max="100" value="${hp}" aria-label="נקודות החיים שנותרו לבוס"></progress>
       </div>
-      <button type="button" class="deck-boss-link" data-act="station" data-v="battle" aria-label="לזירת הקרב"><img src="assets/deck/boss-cutlass.webp" alt="" width="54" height="54"></button>
+      <button type="button" class="deck-boss-link" data-act="station" data-v="battle" aria-label="לזירת הקרב"><img src="assets/deck/boss-cutlass.webp" alt="" width="32" height="32"></button>
     </section>`;
 }
 
@@ -462,7 +449,7 @@ function deckMission(next,locked,today){
   </section>`;
 }
 
-function deckWeekly(week,stats){
+function deckWeekly(week,stats,boss){
   const percent=stats.beaten?100:Math.floor(stats.frac*100);
   const passed=DECK_WEEKLY_STOPS.filter(stop=>percent>=stop.goal).length;
   return `<section class="weekly-panel" aria-labelledby="weeklyTitle">
@@ -476,6 +463,7 @@ function deckWeekly(week,stats){
       <bdi dir="ltr">${percent}%</bdi>
     </div>
     <progress class="weekly-route-progress" max="100" value="${percent}" aria-label="התקדמות שבועית במסלול"></progress>
+    ${deckBossStatus(boss,stats)}
     <ol class="weekly-route">${DECK_WEEKLY_STOPS.map((stop,index)=>{
       const state=index<passed?'passed':index===passed?'active':'locked';
       const label=state==='passed'?'הושלם':state==='active'?'בתהליך':'נעול';
