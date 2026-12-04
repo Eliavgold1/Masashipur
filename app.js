@@ -56,7 +56,7 @@ const MS=[
 {id:'goal',label:'צעדים במסעות ארוכים',t:3}];
 const KEYLS='voyage-gemini-key';
 const DEFEAT_VIDS=['kraken'];
-const DEF_CFG={aiConsent:false,model:'gemini-2.5-flash',partner:'',mate:'סאמי',kids:'ילדים בגילאים שונים',place:'',goal:'ירידה בשומן תוך שמירה ובנייה של שריר, כושר כללי',equip:'חדר כושר מאובזר; בבית: משקל גוף וזוג משקולות יד'};
+const DEF_CFG={aiConsent:false,deckAutoplay:true,model:'gemini-2.5-flash',partner:'',mate:'סאמי',kids:'ילדים בגילאים שונים',place:'',goal:'ירידה בשומן תוך שמירה ובנייה של שריר, כושר כללי',equip:'חדר כושר מאובזר; בבית: משקל גוף וזוג משקולות יד'};
 /* built-in workouts: used when no Gemini plan is saved for the day */
 const WORKOUTS={
 gymA:{title:'גוף מלא A',focus:'סקוואט, דחיקה, משיכה',warmup:['5 דק׳ אופניים או חתירה בקצב קל','הנפות רגליים וסיבובי ידיים, 10 מכל אחד','2 סטים קלים של התרגיל הראשון'],
@@ -166,6 +166,7 @@ function normProfile(v){const f=fresh();v=v||{};const sugg={};
   const owned={};for(const i of ITEMS)if(i.cost>0&&i.slot!=='supply'&&isDate(v.owned?.[i.id]))owned[i.id]=v.owned[i.id];
   const eq={...f.eq};for(const slot in eq){const i=item(v.eq?.[slot]);if(i&&i.slot===slot&&(i.cost===0||owned[i.id]))eq[slot]=i.id}
   cfg.aiConsent=v.cfg?.aiConsent===true;
+  cfg.deckAutoplay=v.cfg?.deckAutoplay!==false;
   return{v:3,crew:normalizeCrew(v.crew),voyage:normVoyage(v.voyage),owned,eq,set:{conflict:['asis','early','late'].includes(v.set?.conflict)?v.set.conflict:'asis'},cfg,sugg,seen:dates(v.seen),anchorsBought:Math.max(0,Math.min(999,parseInt(v.anchorsBought)||0)),anchorUsed:dates(v.anchorUsed),read:dates(v.read),goals:Array.isArray(v.goals)?v.goals.map(normGoal).filter(Boolean):[]}}
 function normDay(v){v=v||{};const acts=Array.isArray(v.acts)?v.acts.map(a=>{const i=normIdea(a);return i&&{...i,status:['planned','done','skipped'].includes(a.status)?a.status:'planned'}}).filter(Boolean):[];
   const done={};for(const id of ['arabic','quote','workout','work','studio','family'])if(v.done?.[id])done[id]=id==='workout'&&v.done[id]==='home'?'home':true;
@@ -615,7 +616,7 @@ Return JSON only: {"ideas":[{"title":"","where":"","duration":"","cost":"","why"
     if(!ideas.length)throw new Error('Gemini לא החזיר רעיונות שאפשר להשתמש בהם. כדאי לנסות שוב.');S.sugg[wk]=ideas;save();msgs.ideas={t:'רעיונות חדשים נשמרו לשבוע הזה.'}}
   catch(e){if(e.name!=='AbortError')msgs.ideas={t:e.message,err:1}}finally{if(epoch===aiEpoch){busy.ideas=false;renderWeekend()}}
 }
-function renderSettings(){const c=S.cfg;$('#c-consent').checked=!!c.aiConsent;$('#c-model').value=c.model;$('#c-partner').value=c.partner;$('#c-mate').value=c.mate;$('#c-kids').value=c.kids;$('#c-place').value=c.place;$('#c-goal').value=c.goal;$('#c-equip').value=c.equip;
+function renderSettings(){const c=S.cfg;$('#c-deck-autoplay').checked=c.deckAutoplay;$('#c-consent').checked=!!c.aiConsent;$('#c-model').value=c.model;$('#c-partner').value=c.partner;$('#c-mate').value=c.mate;$('#c-kids').value=c.kids;$('#c-place').value=c.place;$('#c-goal').value=c.goal;$('#c-equip').value=c.equip;
   $('#c-key').value='';$('#keyState').textContent=getKey()?'יש מפתח שמור במכשיר הזה. משאירים ריק כדי לשמור עליו.':'עוד אין מפתח שמור. מקבלים מפתח ב־aistudio.google.com.'}
 let cheer=null,cheerT=null;
 function say(t){cheer=t;clearTimeout(cheerT);cheerT=setTimeout(()=>{cheer=null;renderMate()},6000);renderMate(true)}
@@ -749,8 +750,6 @@ document.addEventListener('click',e=>{
   const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act,v=t.dataset.v,k=keyOf(viewDate);
   if(a==='screen'){screenRoute(v,true,t.dataset.panel);return}
   if(a==='screenpanel'){selectScreenPanel(t);syncScreenVideo();return}
-  if(a==='scenechoice'){chooseDeckScene(v);return}
-  if(a==='sceneplay'){toggleDeckSceneRotation();return}
   if(a==='decktap'){
     playDeckTap(t);
     if(v==='boss')openStation('battle');
@@ -869,10 +868,10 @@ document.addEventListener('submit',e=>{
     S.goals.unshift(g);touch();render();say(`מסע חדש על המפה: "${g.title}". הצעד הראשון כבר מחכה.`);if(how==='ai'&&getKey())askGoal(g.id);else if(how==='ai'){msgs['g'+g.id]={t:'אין מפתח Gemini, אז התחלנו מתבנית מובנית. אפשר להוסיף מפתח בהגדרות ולפרק מחדש.',err:1};renderGoals()}return}
   if(e.target.classList.contains('gadd')){e.preventDefault();const inp=e.target.querySelector('input'),v=inp.value.trim();if(!v)return;const g=S.goals.find(x=>x.id===e.target.dataset.g),m=g?.milestones.find(x=>x.id===e.target.dataset.m);if(!m)return;
     m.tasks.push({id:uid(),title:v.slice(0,140),done:null,day:null});touch();renderGoals();renderQuests();return}
-  if(e.target.id==='cfgForm'){e.preventDefault();cancelAI();S.cfg.aiConsent=$('#c-consent').checked;const c=S.cfg,val=id=>$(id).value.trim();
+  if(e.target.id==='cfgForm'){e.preventDefault();cancelAI();S.cfg.aiConsent=$('#c-consent').checked;const c=S.cfg,val=id=>$(id).value.trim();c.deckAutoplay=$('#c-deck-autoplay').checked;
     c.model=val('#c-model')||DEF_CFG.model;c.partner=val('#c-partner');c.mate=val('#c-mate')||DEF_CFG.mate;c.kids=val('#c-kids')||DEF_CFG.kids;c.place=val('#c-place');c.goal=val('#c-goal')||DEF_CFG.goal;c.equip=val('#c-equip')||DEF_CFG.equip;
     const key=val('#c-key');let kmsg='';if(key){try{localStorage.setItem(KEYLS,key);kmsg=' המפתח נשמר במכשיר.'}catch(err){kmsg=' הדפדפן חסם את שמירת המפתח.'}}
-    save();render();renderSettings();$('#cfgMsg').textContent='ההגדרות נשמרו.'+kmsg;return}
+    save();render();renderSettings();syncDeckSceneRotation();$('#cfgMsg').textContent='ההגדרות נשמרו.'+kmsg;return}
   if(e.target.id!=='foodForm')return;e.preventDefault();
   const text=$('#f-text').value.trim(),k=keyOf(viewDate);if(!text||busy.food||k>keyOf(new Date()))return;
   const add=(items,note)=>{
