@@ -730,7 +730,7 @@ test('a manual blow can win the arena and credits the hull-adjusted loot once',a
   expect(before.hp).toBeLessThanOrEqual(8);
   await room(page,'battle');
   const arena=page.locator('.voyage-encounter');
-  await expect(arena.locator('[data-hp-phase=2]')).toContainText('חילוץ הצוות');
+  await expect(arena.locator('[data-hp-phase="2"]')).toContainText('חילוץ הצוות');
   await arena.locator('#teamStrike').click();
   await expect(arena.locator('.arena-health bdi')).toHaveText('0/100 HP');
   await expect(arena.locator('.arena-victory')).toContainText('+300 XP');
