@@ -39,6 +39,7 @@ function openStation(id){
   if(id==='journal')renderRest();
   syncStation();
   if(!dialog.open)dialog.showModal();
+  if(id==='battle')replayBattleImpact();
   syncDeckSceneRotation();
   const content=dialog.querySelector('.station-content');
   content.scrollTop=0;

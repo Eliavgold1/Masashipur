@@ -171,7 +171,8 @@ function normProfile(v){const f=fresh();v=v||{};const sugg={};
 function normDay(v){v=v||{};const acts=Array.isArray(v.acts)?v.acts.map(a=>{const i=normIdea(a);return i&&{...i,status:['planned','done','skipped'].includes(a.status)?a.status:'planned'}}).filter(Boolean):[];
   const done={};for(const id of ['arabic','quote','workout','work','studio','family'])if(v.done?.[id])done[id]=id==='workout'&&v.done[id]==='home'?'home':true;
   const refl={};for(const k of ['win','lesson','next'])refl[k]=str(v.refl?.[k],140);
-  return{done,food:Array.isArray(v.food)?v.food.filter(f=>f&&typeof f==='object').map(f=>({n:str(f.n,80)||'מזון',q:str(f.q,40),k:bounded(f.k,5000),p:bounded(f.p,400),src:['gemini','local','unknown','manual'].includes(f.src)?f.src:'manual'})):[],water:bounded(v.water,20000),refl,closed:!!v.closed,rest:v.rest===true,plan:normPlan(v.plan),acts,study:normStudy(v.study)}}
+  const goldMissions=Array.isArray(v.goldMissions)?GOLD_MISSIONS.filter(id=>v.goldMissions.includes(id)):[];
+  return{done,goldMissions,teamStrikes:bounded(v.teamStrikes,2),food:Array.isArray(v.food)?v.food.filter(f=>f&&typeof f==='object').map(f=>({n:str(f.n,80)||'מזון',q:str(f.q,40),k:bounded(f.k,5000),p:bounded(f.p,400),src:['gemini','local','unknown','manual'].includes(f.src)?f.src:'manual'})):[],water:bounded(v.water,20000),refl,closed:!!v.closed,rest:v.rest===true,plan:normPlan(v.plan),acts,study:normStudy(v.study)}}
 
 const day=k=>DD[k]||(DD[k]=normDay());
 const has=(id,k)=>!!S.owned[id]&&S.owned[id]<=k;
@@ -196,12 +197,23 @@ function goals(d){const n=nut(d);return{n,k:n.k>=T.kMin&&n.k<=T.kMax,p:n.p>=T.pM
 function blockXP(b,v,k){if(b.id==='workout')return v==='home'&&!has('second-wind',k)?30:40;if(b.id==='studio')return 50+(has('tailwind',k)?15:0);return b.xp}
 function dayXP(k){const d=DD[k];if(!d||k>keyOf(new Date()))return 0;let x=0;for(const b of blocksFor(parse(k))){const v=d.done[b.id];if(v)x+=blockXP(b,v,k)}
   const g=goals(d);if(d.food.some(f=>f.src!=='unknown'&&(f.k>0||f.p>0)))x+=10;if(g.k)x+=40;if(g.p)x+=40+(has('iron-belly',k)?15:0);if(g.w)x+=30;if(g.k&&g.p&&g.w)x+=30;if(d.closed)x+=20;x+=studyXP(d.study);x+=40*d.acts.filter(a=>a.status==='done').length;x+=ledger().xp[k]||0;return x}
-function weekStats(ws){const c={workout:0,protein:0,water:0,arabic:0,studio:0,family:0,kids:0,goal:0};let done=0,total=0;const per=[];
+const GOLD_MISSIONS=['workout','studio','family'];
+const TEAM_DAMAGE=8, TEAM_COST=2;
+function teamChargeCount(date){
+  const entry=DD[keyOf(date)];
+  return entry?Math.floor(blocksFor(date).filter(block=>entry.done[block.id]).length/TEAM_COST):0;
+}
+function battlePhaseFor(hp){return hp<=33?2:hp<=66?1:0}
+function weekStats(ws){const c={workout:0,protein:0,water:0,arabic:0,studio:0,family:0,kids:0,goal:0};let done=0,total=0,strikes=0;const per=[],today=keyOf(new Date());
   for(let i=0;i<7;i++){const dt=addDays(ws,i),k=keyOf(dt),d=DD[k],B=blocksFor(dt);let dn=0;
-    if(d&&k<=keyOf(new Date())){const g=goals(d);for(const b of B)if(d.done[b.id]){dn++;if(c[b.id]!=null)c[b.id]++}dn+=(g.k?1:0)+(g.p?1:0)+(g.w?1:0);if(g.p)c.protein++;if(g.w)c.water++;c.kids+=d.acts.filter(a=>a.status==='done').length;c.goal+=ledger().cnt[k]||0}
+    if(d&&k<=today){const g=goals(d);for(const b of B)if(d.done[b.id]){dn++;if(c[b.id]!=null)c[b.id]++}
+      strikes+=Math.min(d.teamStrikes||0,Math.floor(dn/TEAM_COST));
+      dn+=(g.k?1:0)+(g.p?1:0)+(g.w?1:0);if(g.p)c.protein++;if(g.w)c.water++;c.kids+=d.acts.filter(a=>a.status==='done').length;c.goal+=ledger().cnt[k]||0}
     per.push({k,dt,dn,tot:B.length+3});done+=dn;total+=B.length+3}
-  const frac=MS.reduce((a,m)=>a+Math.min(1,c[m.id]/m.t),0)/MS.length;return{c,frac,beaten:frac>=.999,per,done,total}}
-function totals(){let xp=0,bossGold=0,adv=0;const weeks=new Set();for(const k in DD){xp+=dayXP(k);if(DD[k].closed&&k<=keyOf(new Date()))adv+=advGold(k);weeks.add(keyOf(weekStart(parse(k))))}
+  const frac=MS.reduce((a,m)=>a+Math.min(1,c[m.id]/m.t),0)/MS.length;
+  const hp=frac>=.999?0:Math.max(0,Math.round((100-frac*100-strikes*TEAM_DAMAGE)*10)/10);
+  return{c,frac,hp,beaten:hp===0,per,done,total}}
+function totals(){let xp=0,bossGold=0,adv=0;const weeks=new Set(),today=keyOf(new Date());for(const k in DD){const d=DD[k];xp+=dayXP(k);if(k<=today){if(d.closed)adv+=advGold(k);adv+=5*(d.goldMissions||[]).filter(id=>d.done[id]).length}weeks.add(keyOf(weekStart(parse(k))))}
   for(const w of weeks){const ws=parse(w);if(weekStats(ws).beaten){const [points,gold]=bossReward(weekHull(ws));xp+=points;bossGold+=gold}}
   const spent=Object.keys(S.owned).reduce((a,id)=>a+(item(id)?.cost||0),0)+S.anchorsBought*60;const balance=Math.floor(xp/2)+bossGold+adv-spent;return{xp,gold:Math.max(0,balance),debt:Math.max(0,-balance)}}
 /* ---------- long voyages: strategic goals -> milestones -> steps ---------- */
@@ -388,6 +400,17 @@ function drawMap(){if(!$('#mapfig').getBoundingClientRect().width)return;
   shipSc=Math.max(.42,Math.min(.92,W/1250));
   s+=`<g id="ship"><g class="bob">${shipMapSVG(S.eq,weekHull(ws))}</g></g>`;
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
+  const hotspots=$('#mapDayHotspots'),focused=hotspots.contains(document.activeElement)?document.activeElement.dataset.v:'';
+  const buttons=st.per.map((entry,index)=>{
+    const [x,y]=P[index+1],width=Math.min(76,P[index][0]-x-2);
+    return `<button type="button" data-act="mapday" data-v="${entry.k}"
+      style="--day-x:${x}px;--day-y:${y}px;--day-width:${width}px"
+      aria-label="${esc(DN[index])}, ${dm(entry.dt)}, ${entry.dn} מתוך ${entry.tot} משימות"${entry.k===tk?' aria-current="date"':''}></button>`;
+  }).join('');
+  if(hotspots.dataset.markup!==buttons){
+    hotspots.innerHTML=hotspots.dataset.markup=buttons;
+    if(focused)hotspots.querySelector('[data-v="'+focused+'"]')?.focus({preventScroll:true});
+  }
   routeEl=svg.querySelector('#wake');wakeEl=routeEl;shipEl=svg.querySelector('#ship');
   const meas=svg.querySelector('#meas');anchors=[0];
   for(let i=1;i<n;i++){meas.setAttribute('d',head+segs.slice(0,i).join(''));anchors.push(meas.getTotalLength())}
@@ -431,7 +454,7 @@ function renderQuests(){
     else if(b.alt)act=`<button class="mini" data-act="done" data-id="${b.id}" data-v="gym">${esc(b.alt[0])}</button><button class="mini alt" data-act="done" data-id="${b.id}" data-v="home">${esc(b.alt[1])}</button>`;
     else act=`<button class="mini" data-act="done" data-id="${b.id}">סימון כבוצע <span class="xp">+${b.xp}</span></button>`;
     if(k===tk&&['arabic','quote'].includes(b.id))act+=voyageJumpButton(b.id);
-    return `<li class="q k-${b.kind}${v?' is-done':''}${isNow?' is-now':''}"><div class="qt"><span>${hm(b.t0)}</span><small>עד ${hm(b.t1)}</small></div><div class="qh"><img class="qi" src="assets/img/icon-${b.id}.webp" alt=""><div><div class="qn">${esc(b.title)}${b.protect?'<span class="tag">מוגן</span>':''}${isNow?'<span class="tag now">עכשיו</span>':''}</div><div class="qs">${esc(b.sub)}</div></div></div><div class="qa">${act}</div>${b.id==='workout'?planHTML(k,d):''}</li>`}).join('');
+    return `<li data-mission="${b.id}" class="q k-${b.kind}${v?' is-done':''}${isNow?' is-now':''}"><div class="qt"><span>${hm(b.t0)}</span><small>עד ${hm(b.t1)}</small></div><div class="qh"><img class="qi" src="assets/img/icon-${b.id}.webp" alt=""><div><div class="qn">${esc(b.title)}${b.protect?'<span class="tag">מוגן</span>':''}${isNow?'<span class="tag now">עכשיו</span>':''}</div><div class="qs">${esc(b.sub)}</div></div></div><div class="qa">${act}</div>${b.id==='workout'?planHTML(k,d):''}</li>`}).join('');
   h+=goalRows(k);
   const g=d?goals(d):{n:{k:0,p:0,w:0}};
   const tasks=$('#quests');
@@ -441,6 +464,7 @@ function renderQuests(){
   tasks.innerHTML=h+`</ol><details id="taskNutrition"${$('#taskNutrition')?.open?' open':''}>
     <summary>יעדי תזונה ומים <span class="when">${['k','p','w'].filter(id=>g[id]).length}/3</span></summary>
     <ul class="qlist">${nutrition}</ul>
+    ${k<=tk?`<button type="button" class="btn sea" data-act="water" data-v="250" aria-label="הוספת כוס מים, 250 מיליליטר">+ כוס מים</button>`:''}
     <button type="button" class="btn soft" data-act="screen" data-v="kitchen">ליומן המטבח</button>
   </details>`;
 }
@@ -484,7 +508,7 @@ ${d.food.length?`<ul class="foods">${d.food.map((f,i)=>editFood===i?`<li class="
   :`<li class="${f.src==='unknown'?'unknown':''}"><div><b>${esc(f.n)}</b>${f.q||f.src==='unknown'?`<small>${f.src==='unknown'?'לא זוהה. אפשר לתקן ידנית':esc(f.q)}</small>`:''}</div><span>${fmt(f.k)} קל׳</span><span>${fmt(f.p)} גר׳ חלבון</span><span class="fbtns"><button class="x" data-act="editfood" data-v="${i}" aria-label="תיקון ${esc(f.n)}">${ic('edit')}</button><button class="x" data-act="delfood" data-v="${i}" aria-label="הסרת ${esc(f.n)}">${ic('x')}</button></span></li>`).join('')}</ul>`:`<p class="empty">${fut?'היום הזה עוד לא הגיע.':'עוד לא נרשם כלום. הרישום הראשון שווה 10 XP.'}</p>`}`;
 }
 function renderBoss(){
-  const ws=weekStart(viewDate),st=weekStats(ws),b=bossFor(ws),hp=Math.round((1-st.frac)*100),vid=!st.beaten;
+  const ws=weekStart(viewDate),st=weekStats(ws),b=bossFor(ws),hp=st.hp,vid=!st.beaten;
   if(!$('#bossFig'))$('#bosscard').innerHTML='<div class="boss"><div id="bossFig"></div><div id="bossTop"></div></div><ul class="ms" id="bossMs"></ul><div id="bossWin"></div>';
   const wk=keyOf(ws),hull=weekHull(ws),[points,gold]=bossReward(hull),dv=st.beaten&&DEFEAT_VIDS.includes(b.id)&&!S.seen[wk]&&!RM;
   const f=$('#bossFig'),fk=b.id+wk+(vid?':v':dv?':dv':':d');
@@ -493,7 +517,7 @@ function renderBoss(){
     const v=f.querySelector('video');if(v&&!RM&&!v.closest('[hidden]')){v.muted=true;v.play().catch(()=>{})}
     if(dv)v.addEventListener('ended',()=>{S.seen[wk]=true;save()},{once:true})}
   $('#bossTop').innerHTML=`<h2>${esc(b.name)}</h2><p>${esc(b.line)}</p>
-<div class="track hp"><i style="width:${hp}%"></i></div><div class="hpline">${st.beaten?`<span>הובס: +${points} XP ו־${gold} זהב</span>`:`<span>הבוס של השבוע. ניצחון שווה ${points} XP ו־${gold} זהב</span><b dir="ltr">${hp}/100 HP</b>`}</div><div class="hull">${hullHTML(hull,st.beaten)}</div>`;
+${battleHealth(hp,wk)}<div class="hpline">${st.beaten?`<span>הובס: +${points} XP ו־${gold} זהב</span>`:`<span>הבוס של השבוע. ניצחון שווה ${points} XP ו־${gold} זהב</span>`}<b dir="ltr">${hp}/100 HP</b></div><div class="hull">${hullHTML(hull,st.beaten)}</div>`;
   $('#bossWin').innerHTML=st.beaten?`<div class="victory captain-victory"><img src="${captainStill('victory')}" alt="הקפטן לאחר הניצחון על הבוס"></div>`:'';
   $('#bossMs').innerHTML=MS.map(m=>{const c=Math.min(st.c[m.id],m.t);return `<li><span>${m.label}</span><div class="track"><i style="width:${c/m.t*100}%"></i></div><b>${st.c[m.id]}/${m.t}</b></li>`}).join('');
 }
@@ -637,7 +661,7 @@ function mateLine(){
   const w=now.getDay();if(w>=5&&!(DD[tk]?.acts||[]).length)return 'חופשת חוף! כדאי לבחור משהו כיפי עם הילדים בתכנון של סוף השבוע.';
   const next=B.find(b=>!d?.done[b.id]&&b.t0>mins);
   if(next)return `הבא על המפה: ${next.title} ב־${hm(next.t0)}.`;
-  return `ל${boss.name} נשארו ${Math.round((1-st.frac)*100)} HP. כל משימה היא עוד פגז.`;
+  return `ל${boss.name} נשארו ${st.hp} HP. כל משימה היא עוד פגז.`;
 }
 function storyFor(k){const i=Math.round(parse(k).getTime()/864e5)%STORIES.length;return STORIES[(i+STORIES.length)%STORIES.length].replace('{g}',advGold(k))}
 function pendingStory(){const tk=keyOf(new Date()),yk=keyOf(addDays(new Date(),-1));return DD[yk]?.closed&&!S.read[tk]?yk:null}
@@ -653,23 +677,33 @@ function completeMission(date,mission,value,source){
   const checkpoint=voyageCheckpoint();
   const completion=mission.id==='workout'&&value==='home'?'home':true;
   recordMission(date,mission.id,completion);
+  const entry=day(key),gold=key===keyOf(new Date())&&GOLD_MISSIONS.includes(mission.id)?5:0;
+  if(gold&&!entry.goldMissions.includes(mission.id))entry.goldMissions.push(mission.id);
   if(mission.id==='workout'&&!day(key).plan)day(key).plan=libPlan(date);
   touch();render();
-  rewardProgress(mission.id,key,point,before,checkpoint);
+  rewardProgress(mission.id,key,point,before,checkpoint,gold);
+  springMission(mission.id);
+  if(!sceneMotion.matches)navigator.vibrate?.(18);
 }
-function rewardProgress(kind,key,point,before,checkpoint){
-  const points=Math.max(0,totals().xp-before);
-  if(key===keyOf(new Date()))reactVoyage(kind,null,null,points,checkpoint);
+function rewardProgress(kind,key,point,before,checkpoint,gold=0){
+  const current=key===keyOf(new Date());
+  const victoryXP=current&&renderedImpact?.won?bossReward(weekHull(weekStart(new Date())))[0]:0;
+  const points=Math.max(0,totals().xp-before-victoryXP);
+  if(current)reactVoyage(kind,null,null,points,checkpoint,null,gold,renderedImpact?.damage||0);
+  if(points||gold)playGameSound('complete');
   if(!activeStation&&!sceneMotion.matches&&points)flyXP({getBoundingClientRect:()=>point},points);
 }
 function flyXP(fromEl,xp){
   if(sceneMotion.matches||!fromEl||!xp)return;
-  const a=fromEl.getBoundingClientRect(),t=$('#lv').getBoundingClientRect();
+  const a=fromEl.getBoundingClientRect(),t=$('#xpbar').parentElement.getBoundingClientRect();
   const el=document.createElement('div');el.className='fly';el.setAttribute('dir','ltr');el.textContent='+'+xp+' XP';document.body.appendChild(el);
-  const x0=a.left+a.width/2,y0=a.top+a.height/2,x1=t.left+t.width/2,y1=t.top+t.height/2;
+  const hp=$('#captainsDeck .deck-boss-hp')?.getBoundingClientRect();
+  const x0=activeScreen==='deck'?Math.min(innerWidth-50,a.left+a.width/2):a.left+a.width/2;
+  const y0=activeScreen==='deck'&&hp?.top>120?Math.min(a.top+a.height/2,hp.top-24):a.top+a.height/2;
+  const x1=t.left+t.width/2,y1=t.top+t.height/2;
   el.style.left=(x0-el.offsetWidth/2)+'px';el.style.top=(y0-el.offsetHeight/2)+'px';
   const dx=x1-x0,dy=y1-y0;
-  el.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:`translate(${dx*.45}px,${dy*.45-60}px) scale(1.15)`,opacity:1,offset:.45},{transform:`translate(${dx}px,${dy}px) scale(.4)`,opacity:.2}],{duration:900,easing:'cubic-bezier(.5,0,.2,1)'}).onfinish=()=>{el.remove();const p=$('#lv').closest('.lv');p.classList.remove('pulse');void p.offsetWidth;p.classList.add('pulse')};
+  el.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:`translate(${dx*.45}px,${dy*.45-60}px) scale(1.15)`,opacity:1,offset:.45},{transform:`translate(${dx}px,${dy}px) scale(.4)`,opacity:.2}],{duration:740,easing:'cubic-bezier(.3,.1,.2,1)'}).onfinish=()=>{el.remove();const p=$('#lv').closest('.lv');p.classList.remove('pulse');void p.offsetWidth;p.classList.add('pulse')};
 }
 function levelUp(lv,rank){
   const o=document.createElement('div');o.className='lvup';o.setAttribute('role','alert');
@@ -683,7 +717,7 @@ function levelUp(lv,rank){
     const ang=Math.PI*2*i/(compactDeck.matches?8:14)+Math.random()*.3,dist=76+Math.random()*78,dx=Math.cos(ang)*dist,dy=Math.sin(ang)*dist;
     b.animate([{transform:'translate(0,0) scale(.3) rotate(0)',opacity:0},{transform:`translate(${dx*.7}px,${dy*.7}px) scale(1) rotate(${i*40}deg)`,opacity:1,offset:.35},{transform:`translate(${dx}px,${dy+120}px) scale(.8) rotate(${i*80}deg)`,opacity:0}],{duration:1600+Math.random()*500,easing:'cubic-bezier(.2,.7,.3,1)',fill:'forwards'})}
 }
-function render(){applyAnchors();const counts=syncCrew(),balance=totals();$('#avatarImg').dataset.hat=S.eq.hat;renderMate();renderTop(balance);renderMode();renderQuests();renderFood();renderWeekend();renderBoss();renderShop(balance);renderGoals();$('#conflict').value=S.set.conflict;renderDeck();renderStudy();renderVoyage();renderCrew(counts);if(activeStation==='crew')renderCrewCabin();if(activeStation==='journal')renderRest();drawMap()}
+function render(impact){applyAnchors();const counts=syncCrew(),balance=totals();$('#avatarImg').dataset.hat=S.eq.hat;renderMate();renderTop(balance);renderMode();renderQuests();renderFood();renderWeekend();renderBoss();renderShop(balance);renderGoals();$('#conflict').value=S.set.conflict;renderDeck();renderStudy();renderVoyage();renderCrew(counts);if(activeStation==='crew')renderCrewCabin();if(activeStation==='journal')renderRest();drawMap();syncBattleFeedback(impact)}
 
 /* ---------- storage ---------- */
 let loadFailed=false,storedSave=null;
@@ -738,7 +772,7 @@ function prepareData(j,strict=true){
   return {S:profile,DD:days};
 }
 function applyPrepared(prepared){
-  cancelAI();S=prepared.S;DD=prepared.DD;clearVoyageTransient();LEDGER=null;loadFailed=false;
+  cancelAI();S=prepared.S;DD=prepared.DD;resetBattleFeedback();clearVoyageTransient();LEDGER=null;loadFailed=false;
 }
 function applyData(j,strict=true){applyPrepared(prepareData(j,strict))}
 
@@ -748,6 +782,8 @@ function exportData(){const blob=new Blob([loadFailed?(localStorage.getItem(LS)|
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act,v=t.dataset.v,k=keyOf(viewDate);
+  if(a==='gameaudio'){toggleGameSound(t);return}
+  if(a==='mapday'){showMapDay(v,t);return}
   if(a==='screen'){screenRoute(v,true,t.dataset.panel);return}
   if(a==='screenpanel'){selectScreenPanel(t);syncScreenVideo();return}
   if(a==='decktap'){
@@ -791,6 +827,7 @@ document.addEventListener('click',e=>{
     const d=day(k),was=goals(d).w;
     const before=totals().xp,checkpoint=voyageCheckpoint(),point=t.getBoundingClientRect();
     d.water=bounded(d.water+(+v),20000);touch();render();
+    if(t.closest('#taskNutrition'))$('#taskNutrition [data-act=water]')?.focus({preventScroll:true});
     if(!was&&goals(d).w)rewardProgress('water',k,point,before,checkpoint);
     return;
   }
@@ -857,7 +894,7 @@ document.addEventListener('click',e=>{
     return;
   }
   if(a==='reset'){if(!pendingReset){pendingReset=true;t.textContent='לחיצה נוספת תמחק את כל ההתקדמות (ההגדרות והמפתח נשארים)';return}
-    pendingReset=false;cancelAI();loadFailed=false;const cfg=S.cfg;S=fresh();S.cfg=cfg;DD={};clearVoyageTransient();shipFrac=0;touch();render();t.textContent='איפוס כל ההתקדמות'}
+    pendingReset=false;cancelAI();loadFailed=false;const cfg=S.cfg;S=fresh();S.cfg=cfg;DD={};resetBattleFeedback();clearVoyageTransient();shipFrac=0;touch();render();t.textContent='איפוס כל ההתקדמות'}
 });
 document.addEventListener('submit',e=>{
   if(e.target.id==='academyDrill'){e.preventDefault();submitAcademy(e.target);return}

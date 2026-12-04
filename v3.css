@@ -213,3 +213,92 @@ body .lvup .bit{width:24px;height:24px}
   position:absolute;inset-inline-start:0;bottom:2px;object-fit:contain;
   filter:var(--clay-art-tone) var(--clay-light);transform-origin:center 86%
 }
+
+/* Shared combat feedback, with a compositor-friendly HP fill. */
+.battle-health{
+  position:relative;width:100%;height:8px;overflow:hidden;border-radius:99px;
+  background:#302421;border:1px solid #a76a53;box-shadow:inset 0 2px 3px #110b07
+}
+.battle-health progress{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0}
+.battle-health i{
+  display:block;width:100%;height:100%;transform:scaleX(var(--hp));
+  transform-origin:left;border-radius:inherit;background:linear-gradient(#ffad92,#aa4436)
+}
+.deck-boss-hp .battle-health{height:6px}
+.voyage-battle{position:relative;isolation:isolate;padding:12px 8px 10px}
+.voyage-battle[data-hp-phase="1"]{background:radial-gradient(ellipse at 50% 70%,#8c634b,#4a342f 63%,#302929)}
+.voyage-battle[data-hp-phase="2"]{background:radial-gradient(ellipse at 50% 70%,#765a87,#3e2c52 63%,#272537)}
+.arena-phase{display:grid;justify-items:center;gap:3px;font-size:.79rem}
+.arena-phase strong{font-size:.91rem}
+.arena-phase span,.arena-health{max-width:min(100%,330px)}
+.arena-health{width:100%;display:grid;gap:4px;font-weight:800;font-size:.79rem}
+.arena-team,.arena-victory{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:7px 12px;
+  padding:9px 8px;border-radius:12px
+}
+.arena-team p{margin:0;font-size:.8rem;color:var(--deck-muted)}
+.arena-victory{background:#3b553e;color:#fff1c8;border:1px solid #b89c59;text-align:start}
+.arena-victory strong,.arena-victory span{display:block}
+.arena-victory span{font-size:.86rem}
+#combatNotice{
+  position:fixed;z-index:11;inset-inline:12px;bottom:calc(78px + env(safe-area-inset-bottom));
+  width:min(calc(100% - 24px),360px);margin-inline:auto;pointer-events:none
+}
+#bossFig{position:relative}
+.battle-damage{
+  position:absolute;z-index:8;top:32%;left:53%;pointer-events:none;white-space:nowrap;
+  font:800 clamp(1rem,4vw,1.35rem)/1.2 var(--f-ui);color:#fff3dd;
+  padding:3px 8px;border-radius:8px;background:#752e28;text-shadow:0 1px 2px #39190f
+}
+.battle-impact-flash{
+  position:absolute;z-index:7;inset:17% 3% 12%;pointer-events:none;opacity:0;
+  background:radial-gradient(ellipse at 61% 52%,#fff1d9c4, #fc6e5054 29%,transparent 57%)
+}
+.mission-earnings{display:grid!important;gap:4px;justify-items:center}
+.earned-gold{font-size:.75rem;color:var(--deck-highlight);font-weight:800;white-space:nowrap}
+.game-audio{justify-self:start}
+.game-dialog{
+  width:min(calc(100% - 28px),410px);max-height:85dvh;padding:16px;
+  background:var(--deck-paper);color:var(--deck-ink);
+  border:1px solid var(--deck-rim);border-radius:18px;box-shadow:var(--shadow)
+}
+.game-dialog::backdrop{background:#081c1caa}
+.game-dialog h2{margin:0 0 8px;font-size:1.25rem}
+.game-dialog form{display:flex;justify-content:center;margin-top:12px}
+.treasure-reveal{text-align:center}
+.treasure-reveal-art{
+  position:relative;display:grid;place-items:end center;width:min(100%,224px);height:112px;
+  margin:3px auto 12px;border-radius:12px;
+  background:linear-gradient(transparent 55%,#1c2422a6),url("assets/deck/treasure-hold.webp") center 61% / cover
+}
+.treasure-reveal-art img{display:block;object-fit:contain}
+.treasure-reveal p{margin:0;font-size:.87rem}
+.celebration-burst{
+  position:absolute;inset:0;z-index:9;display:grid;place-items:center;pointer-events:none
+}
+.celebration-burst i{
+  grid-area:1/1;width:7px;height:10px;border-radius:2px;background:#ffc96b;
+  animation:reward-spark .8s cubic-bezier(.14,.65,.35,1) both
+}
+.celebration-burst i:nth-child(3n){background:#fff5c3}
+.celebration-burst i:nth-child(3n + 1){background:#ff896d}
+.map-day-tasks{list-style:none;padding:0;margin:0}
+.map-day-tasks li{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:8px 0;border-bottom:1px solid var(--deck-rim);font-size:.86rem
+}
+.map-day-tasks b{flex:none;font-size:.76rem;color:var(--deck-highlight)}
+@media(prefers-reduced-motion:no-preference){
+  .treasure-reveal-art img{animation:treasure-lift .65s cubic-bezier(.19,.8,.24,1) both}
+  @keyframes treasure-lift{
+    0%{transform:translateY(20px) scale(.52);opacity:0}
+    60%{transform:translateY(-18px) scale(1.1);opacity:1}
+    100%{transform:translateY(-10px) scale(1);opacity:1}
+  }
+  @keyframes reward-spark{
+    0%{transform:scale(.25);opacity:0}
+    20%{opacity:1}
+    100%{transform:translate(var(--x),var(--y)) rotate(146deg) scale(.8);opacity:0}
+  }
+}
+.earned-damage{font-size:.72rem;font-weight:800;color:var(--deck-ink);white-space:nowrap}

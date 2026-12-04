@@ -1,5 +1,5 @@
 /* Keep REVISION aligned with the script and stylesheet URLs in index.html. */
-const REVISION=34;
+const REVISION=35;
 const VERSION='v'+REVISION+'-voyage-polish';
 const CACHE='voyage-log-'+VERSION;
 const SCENES=['storm','dusk','waves'];
@@ -10,7 +10,7 @@ const SCENE_ART=SCENES.flatMap(scene=>[
   `assets/cinematic/sea-${scene}.webp`,
   ...SCENE_ACTORS.map(actor=>`assets/cinematic/${actor}-${scene}.webp`)
 ]);
-const SHELL=['app.js','crew.js','deck.js','deck.css','assets/cinematic/duel-effects.css','study-content.js','study.js','v3.js','v3.css','adventure.js','academy.js','inspiration.js'];
+const SHELL=['game-feel.js','app.js','crew.js','deck.js','deck.css','assets/cinematic/duel-effects.css','study-content.js','study.js','v3.js','v3.css','adventure.js','academy.js','inspiration.js'];
 const CORE=[
   './',
   'index.html',
