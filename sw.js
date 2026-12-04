@@ -1,5 +1,5 @@
 /* Keep REVISION aligned with the script and stylesheet URLs in index.html. */
-const REVISION=37;
+const REVISION=38;
 const VERSION='v'+REVISION+'-voyage-polish';
 const CACHE='voyage-log-'+VERSION;
 const CREW_ACTORS=['legacy','zoro','luffy','nami','sanji','chopper','usopp','robin','vivi'];
@@ -21,7 +21,7 @@ const CORE=[
   'assets/deck/weekly-arabic.webp','assets/deck/weekly-studio.webp','assets/deck/weekly-family.webp',
   'assets/deck/weekly-kids.webp','assets/deck/weekly-goal.webp',
   'assets/crew/luffy.webp','assets/crew/zoro.webp','assets/crew/nami.webp','assets/crew/sanji.webp','assets/crew/chopper.webp','assets/crew/usopp.webp','assets/crew/robin.webp','assets/crew/vivi.webp',
-  'manifest.webmanifest',
+  'manifest.webmanifest?v='+REVISION,
   'assets/boss-doomscroll-poster.jpg',
   'assets/boss-doomscroll.mp4',
   'assets/boss-kraken-defeat-end.jpg',
@@ -82,10 +82,10 @@ const CORE=[
   'assets/img/ship-drift.webp',
   'assets/img/ship-hull-midnight.webp',
   'assets/img/ship-midnight.webp',
-  'assets/icons/apple-touch-icon.png',
-  'assets/icons/icon-192.png',
-  'assets/icons/icon-512.png',
-  'assets/icons/icon-maskable-512.png'
+  'assets/icons/apple-touch-icon.png?v='+REVISION,
+  'assets/icons/icon-192.png?v='+REVISION,
+  'assets/icons/icon-512.png?v='+REVISION,
+  'assets/icons/icon-maskable-512.png?v='+REVISION
 ];
 self.addEventListener('install',event=>{
   // A new version must fetch its own shell even if the old files have a fresh HTTP cache entry.
