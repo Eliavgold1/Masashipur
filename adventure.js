@@ -31,6 +31,7 @@ function openStation(id){
   if(id==='world'&&activeStation!==id)worldIsland='';
   clearVoyageReaction();
   activeStation=id;
+  dialog.querySelector('[data-act=stationclose]').setAttribute('aria-label',id==='news'?'חזרה לאקדמיה':'חזרה לסיפון');
   $('#deckStationTitle').textContent=STATIONS[id];
   if(['academy','news','inspiration'].includes(id))renderStudy();
   if(['world','battle','mentor'].includes(id))renderVoyage();
@@ -62,6 +63,7 @@ function openStation(id){
 function closeStation(restore=true){
   const dialog=$('#deckStation');
   if(!dialog?.open)return;
+  if(restore&&activeStation==='news'){openStation('academy');return}
   activeStation='';
   stationTransition?.cancel();
   stopCaptainMotion($('#stationCaptain'));
@@ -176,6 +178,51 @@ function crewBond(member){
   return {days,rank};
 }
 
+function friendshipDays(days){
+  return days===1?'יום חברות אחד':fmt(days)+' ימי חברות';
+}
+
+function crewBondMeter(member){
+  if(!S.crew.recruited[member.id])return '';
+  const {days,rank}=crewBond(member),level=BOND_LEVELS[rank],next=BOND_LEVELS[rank+1];
+  return `<div class="crew-bond-meter">
+    <div><strong>${level.label}</strong><span>${friendshipDays(days)}</span></div>
+    ${next?`<progress max="${next.days-level.days}" value="${days-level.days}" aria-label="התקדמות לדרגת ${next.label}"></progress>
+      <small>עוד ${friendshipDays(next.days-days)} לדרגת ${next.label}</small>`:
+      '<small>הגעת לדרגת החברות הגבוהה ביותר.</small>'}
+  </div>`;
+}
+
+function openCrewDetails(id,opener){
+  const member=CREW.find(crew=>crew.id===id),dialog=$('#crewDetails');
+  if(!member||dialog.open)return;
+  const unlocked=!!S.crew.unlocked[id],recruited=!!S.crew.recruited[id];
+  const count=Math.min(member.target,crewAchievements()[member.category]||0);
+  const [challenge,treasure]=CREW_MISSIONS[id];
+  const benefits=['גישה ליכולת וקיצור הדרך','תגובות אישיות','סיפור אישי מהסיפון',
+    `משימה אישית: ${challenge}. פריט לאוסף: ${treasure}`,'דיאלוג מיוחד'];
+  dialog.innerHTML=`<div class="crew-details-heading"><img src="${crewImage(member)}" alt="">
+    <div><h2 id="crewDetailsTitle">${esc(crewName(member))}</h2><p>${member.role}</p></div></div>
+    <p><strong>יכולת</strong> · ${member.ability}</p>
+    <p>${member.line}</p>
+    ${recruited?crewBondMeter(member):
+      `<p><strong>${unlocked?'מוכן לגיוס':'דרישת גיוס'}</strong> · ${member.requirement}</p>
+      ${unlocked?'<p>אפשר לגייס את הדמות מהכרטיס שלה במספנה.</p>':
+        `<progress max="${member.target}" value="${count}" aria-label="התקדמות לגיוס"></progress>
+          <p>${count} מתוך ${member.target} · נותרו ${member.target-count}</p>`}`}
+    <p class="sub">אחרי הגיוס, יום עם התקדמות נספר לקצין הראשון. אפשר לצבור עם הדמות יום חברות גם כש${challenge.replace(' בשני ימים שונים','')}, עד יום חברות אחד ליום.</p>
+    <ol class="crew-benefits">${BOND_LEVELS.map((level,index)=>`<li>
+      <strong>${level.label} · ${friendshipDays(level.days)}</strong><span>${benefits[index]}</span></li>`).join('')}</ol>
+    <form method="dialog"><button class="btn sea" type="submit">חזרה לצוות</button></form>`;
+  dialog.addEventListener('close',()=>{
+    const button=opener.isConnected?opener:$('#crewRoster [data-act=crewdetails][data-v="'+id+'"]');
+    button?.focus({preventScroll:true});
+  },{once:true});
+  dialog.showModal();
+  if(unlocked)playGameSound('tap');
+  else lockedFeedback(opener);
+}
+
 function renderCrewCabin(){
   const host=$('#crewCabin');
   if(!host)return;
@@ -192,7 +239,7 @@ function renderCrewCabin(){
     ${recruited&&rank>=1?`<button type="button" class="cabin-portrait cabin-reaction" data-act="adventurecheer" data-v="${member.id}" aria-label="תגובה של ${esc(crewName(member))}">${portrait}</button>`:`<div class="cabin-portrait">${portrait}</div>`}
     <div><h3>${esc(crewName(member))}</h3><p>${member.role}</p>
     <ol class="bond-levels" aria-label="דרגות החברות">${BOND_LEVELS.map((level,i)=>`<li ${i===rank?'aria-current="step"':''}>${level.label}<small>${level.days}</small></li>`).join('')}</ol>
-    <p class="sub">${recruited?`${days} ימי חברות`:`לגיוס · ${member.requirement}`}</p>
+    <p class="sub">${recruited?friendshipDays(days):`לגיוס · ${member.requirement}`}</p>
     <p>${member.line}</p>
     ${recruited&&rank>=2?`<details><summary>סיפור מהסיפון</summary><p>${CREW_STORIES[member.id]}</p></details>`:''}
     ${recruited&&rank>=3?`<p><strong>משימה אישית</strong> · ${challenge}</p>
@@ -225,6 +272,7 @@ function adventureAction(action,target){
       }
     }
   }
+  if(action==='adventurenextchapter')chooseInspirationDay((inspirationDay??new Date().getDay())+1,true);
   if(action==='adventurechapter')chooseInspirationDay(Number(id));
   if(action==='adventureisland'&&ISLANDS.some(island=>island.id===id)){
     worldIsland=id;renderVoyage();

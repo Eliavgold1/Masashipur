@@ -27,16 +27,13 @@ html{scroll-padding-block-end:calc(72px + env(safe-area-inset-bottom))}
 .settings-reset{margin-block-start:16px}
 .settings-reset summary{min-height:44px;align-content:center}
 .settings-reset button{margin-block-start:6px}
-.equipped-items{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;margin:0 0 14px}
-.equipped-items img{width:40px;height:40px;object-fit:contain;border-radius:8px;background:var(--card-2)}
-.equipped-items span{display:flex;align-items:center;gap:6px;font-size:.85rem}
 #shipEquipment .items:has(>.item:only-of-type){grid-template-columns:minmax(0,1fr)}
 #shipEquipment .item:only-of-type{
   display:grid;grid-template-columns:minmax(64px,1fr) minmax(0,1.7fr);gap:6px 14px;align-items:start
 }
-#shipEquipment .item:only-of-type>.pv{grid-area:1/1/span 3/2;margin:0}
-#shipEquipment .item:only-of-type>:is(h3,p,.stock){grid-column:2;margin:0}
-#shipEquipment .item:only-of-type>.btn{grid-column:1/-1;margin-block-start:4px}
+#shipEquipment .item:only-of-type>.pv{grid-area:1/1/span 4/2;margin:0}
+#shipEquipment .item:only-of-type>:is(h3,p,.stock,.shop-price){grid-column:2;margin:0}
+#shipEquipment .item:only-of-type>:is(.btn,.shop-locked-note){grid-column:1/-1}
 #taskNutrition{margin-block-start:12px}
 #taskNutrition summary{min-height:44px;align-content:center}
 #taskNutrition>.btn{margin-block-start:8px}
@@ -271,7 +268,7 @@ body[data-active-screen=deck] .study-answers [data-correct=true]{
 @media(max-width:620px){.deck-study{margin-inline:12px;border-radius:19px}.study-grid{grid-template-columns:1fr;gap:12px}}
 
 /* Chrome, portraits and equipment share the same light. */
-:is(.crew-card,.recruit-event,.avatar,.face,.cabin-portrait,.cabin-roster,.reaction-portrait,.voyage-battle,.equipped-items,.pv) img,
+:is(.crew-card,.recruit-event,.avatar,.face,.cabin-portrait,.cabin-roster,.reaction-portrait,.voyage-battle,.pv) img,
 #map image{filter:var(--clay-art-tone) var(--clay-light)}
 .bossvid :is(video,img),.fig>video{filter:var(--clay-art-tone)}
 
@@ -542,4 +539,96 @@ body .lvup .lvup-captain{width:46px;height:60px;grid-column:3;grid-row:1/3}
 }
 body[data-active-screen=deck] #deckVoyageReaction[data-earnings]{
   top:calc(108px + env(safe-area-inset-top));bottom:auto
+}
+
+/* Galley targets remain legible above a filled meter. */
+#food .mt{position:relative;padding-block:2px 4px}
+#food .mbar{height:18px;background:var(--deck-sand)}
+#food .mbar .z{
+  z-index:2;inset-inline-start:var(--target);
+  background:repeating-linear-gradient(135deg,#e5f9c86e 0 3px,#38a67044 3px 6px)
+}
+#food .mbar .f{width:100%;transform:scaleX(var(--fill));transform-origin:right;z-index:1}
+#food .mbar::after{
+  content:"";position:absolute;z-index:3;inset-block:0;inset-inline-start:var(--target);
+  border-inline-start:2px dashed light-dark(#2d6a4e,#b3e4ac);pointer-events:none
+}
+.meter-scale{
+  position:relative;height:15px;color:var(--deck-muted);font-size:.69rem;font-weight:700
+}
+.meter-target{position:absolute;inset-inline-start:var(--target);translate:45% 0;white-space:nowrap}
+#food .mt[data-in-range=true] .note{color:var(--ok);font-weight:750}
+.nutrition-feedback{
+  margin:8px 0 0;color:var(--deck-highlight);font-size:.85rem;font-weight:800
+}
+.nutrition-feedback:empty,.shop-locked-note:empty{display:none}
+.water-float{
+  position:absolute;z-index:5;inset-inline-end:7px;inset-block-start:-9px;
+  background:#14596b;color:#fffbeb;border:1px solid #7cd0d7;border-radius:999px;
+  padding:3px 8px;font-weight:800;font-size:.76rem;pointer-events:none
+}
+.water-glint{
+  position:absolute;inset-block:0;inset-inline-start:0;z-index:4;width:34%;
+  background:linear-gradient(100deg,transparent,#d7fcffba,transparent);pointer-events:none
+}
+
+/* Use the same clay gear art for the active outfit and temporary fitting. */
+.shop-showcase{
+  margin-block-end:14px;border:1px solid var(--deck-rim);border-radius:17px;overflow:hidden;
+  background:var(--deck-sand)
+}
+.shop-stage{
+  display:grid;grid-template-columns:1fr 1fr;align-items:end;justify-items:center;overflow:hidden;
+  height:clamp(142px,37vw,215px);padding:3px 10px 0;
+  background:radial-gradient(ellipse at 62% 54%,#8c765b,transparent 57%),
+    linear-gradient(#214e4d,#173738)
+}
+.shop-stage>img,.shop-stage>svg{height:100%;width:100%;min-height:0;object-fit:contain;object-position:center bottom}
+.shop-stage>img{filter:drop-shadow(0 4px 8px #142423);align-self:end}
+.shop-stage-caption{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 12px;padding:7px 10px}
+.shop-stage-caption div{display:grid;gap:2px}
+.shop-stage-caption span{font-size:.82rem;color:var(--deck-muted)}
+.shop-stage-caption button{font-size:.78rem}
+.shop-item-preview{
+  position:relative;display:block;padding:0;border:1px solid transparent;cursor:pointer;
+  -webkit-tap-highlight-color:transparent
+}
+#shipEquipment .pv img{display:block;height:100%;max-height:100%;margin-inline:auto;padding:3px}
+.shop-item-preview[aria-pressed=true]{border-color:#d59844;box-shadow:inset 0 0 0 1px #ffe193}
+.shop-item-preview span{
+  position:absolute;inset-inline-end:4px;inset-block-end:4px;padding:3px 7px;border-radius:9px;
+  background:#133a3b;color:#ffedc6;font-size:.67rem;font-weight:800
+}
+.shop-price,.shop-equipped{font-size:.81rem;font-weight:800;color:var(--deck-ink)}
+.shop-equipped{color:var(--ok);padding-block:4px}
+.shop-locked-note{
+  color:var(--deck-ink);font-size:.79rem;padding:6px;background:var(--deck-paper);
+  border-inline-start:3px solid var(--deck-highlight);border-radius:5px
+}
+#shipEquipment .item .btn{min-height:44px}
+
+/* The portrait and card surface open details, with recruit actions above the hit area. */
+.crew-card{position:relative}
+.crew-details-button{
+  font:inherit;color:inherit;background:transparent;border:0;padding:2px 0;min-height:44px;text-align:start;
+  -webkit-tap-highlight-color:transparent
+}
+.crew-details-button::after{content:"";position:absolute;inset:0;border-radius:22px;cursor:pointer}
+.crew-details-button:focus-visible{outline:none}
+.crew-details-button:focus-visible::after{outline:3px solid light-dark(#064e61,#ffd76c);outline-offset:2px}
+.crew-card .btn{position:relative;z-index:1}
+.crew-card .crew-state{font-size:.79rem;color:var(--deck-muted);font-weight:700}
+.crew-bond-meter{display:grid;gap:4px;margin-block:7px 10px}
+.crew-bond-meter>div{display:flex;justify-content:space-between;flex-wrap:wrap;gap:5px;font-size:.78rem}
+.crew-bond-meter progress,.crew-details progress{width:100%;accent-color:var(--sea)}
+.crew-bond-meter small{color:var(--deck-muted)}
+.crew-details-heading{display:flex;align-items:center;gap:12px}
+.crew-details-heading img{width:66px;height:72px;object-fit:contain}
+.crew-details-heading h2,.crew-details-heading p{margin:0}
+.crew-benefits{margin:9px 0;padding-inline-start:20px;font-size:.86rem}
+.crew-benefits li{padding-block:4px}
+.crew-benefits span{display:block;color:var(--deck-muted)}
+@media(max-width:420px){
+  .earned-damage{white-space:normal}
+  .shop-stage-caption{padding-inline:8px}
 }

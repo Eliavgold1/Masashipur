@@ -10,6 +10,12 @@ const ISLANDS = [
   {id:'horizon',name:'אופק המצפן',art:'island-wed',treasure:'מצפן האופק',goals:{days:60,steps:12},story:'נאמי קוראת את המצפן ומוצאת עליו את המסלול שעשית, אי אחרי אי. עכשיו אפשר להביט אחורה על הדרך כולה.',next:'כל האיים והאוצרות נשמרים במפה. קרב חדש מחכה מדי שבוע.'}
 ];
 
+const TREASURE_XP=20;
+
+function treasureXP(today){
+  return TREASURE_XP*Object.keys(S.voyage.treasureRewards).filter(id=>S.voyage.treasures[id]<=today).length;
+}
+
 const WORLD_GOALS={
   missions:['משימות שהושלמו','tasks','למשימות היום'],
   quiz:['תרגיל ערבית מוצלח','academy','לתרגול עם רובין'],
@@ -80,11 +86,12 @@ const MENTOR_FOCUS = {
 };
 
 function normVoyage(raw){
-  const voyages={treasures:{},insights:{},battles:{},crewQuests:{},academy:normAcademy(raw?.academy),mentorFocus:'next'};
+  const voyages={treasures:{},treasureRewards:{},arabicTutorState:normTutor(raw?.arabicTutorState),insights:{},battles:{},crewQuests:{},academy:normAcademy(raw?.academy),mentorFocus:'next'};
   for(const island of ISLANDS){
     const date=raw?.treasures?.[island.id];
     if(!date||!isDate(date))break;
     voyages.treasures[island.id]=date;
+    if(raw?.treasureRewards?.[island.id]===true)voyages.treasureRewards[island.id]=true;
   }
   for(const [key,note] of Object.entries(raw?.insights||{})){
     if(isDate(key)&&parse(key).getDay()===0&&typeof note==='string'&&note.trim()){
@@ -254,7 +261,7 @@ function renderVoyage(){
   const markup='<div data-station-room="world"><h3 id="voyageTitle" tabindex="-1">מסע בין האיים</h3>'+progress+'</div>'+
     '<article class="study-card" data-station-room="battle">'+studyCardHeading('assets/img/icon-streak.webp','קרב השבוע','','voyageBattleTitle')+battleMarkup(battleWeek,stats)+'</article>'+
     '<article class="study-card" data-station-room="mentor">'+studyCardHeading(crewImage(member),'שיחה עם '+esc(crewName(member)))+
-    '<p class="sub">'+(S.crew.friendship[member.id]||0)+' ימי חברות</p>'+
+    '<p class="sub">'+friendshipDays(crewBond(member).days)+'</p>'+
     '<div class="study-actions"><button type="button" class="deck-action" id="voyageTalk" data-act="v3talk">לדבר עם הקצין הראשון</button>'+
     '<button type="button" class="deck-action deck-action-soft" data-act="station" data-v="crew">צוות הספינה</button></div>'+
     '<p class="study-inset voyage-line" id="voyageDialogue">'+esc(voyageDialogue?.id===member.id?voyageDialogue.line:'')+'</p>'+
@@ -294,6 +301,7 @@ function clearVoyageTransient(){
   clearVoyageReaction();
   voyageInsightDraft=null;
   clearAcademyTransient();
+  clearTutorTransient();
   inspirationDay=null;
   retryTranslation=false;
   studyDay='';
@@ -348,10 +356,11 @@ function reactVoyage(kind,id,result,points=0,checkpoint=null,speaker=null,gold=0
     const portrait=sceneMotion.matches?crewImage(member):`assets/reactions/${member.id}.webp`;
     status.innerHTML=`<span class="reaction-portrait" data-portrait="${member.id}"><img width="48" height="52" src="${portrait}" alt=""></span><div role="status"><strong>${esc(crewName(member))}</strong>
       <span>${esc(line)}</span>${next?`<small>${next.text}</small>`:''}</div>
-      ${points||gold||damage?`<span class="mission-earnings">${points?`<bdi class="earned-xp">+${fmt(points)} XP</bdi>`:''}${gold?`<bdi class="earned-gold">+${gold} זהב</bdi>`:''}${damage?`<bdi class="earned-damage" dir="ltr" aria-label="נזק לבוס: ${damage} נקודות חיים">−${damage} HP</bdi>`:''}</span>`:''}
+      ${points||gold||damage?`<span class="mission-earnings">${points?`<bdi class="earned-xp">+${fmt(points)} XP</bdi>`:''}${gold?`<bdi class="earned-gold">+${gold} זהב</bdi>`:''}${damage?`<span class="earned-damage"><bdi dir="ltr">${damage}</bdi> נזק לבוס</span>`:''}</span>`:''}
       ${next&&activeStation!=='world'?`<button type="button" class="reaction-link" data-act="adventurefollow" data-v="${next.destination}">${next.label}</button>`:''}`;
     status.querySelector('img').addEventListener('error',event=>{event.target.src=crewImage(member)},{once:true});
     status.hidden=false;
+    status.dataset.rewardKind=kind;
     status.toggleAttribute('data-earnings',points>0||gold>0);
     if(!activeStation)reactionTimer=setTimeout(()=>{
       if(!status.contains(document.activeElement))clearVoyageReaction();
@@ -378,10 +387,13 @@ function voyageAction(action,target){
   const island=ISLANDS[index],today=keyOf(new Date());
   if(S.voyage.treasures[island.id]||(index&&!S.voyage.treasures[ISLANDS[index-1].id])||!islandReady(island,voyageProgress(today,Object.hasOwn(island.goals,'boss'))))return;
   worldIsland=island.id;
+  const before=totals();
   S.voyage.treasures[island.id]=today;
-  if(!save()){delete S.voyage.treasures[island.id];return}
-  renderVoyage();
-  showTreasureReward(island);
+  S.voyage.treasureRewards[island.id]=true;
+  if(!save()){delete S.voyage.treasures[island.id];delete S.voyage.treasureRewards[island.id];return}
+  const after=totals();
+  renderTop(after);renderVoyage();
+  showTreasureReward(island,{xp:after.xp-before.xp,gold:after.gold-before.gold});
 }
 
 function localMentor(focus){
@@ -439,15 +451,21 @@ function inspirationMarkup(date){
 function saveVoyageInsight(form){
   const text=form.elements.insight.value.trim().slice(0,400);
   if(!text)return;
-  const week=keyOf(weekStart(new Date()));
-  const first=!S.voyage.insights[week];
-  const checkpoint=first?voyageCheckpoint():null;
+  const date=new Date(),today=keyOf(date),week=keyOf(weekStart(date));
+  const previous=S.voyage.insights[week],entry=day(today),done=entry.done.quote,checkpoint=voyageCheckpoint();
+  const before=totals().xp;
   S.voyage.insights[week]=text;
+  if(!done)recordMission(date,'quote',true);
+  if(!save()){
+    if(previous===undefined)delete S.voyage.insights[week];else S.voyage.insights[week]=previous;
+    if(done===undefined)delete entry.done.quote;else entry.done.quote=done;
+    $('#voyageInsightStatus').textContent='השמירה לא הצליחה. הטקסט עדיין זמין לעריכה.';
+    return;
+  }
   voyageInsightDraft=null;
-  save();
-  renderStudy();
-  if(first)reactVoyage('quote',null,null,0,checkpoint);
-  $('#voyageInsightStatus').textContent='התובנה נשמרה בספרייה.';
+  render();
+  if(!previous||!done)reactVoyage('quote',null,null,totals().xp-before,checkpoint);
+  $('#voyageInsightStatus').textContent='התובנה נשמרה בספרייה.'+(!done?' משימת ציטוט הבוקר הושלמה.':'');
 }
 
 function academyReview(today,ids){

@@ -302,3 +302,64 @@ body .lvup .bit{width:24px;height:24px}
   }
 }
 .earned-damage{font-size:.72rem;font-weight:800;color:var(--deck-ink);white-space:nowrap}
+
+/* Robin's lesson flow and tutor share the study room's clay surfaces. */
+.learning-nav{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.learning-nav [aria-pressed=true]:not([data-act=gameaudio]){
+  color:var(--scene-text);background:#215b5b;border-color:#3e7873
+}
+.learning-nav [data-act=gameaudio]{margin-inline-start:auto;font-size:.8rem}
+.learning-progress{display:grid;grid-template-columns:1fr auto;gap:5px 10px;align-items:center}
+.learning-progress label{grid-column:1/-1;color:var(--deck-muted)}
+.learning-progress bdi{color:var(--deck-ink);font-weight:800}
+.learning-progress progress{
+  grid-column:1/-1;width:100%;height:9px;border:none;border-radius:16px;overflow:hidden;
+  color:var(--deck-progress);background:var(--deck-sand);accent-color:var(--deck-progress)
+}
+.learning-progress progress::-webkit-progress-bar{background:var(--deck-sand);box-shadow:inset 0 1px 3px #0a302b40}
+.learning-progress progress::-webkit-progress-value{background:linear-gradient(#65bca0,#347d70);border-radius:inherit}
+.learning-progress progress::-moz-progress-bar{background:linear-gradient(#65bca0,#347d70);border-radius:inherit}
+.learning-primary{min-height:46px;justify-self:start}
+.learning-check{color:light-dark(#116342,#91e2ad);font-weight:900}
+.deck-station [data-learning-result=correct]{
+  color:#0d452e;background:#dcefe0;border:1px solid #568a68;box-shadow:inset 0 1px 0 #fff9;opacity:1
+}
+.deck-station [data-learning-result=correct] .learning-check{color:#176841}
+.deck-station [data-learning-result=wrong]{
+  color:#702e2a;background:#fae4df;border:1px solid #b66f62
+}
+.learning-summary{text-align:center;overflow:visible}
+.learning-medal{
+  width:84px;height:84px;position:relative;display:grid;place-items:center;margin:0 auto 12px;
+  border-radius:50%;background:radial-gradient(circle,#ffe3a7,#996944);box-shadow:inset 0 1px 1px #ffeab8,0 6px 13px #4c2f2740
+}
+.learning-medal img{object-fit:contain;border-radius:50%}
+.learning-word-count{position:relative;line-height:1.4;color:var(--deck-muted);font-size:.87rem}
+.learning-word-count bdi{color:var(--deck-ink);font-weight:800}
+.learning-xp{
+  position:absolute;z-index:3;inset-inline-end:4px;inset-block-start:-4px;border-radius:12px;padding:3px 9px;
+  color:#392311;background:#ffe5a5;border:1px solid #a87744;font-size:.84rem;font-weight:850;pointer-events:none
+}
+.treasure-reveal .learning-reward{display:flex;gap:10px;justify-content:center;margin-block-start:10px}
+.learning-reward>*{background:var(--deck-sand);color:var(--deck-highlight);border-radius:14px;padding:3px 10px;font-weight:800}
+.tutor-progress{margin-bottom:3px}
+.tutor-progress label{grid-column:2;grid-row:1;font-size:.81rem}
+.tutor-progress small{color:var(--deck-muted)}
+.tutor-practice,.tutor-practice form{display:grid;align-content:start;gap:8px;min-width:0}
+.tutor-practice .study-actions{display:flex;flex-wrap:wrap;margin:0}
+.tutor-practice textarea{font-size:1rem;margin:0}
+.tutor-bank{display:flex;flex-wrap:wrap;gap:5px}
+.tutor-bank .deck-action{min-height:44px;padding-inline:13px}
+.tutor-status:not(:empty){position:relative;padding:7px 10px;border-radius:10px}
+.tutor-status:empty{display:none}
+.tutor-connection{display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding-block-start:7px;border-block-start:1px solid var(--deck-rim)}
+@media(prefers-reduced-motion:no-preference){
+  .learning-xp{animation:learning-xp-rise 1.15s ease-out both}
+  @keyframes learning-xp-rise{
+    0%{transform:translateY(10px) scale(.88);opacity:0}
+    18%,62%{opacity:1}
+    100%{transform:translateY(-23px) scale(1);opacity:0}
+  }
+}
+
+.tutor-speech-status:empty{display:none}

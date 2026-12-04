@@ -7,9 +7,9 @@
 <title>יומן מסע</title>
 <meta name="description" content="יומן התפתחות אישית במשחק: משימות יומיות, תזונה, אימונים ובוסים שבועיים.">
 <meta name="theme-color" content="#174c50">
-<link rel="manifest" href="manifest.webmanifest?v=38">
-<link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png?v=38">
-<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png?v=38">
+<link rel="manifest" href="manifest.webmanifest?v=42">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png?v=42">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png?v=42">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="יומן מסע">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -78,7 +78,7 @@ button:disabled{cursor:default}
 .stats{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .lv{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 60% 30%,#ffe08a,var(--sun) 55%,var(--sun-d));color:#4a2a0c;font:700 18px var(--f-display);box-shadow:inset 0 -3px 0 rgba(0,0,0,.14)}
 .track{height:12px;border-radius:99px;background:var(--card-2);box-shadow:inset 0 2px 3px rgba(0,0,0,.14);overflow:hidden}
-.track>i{display:block;height:100%;border-radius:99px;background:linear-gradient(180deg,#ffd970,var(--sun-d));box-shadow:inset 0 2px 0 rgba(255,255,255,.45);transition:width .5s cubic-bezier(.16,1,.3,1)}
+.track>i{display:block;height:100%;border-radius:99px;background:linear-gradient(180deg,#ffd970,var(--sun-d));box-shadow:inset 0 2px 0 rgba(255,255,255,.45)}
 .seg{display:flex;padding:4px;border-radius:999px;background:var(--ground-2);box-shadow:inset 0 2px 5px rgba(0,0,0,.3)}
 .seg button{border:0;background:none;padding:9px 16px;min-height:44px;border-radius:999px;font-weight:600;color:var(--on-ground-mut)}
 .seg button:hover{color:var(--on-ground)}
@@ -186,7 +186,7 @@ label{font-weight:600;font-size:14px;display:grid;gap:6px}
 .mt .row span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
 .mbar{height:22px;border-radius:99px;background:var(--card-2);position:relative;overflow:hidden;box-shadow:inset 0 3px 4px rgba(0,0,0,.12)}
 .mbar .z{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(135deg,rgba(63,158,76,.38) 0 6px,rgba(63,158,76,.16) 6px 12px)}
-.mbar .f{position:absolute;inset-inline-start:0;top:3px;bottom:3px;border-radius:99px;box-shadow:inset 0 3px 0 rgba(255,255,255,.4);transition:width .5s cubic-bezier(.16,1,.3,1)}
+.mbar .f{position:absolute;inset-inline-start:0;top:3px;bottom:3px;border-radius:99px;box-shadow:inset 0 3px 0 rgba(255,255,255,.4)}
 .mt .note{font-size:13px;font-weight:500}
 .water{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .foods{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:6px}
@@ -333,9 +333,9 @@ label{font-weight:600;font-size:14px;display:grid;gap:6px}
 .chip{font-size:13px;gap:8px;padding:6px 12px}
 }
 </style>
-<link rel="stylesheet" href="deck.css?v=38">
-<link rel="stylesheet" href="assets/cinematic/duel-effects.css?v=38">
-<link rel="stylesheet" href="v3.css?v=38">
+<link rel="stylesheet" href="deck.css?v=42">
+<link rel="stylesheet" href="assets/cinematic/duel-effects.css?v=42">
+<link rel="stylesheet" href="v3.css?v=42">
 </head>
 <body>
 <a class="skip-link" href="#appMain">דילוג לתוכן</a>
@@ -467,7 +467,7 @@ label{font-weight:600;font-size:14px;display:grid;gap:6px}
     </div>
     <section class="clay card" id="shipEquipment">
       <div class="hd"><h3>חנות הספינה</h3></div>
-      <div class="equipped-items" id="equippedItems" role="group" aria-label="ציוד בשימוש"></div>
+      <section id="shopShowcase" class="shop-showcase" aria-label="תצוגת הציוד של הקפטן"></section>
       <div class="tabs" id="tabs" role="group" aria-label="קטגוריה"></div>
       <div class="items" id="items"></div>
     </section>
@@ -476,8 +476,8 @@ label{font-weight:600;font-size:14px;display:grid;gap:6px}
 </section>
 
 <section class="screen band" id="screen-settings" data-screen="settings" aria-label="הגדרות וגיבוי" hidden><div class="wrap"><section class="shop" id="settings-band"><div class="wrap"><div class="clay card">
-  <div class="hd"><div><h2>הגדרות וגיבוי</h2><div class="sub">כל מה שכאן נשמר רק בדפדפן הזה. שום פרט אישי לא נכנס לקוד של האפליקציה.</div></div><span class="sub">גרסה 3.7</span></div>
-  <form class="settings" id="cfgForm"><button class="btn soft game-audio" type="button" data-act="gameaudio" aria-label="השתקת סאונד" aria-pressed="false">השתקת סאונד</button><label class="full consent"><input id="c-deck-autoplay" type="checkbox" checked>החלפת סצנת הקרב בסיפון כל 10 שניות</label><label class="full consent"><input id="c-consent" type="checkbox">אישור שימוש ב־Gemini בבקשות שאבחר להפעיל. מזון שולח את הטקסט שהקלדתי; תוכניות ורעיונות שולחים מטרות, ציוד, גילאים, תחומי עניין ואזור שהזנתי. מנטור המסע שולח את נושא ההכוונה ומספרי ההתקדמות השבועיים. אין צורך בשמות או בכתובת מדויקת. המפתח נשמר בדפדפן ללא הצפנה ואינו נכלל בגיבוי. אפשר למחוק אותו ולבטל שיתוף בכל רגע.</label>
+  <div class="hd"><div><h2>הגדרות וגיבוי</h2><div class="sub">כל מה שכאן נשמר רק בדפדפן הזה. שום פרט אישי לא נכנס לקוד של האפליקציה.</div></div><span class="sub">גרסה 3.8</span></div>
+  <form class="settings" id="cfgForm"><button class="btn soft game-audio" type="button" data-act="gameaudio" aria-label="השתקת סאונד" aria-pressed="false">השתקת סאונד</button><label class="full consent"><input id="c-deck-autoplay" type="checkbox" checked>החלפת סצנת הקרב בסיפון כל 10 שניות</label><label class="full consent"><input id="c-consent" type="checkbox">אישור שימוש ב־Gemini בבקשות שאבחר להפעיל. מזון שולח את הטקסט שהקלדתי; תוכניות ורעיונות שולחים מטרות, ציוד, גילאים, תחומי עניין ואזור שהזנתי. המורה הפרטי שולח את התשובה, האתגר ופרופיל הלמידה בערבית. מנטור המסע שולח את נושא ההכוונה ומספרי ההתקדמות השבועיים. אין צורך בשמות או בכתובת מדויקת. המפתח נשמר בדפדפן ללא הצפנה ואינו נכלל בגיבוי. אפשר למחוק אותו ולבטל שיתוף בכל רגע.</label>
     <label for="c-key">מפתח Gemini API<input id="c-key" type="password" autocomplete="off" dir="ltr" placeholder="להדביק מפתח מ־Google AI Studio"><span class="hint" id="keyState"></span></label>
     <label for="c-model">מודל Gemini<input id="c-model" autocomplete="off" dir="ltr"><span class="hint">אם גוגל מוציאה את המודל משימוש, מעדכנים כאן לשם הנוכחי מ־AI Studio.</span></label>
     <label for="c-mate">שם הקצין הראשון<input id="c-mate" maxlength="30"></label>
@@ -496,18 +496,26 @@ label{font-weight:600;font-size:14px;display:grid;gap:6px}
 
 </div></section></main><nav class="bottom-nav" aria-label="ניווט ראשי"><button data-act="screen" data-v="deck" aria-controls="screen-deck" aria-current="page"><img src="assets/img/ship-drift.webp" alt=""><span>סיפון</span></button><button data-act="screen" data-v="tasks" aria-controls="screen-tasks" ><img src="assets/img/icon-quote.webp" alt=""><span>משימות</span></button><button data-act="screen" data-v="kitchen" aria-controls="screen-kitchen" ><img src="assets/img/icon-food.webp" alt=""><span>מטבח</span></button><button data-act="screen" data-v="voyages" aria-controls="screen-voyages" ><img src="assets/img/island-sun.webp" alt=""><span>מסעות</span></button><button data-act="screen" data-v="shipyard" aria-controls="screen-shipyard" ><img src="assets/img/ship-coral.webp" alt=""><span>מספנה</span></button></nav><dialog id="recruitEvent" class="recruit-event" aria-labelledby="recruitTitle"></dialog>
 
+<dialog id="crewDetails" class="game-dialog crew-details" aria-labelledby="crewDetailsTitle"></dialog>
 <dialog id="mapDayDialog" class="game-dialog" aria-labelledby="mapDayTitle"></dialog>
+<dialog id="lessonComplete" class="game-dialog learning-summary" aria-labelledby="lessonCompleteTitle">
+  <div class="learning-medal"><img src="assets/crew/robin.webp" alt="" width="74" height="74"></div>
+  <h2 id="lessonCompleteTitle">השיעור הושלם!</h2>
+  <p>כל ארבעת התרגילים סומנו במסלול של רובין.</p>
+  <form method="dialog"><button type="submit" class="deck-action">חזרה לאקדמיה</button></form>
+</dialog>
 <dialog id="treasureReward" class="game-dialog" aria-labelledby="treasureRewardTitle"></dialog>
 
-<script src="game-feel.js?v=38"></script>
-<script src="crew.js?v=38"></script>
-<script src="deck.js?v=38"></script>
-<script src="study-content.js?v=38"></script>
-<script src="study.js?v=38"></script>
-<script src="v3.js?v=38"></script>
-<script src="adventure.js?v=38"></script>
-<script src="academy.js?v=38"></script>
-<script src="inspiration.js?v=38"></script>
-<script src="app.js?v=38"></script>
+<script src="game-feel.js?v=42"></script>
+<script src="crew.js?v=42"></script>
+<script src="deck.js?v=42"></script>
+<script src="study-content.js?v=42"></script>
+<script src="study.js?v=42"></script>
+<script src="v3.js?v=42"></script>
+<script src="adventure.js?v=42"></script>
+<script src="academy.js?v=42"></script>
+<script src="arabic-tutor.js?v=42"></script>
+<script src="inspiration.js?v=42"></script>
+<script src="app.js?v=42"></script>
 </body>
 </html>
