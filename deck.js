@@ -283,9 +283,24 @@ function syncDeckSceneRotation(){
 
 function chooseDeckScene(value){
   const index=Number(value);
-  if(!Number.isInteger(index)||!DECK_SCENES[index])return;
+  if(!Number.isInteger(index)||!DECK_SCENES[index]||index===deckScene)return;
   deckScene=index;
   showDeckScene();
+  const hero=$('.captains-deck[data-motion-active]');
+  if(!hero)return;
+  const scene=DECK_SCENES[index];
+  const duel=hero.querySelector('[data-shot='+scene.id+']');
+  const tableau=scene.id==='storm'&&hero.querySelector('.scene-tableau');
+  const art=duel||tableau||hero.querySelector('[data-backdrop='+scene.id+']');
+  const pan=()=>{
+    if(!hero.isConnected||hero.dataset.scene!==scene.id||!hero.hasAttribute('data-motion-active'))return;
+    (duel?duel.parentElement:art).animate([
+      {transform:'translateX(3%) scale(1.07)'},
+      {transform:'translateX(0) scale(1)'}
+    ],{duration:880,easing:'cubic-bezier(.22,.66,.24,1)'});
+  };
+  if(art.naturalWidth)pan();
+  else art.addEventListener('load',pan,{once:true});
 }
 
 function renderDeck(){
@@ -389,10 +404,9 @@ function deckHero(mate,boss,stats,hull,weekKey){
       ${deckBossStatus(boss,stats,hull)}
     </div>
     <nav class="deck-shortcuts" aria-label="חדרי הסיפון">
-      <div class="object-picture" aria-hidden="true"><img src="assets/deck/illustrated-shortcuts.webp" alt="" width="1440" height="481"></div>
-      <button type="button" class="scene-prop" data-act="station" data-v="world">מפת העולם</button>
-      <button type="button" class="scene-prop" data-act="station" data-v="academy" aria-label="האקדמיה של רובין">האקדמיה</button>
-      <button type="button" class="scene-prop" data-act="station" data-v="inspiration" aria-label="מסע ההשראה">השראה</button>
+      <button type="button" class="scene-prop" data-act="station" data-v="world"><img src="assets/deck/destinations/map.webp" alt="" width="380" height="320"><span>מפת העולם</span></button>
+      <button type="button" class="scene-prop" data-act="station" data-v="academy" aria-label="האקדמיה של רובין"><img src="assets/deck/destinations/book.webp" alt="" width="380" height="320"><span>האקדמיה</span></button>
+      <button type="button" class="scene-prop" data-act="station" data-v="inspiration" aria-label="מסע ההשראה"><img src="assets/deck/destinations/bottle.webp" alt="" width="380" height="320"><span>השראה</span></button>
     </nav>
   </section>`;
 }
@@ -412,18 +426,17 @@ function deckBossStatus(boss,stats,hull){
   const hp=Number((100-Math.min(stats.frac,1)*100).toFixed(1));
   const reward=bossReward(hull);
   return `<section class="deck-boss-label" aria-labelledby="deckBossName">
+      <img class="deck-boss-portrait" src="assets/img/boss-${boss.id}${stats.beaten?'-defeated':''}.webp" alt="" width="88" height="88">
       <div class="deck-boss-brief">
-        <div>
-          <p>${stats.beaten?'הובס השבוע':'הבוס השבועי'}</p>
-          <h2 id="deckBossName">${esc(boss.name)}</h2>
-        </div>
-        <small class="deck-boss-reward"><bdi dir="ltr">+${reward[0]} XP</bdi><span>${reward[1]} זהב</span></small>
+        <p>${stats.beaten?'הובס השבוע':'הבוס השבועי'}</p>
+        <h2 id="deckBossName">${esc(boss.name)}</h2>
       </div>
       <div class="deck-boss-hp">
         <bdi dir="ltr">${hp}/100 HP</bdi>
+        <small class="deck-boss-reward" dir="rtl"><bdi dir="ltr">+${reward[0]} XP</bdi><span>${reward[1]} זהב</span></small>
         <progress max="100" value="${hp}" aria-label="נקודות החיים שנותרו לבוס"></progress>
       </div>
-      <button type="button" class="deck-boss-link" data-act="station" data-v="battle">לזירת הקרב</button>
+      <button type="button" class="deck-boss-link" data-act="station" data-v="battle" aria-label="לזירת הקרב"><img src="assets/deck/boss-cutlass.webp" alt="" width="54" height="54"></button>
     </section>`;
 }
 
