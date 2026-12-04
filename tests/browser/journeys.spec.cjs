@@ -42,6 +42,7 @@ test('premium deck keeps characters and controls distinct at all review widths',
     await page.setViewportSize({width,height:852});
     for(const [index,name] of shots.entries()){
       await page.getByRole('button',{name}).click();
+      if(index>0)await expect(page.locator('.captains-deck')).toHaveAttribute('data-duel-ready','');
       const layout=await page.locator('.captains-deck').evaluate(scene=>{
         const image=scene.querySelector('.deck-scene-image').getBoundingClientRect();
         const footer=scene.querySelector('.deck-scene-footer').getBoundingClientRect();
@@ -50,7 +51,8 @@ test('premium deck keeps characters and controls distinct at all review widths',
         const dots=scene.querySelector('.deck-scene-controls').getBoundingClientRect();
         const title=scene.querySelector('#deckTitle').getBoundingClientRect();
         const shortcuts=[...scene.querySelectorAll('.deck-shortcuts button')].map(el=>el.getBoundingClientRect());
-        const art=[...scene.querySelectorAll('.deck-actor,.deck-boss-art')].map(el=>el.getBoundingClientRect());
+        const fused=scene.hasAttribute('data-duel-ready');
+        const art=[...scene.querySelectorAll(fused?'.deck-tap':'.deck-actor,.deck-boss-art')].map(el=>el.getBoundingClientRect());
         return {
           noOverflow:document.documentElement.scrollWidth<=innerWidth,
           shortcutsFit:shortcuts.every((box,index)=>box.width>=44&&box.height>=44&&
@@ -65,8 +67,10 @@ test('premium deck keeps characters and controls distinct at all review widths',
       expect(layout, JSON.stringify({width,name,...layout})).toMatchObject({
         noOverflow:true,shortcutsFit:true,artFits:true,controlsFit:true,hpFits:true
       });
-      expect(layout.sizes[0]).toBeGreaterThan(layout.sizes[2]);
-      expect(layout.sizes[2]).toBeGreaterThan(layout.sizes[1]);
+      if(index===0){
+        expect(layout.sizes[0]).toBeGreaterThan(layout.sizes[2]);
+        expect(layout.sizes[2]).toBeGreaterThan(layout.sizes[1]);
+      }
       if(index===0||width===393){
         await page.locator('.captains-deck img[src]').evaluateAll(images=>Promise.all(images.map(img=>img.decode())));
         await page.locator('#captainsDeck').screenshot({
@@ -299,16 +303,15 @@ test('each first mate can play every short cinematic battle',async({page})=>{
         if(!scene.battle)continue;
         chooseDeckScene(index);
         const deck=document.querySelector('.captains-deck');
-        const actor=deck.querySelector('.deck-actor-mate');
-        const officer=actor.querySelector('img');
-        await officer.decode();
-        const backdrop=deck.querySelector('[data-backdrop='+scene.id+']');
-        await backdrop.decode();
-        const motion=actor.getAnimations().find(animation=>animation.animationName===getComputedStyle(actor).animationName);
+        const art=deck.querySelector('.deck-duel [data-shot='+scene.id+']');
+        await art.decode();
+        const effects=deck.querySelector('[data-fx='+scene.id+']');
+        const animations=[art,...effects.children].map(el=>el.getAnimations()[0]);
         shots.push({
-          id:officer.dataset.mate,expected:mate.id,pose:officer.getAttribute('src'),scene:scene.id,
-          running:motion?.playState==='running',length:motion?.effect.getTiming().duration,
-          frames:motion?.effect.getKeyframes().length
+          source:art.getAttribute('src'),expected:mate.id+'-'+scene.id+'.webp',
+          visible:deck.hasAttribute('data-duel-ready'),
+          running:animations.every(animation=>animation?.playState==='running'),
+          lengths:animations.map(animation=>animation?.effect.getTiming().duration)
         });
       }
     }
@@ -316,14 +319,14 @@ test('each first mate can play every short cinematic battle',async({page})=>{
   });
   expect(shots).toHaveLength(27);
   for(const shot of shots){
-    expect(shot.id).toBe(shot.expected);
-    expect(shot.pose).toContain('/'+shot.id+'-');
+    expect(shot.source).toContain('/'+shot.expected);
+    expect(shot.visible).toBe(true);
     expect(shot.running).toBe(true);
-    expect(shot.length).toBeLessThanOrEqual(6000);
-    expect(shot.frames).toBeGreaterThan(2);
+    expect(shot.lengths.every(length=>length>=5000&&length<=6000)).toBe(true);
   }
   await page.emulateMedia({reducedMotion:'reduce'});
-  await expect(page.locator('.deck-actor-mate')).toHaveCSS('animation-name','none');
+  await expect(page.locator('[data-shot=moon]')).toHaveCSS('animation-name','none');
+  await expect(page.locator('[data-fx=moon] i')).toHaveCSS('opacity','0');
   await expect(page.locator('.captains-deck')).not.toHaveAttribute('data-battle-motion','');
 });
 

@@ -1,0 +1,57 @@
+.deck-duel-effects{
+  display:none;position:absolute;z-index:4;inset:0;pointer-events:none;overflow:hidden;
+  --flash:#b8caff;--arc-left:73%;--arc-top:13%;--fire-left:13%;--fire-color:#f3ae68;
+  --duel-effect-time:5.4s
+}
+[data-scene=storm] [data-fx=storm],[data-scene=dusk] [data-fx=dusk],
+[data-scene=waves] [data-fx=waves],[data-scene=moon] [data-fx=moon]{display:block}
+[data-scene=dusk] .deck-duel-effects{
+  --flash:#ffc19b;--arc-left:67%;--arc-top:10%;--fire-left:14%;--fire-color:#ffc780
+}
+[data-scene=waves] .deck-duel-effects{
+  --flash:#a2effb;--arc-left:76%;--arc-top:15%;--fire-left:9%;--fire-color:#e6ad7f;--duel-effect-time:5.8s
+}
+[data-scene=moon] .deck-duel-effects{
+  --flash:#c1b3ff;--arc-left:78%;--arc-top:10%;--fire-left:12%;--fire-color:#ffcf9b;--duel-effect-time:6s
+}
+.deck-duel-effects i,.deck-duel-effects b{display:block;position:absolute;opacity:0}
+.deck-duel-effects i{
+  left:var(--arc-left);top:var(--arc-top);width:clamp(37px,13%,110px);height:24%;
+  background:var(--flash);filter:drop-shadow(0 0 9px var(--flash));mix-blend-mode:screen;
+  clip-path:polygon(58% 0,65% 0,42% 37%,61% 34%,46% 55%,58% 51%,14% 100%,39% 58%,27% 63%,50% 40%,30% 44%)
+}
+.deck-duel-effects b{
+  left:var(--fire-left);bottom:9%;width:clamp(45px,20%,124px);height:27%;transform-origin:45% 85%;
+  background:
+    radial-gradient(circle at 17% 27%,var(--fire-color) 0 1.2px,transparent 2.3px),
+    radial-gradient(circle at 54% 36%,#ffe0a5 0 1.4px,transparent 2.5px),
+    radial-gradient(circle at 65% 13%,var(--fire-color) 0 1px,transparent 1.9px),
+    radial-gradient(ellipse at 43% 79%,#ffbd6763,transparent 49%);
+  mix-blend-mode:screen
+}
+.deck-duel-effects b::after{
+  content:"";position:absolute;bottom:11%;left:34%;width:17%;height:38%;
+  background:linear-gradient(transparent,#f5834261 50%,#ffd088b0 93%);
+  border-radius:80% 10% 60% 50%;rotate:17deg;filter:blur(3px)
+}
+[data-scene=waves] .deck-duel-effects b{height:14%;bottom:12%}
+[data-scene=moon] .deck-duel-effects b{
+  bottom:52%;left:8%;
+  background:radial-gradient(ellipse at 36% 79%,#ffd18b62,transparent 61%),
+    radial-gradient(circle at 22% 54%,#ffd28a 0 1px,transparent 2px)
+}
+@media(prefers-reduced-motion:no-preference){
+  [data-scene] .deck-duel-effects i{animation:duel-lightning var(--duel-effect-time) ease-out paused}
+  [data-scene] .deck-duel-effects b{animation:duel-embers var(--duel-effect-time) ease-out paused}
+  [data-scene=waves] .deck-duel-effects i{animation-name:duel-wave-lightning}
+  [data-scene=moon] .deck-duel-effects i{animation-name:duel-moon-lightning}
+  [data-battle-motion] .deck-duel-effects :is(i,b){animation-play-state:running}
+  @keyframes duel-lightning{24%{opacity:0} 30%{opacity:.72} 42%{opacity:0}}
+  @keyframes duel-wave-lightning{40%{opacity:0} 45%{opacity:.67} 57%{opacity:0}}
+  @keyframes duel-moon-lightning{57%{opacity:0} 63%{opacity:.48} 76%{opacity:0}}
+  @keyframes duel-embers{
+    10%{opacity:0;translate:0 8px}
+    35%,59%{opacity:.82}
+    85%{opacity:0;translate:14px -26px;scale:1.12}
+  }
+}

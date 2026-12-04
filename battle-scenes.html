@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="גלריית סצנות הקרב של Voyage Log">
+  <title>סצנות הקרב | Voyage Log</title>
+  <link rel="stylesheet" href="assets/cinematic/duel-effects.css?v=30">
+  <link rel="stylesheet" href="assets/cinematic/viewer/gallery.css">
+  <script src="assets/cinematic/viewer/gallery.js" defer></script>
+</head>
+<body>
+  <main>
+    <header class="title">
+      <p class="brand" lang="en" dir="ltr">Voyage Log</p>
+      <h1>סצנות הקרב</h1>
+      <p>בחר קצין ראשון, ואז סצנה.</p>
+      <a href="./">חזרה למשחק</a>
+    </header>
+    <nav id="crew" class="crew" aria-label="קצין ראשון"></nav>
+    <section class="viewer" aria-labelledby="scene-title">
+      <div class="scene-controls" id="scenes" role="group" aria-label="סצנת קרב"></div>
+      <div class="image-frame" id="frame">
+        <img id="scene-image" width="800" height="800" alt="" fetchpriority="high">
+        <div class="deck-duel-effects" data-fx="dusk" aria-hidden="true"><i></i><b></b></div>
+        <div class="deck-duel-effects" data-fx="waves" aria-hidden="true"><i></i><b></b></div>
+        <div class="deck-duel-effects" data-fx="moon" aria-hidden="true"><i></i><b></b></div>
+        <button type="button" class="full" id="full">הגדלה</button>
+      </div>
+      <div class="scene-caption">
+        <div><h2 id="scene-title"></h2><p id="scene-description"></p></div>
+        <button type="button" id="play">נגן סצנה</button>
+      </div>
+    </section>
+  </main>
+  <dialog id="detail" aria-label="סצנת קרב בהגדלה">
+    <div class="dialog-toolbar">
+      <strong id="detail-title"></strong>
+      <form method="dialog"><button>סגירה</button></form>
+    </div>
+    <img id="detail-image" alt="">
+  </dialog>
+</body>
+</html>
