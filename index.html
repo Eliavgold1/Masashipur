@@ -7,9 +7,9 @@
 <title>יומן מסע</title>
 <meta name="description" content="יומן התפתחות אישית במשחק: משימות יומיות, תזונה, אימונים ובוסים שבועיים.">
 <meta name="theme-color" content="#174c50">
-<link rel="manifest" href="manifest.webmanifest?v=38">
-<link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png?v=38">
-<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png?v=38">
+<link rel="manifest" href="manifest.webmanifest?v=41">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png?v=41">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png?v=41">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="יומן מסע">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -333,9 +333,9 @@ label{font-weight:600;font-size:14px;display:grid;gap:6px}
 .chip{font-size:13px;gap:8px;padding:6px 12px}
 }
 </style>
-<link rel="stylesheet" href="deck.css?v=38">
-<link rel="stylesheet" href="assets/cinematic/duel-effects.css?v=38">
-<link rel="stylesheet" href="v3.css?v=38">
+<link rel="stylesheet" href="deck.css?v=41">
+<link rel="stylesheet" href="assets/cinematic/duel-effects.css?v=41">
+<link rel="stylesheet" href="v3.css?v=41">
 </head>
 <body>
 <a class="skip-link" href="#appMain">דילוג לתוכן</a>
@@ -477,7 +477,7 @@ label{font-weight:600;font-size:14px;display:grid;gap:6px}
 
 <section class="screen band" id="screen-settings" data-screen="settings" aria-label="הגדרות וגיבוי" hidden><div class="wrap"><section class="shop" id="settings-band"><div class="wrap"><div class="clay card">
   <div class="hd"><div><h2>הגדרות וגיבוי</h2><div class="sub">כל מה שכאן נשמר רק בדפדפן הזה. שום פרט אישי לא נכנס לקוד של האפליקציה.</div></div><span class="sub">גרסה 3.7</span></div>
-  <form class="settings" id="cfgForm"><button class="btn soft game-audio" type="button" data-act="gameaudio" aria-label="השתקת סאונד" aria-pressed="false">השתקת סאונד</button><label class="full consent"><input id="c-deck-autoplay" type="checkbox" checked>החלפת סצנת הקרב בסיפון כל 10 שניות</label><label class="full consent"><input id="c-consent" type="checkbox">אישור שימוש ב־Gemini בבקשות שאבחר להפעיל. מזון שולח את הטקסט שהקלדתי; תוכניות ורעיונות שולחים מטרות, ציוד, גילאים, תחומי עניין ואזור שהזנתי. מנטור המסע שולח את נושא ההכוונה ומספרי ההתקדמות השבועיים. אין צורך בשמות או בכתובת מדויקת. המפתח נשמר בדפדפן ללא הצפנה ואינו נכלל בגיבוי. אפשר למחוק אותו ולבטל שיתוף בכל רגע.</label>
+  <form class="settings" id="cfgForm"><button class="btn soft game-audio" type="button" data-act="gameaudio" aria-label="השתקת סאונד" aria-pressed="false">השתקת סאונד</button><label class="full consent"><input id="c-deck-autoplay" type="checkbox" checked>החלפת סצנת הקרב בסיפון כל 10 שניות</label><label class="full consent"><input id="c-consent" type="checkbox">אישור שימוש ב־Gemini בבקשות שאבחר להפעיל. מזון שולח את הטקסט שהקלדתי; תוכניות ורעיונות שולחים מטרות, ציוד, גילאים, תחומי עניין ואזור שהזנתי. המורה הפרטי שולח את התשובה, האתגר ופרופיל הלמידה בערבית. מנטור המסע שולח את נושא ההכוונה ומספרי ההתקדמות השבועיים. אין צורך בשמות או בכתובת מדויקת. המפתח נשמר בדפדפן ללא הצפנה ואינו נכלל בגיבוי. אפשר למחוק אותו ולבטל שיתוף בכל רגע.</label>
     <label for="c-key">מפתח Gemini API<input id="c-key" type="password" autocomplete="off" dir="ltr" placeholder="להדביק מפתח מ־Google AI Studio"><span class="hint" id="keyState"></span></label>
     <label for="c-model">מודל Gemini<input id="c-model" autocomplete="off" dir="ltr"><span class="hint">אם גוגל מוציאה את המודל משימוש, מעדכנים כאן לשם הנוכחי מ־AI Studio.</span></label>
     <label for="c-mate">שם הקצין הראשון<input id="c-mate" maxlength="30"></label>
@@ -497,17 +497,24 @@ label{font-weight:600;font-size:14px;display:grid;gap:6px}
 </div></section></main><nav class="bottom-nav" aria-label="ניווט ראשי"><button data-act="screen" data-v="deck" aria-controls="screen-deck" aria-current="page"><img src="assets/img/ship-drift.webp" alt=""><span>סיפון</span></button><button data-act="screen" data-v="tasks" aria-controls="screen-tasks" ><img src="assets/img/icon-quote.webp" alt=""><span>משימות</span></button><button data-act="screen" data-v="kitchen" aria-controls="screen-kitchen" ><img src="assets/img/icon-food.webp" alt=""><span>מטבח</span></button><button data-act="screen" data-v="voyages" aria-controls="screen-voyages" ><img src="assets/img/island-sun.webp" alt=""><span>מסעות</span></button><button data-act="screen" data-v="shipyard" aria-controls="screen-shipyard" ><img src="assets/img/ship-coral.webp" alt=""><span>מספנה</span></button></nav><dialog id="recruitEvent" class="recruit-event" aria-labelledby="recruitTitle"></dialog>
 
 <dialog id="mapDayDialog" class="game-dialog" aria-labelledby="mapDayTitle"></dialog>
+<dialog id="lessonComplete" class="game-dialog learning-summary" aria-labelledby="lessonCompleteTitle">
+  <div class="learning-medal"><img src="assets/crew/robin.webp" alt="" width="74" height="74"></div>
+  <h2 id="lessonCompleteTitle">השיעור הושלם!</h2>
+  <p>כל ארבעת התרגילים סומנו במסלול של רובין.</p>
+  <form method="dialog"><button type="submit" class="deck-action">חזרה לאקדמיה</button></form>
+</dialog>
 <dialog id="treasureReward" class="game-dialog" aria-labelledby="treasureRewardTitle"></dialog>
 
-<script src="game-feel.js?v=38"></script>
-<script src="crew.js?v=38"></script>
-<script src="deck.js?v=38"></script>
-<script src="study-content.js?v=38"></script>
-<script src="study.js?v=38"></script>
-<script src="v3.js?v=38"></script>
-<script src="adventure.js?v=38"></script>
-<script src="academy.js?v=38"></script>
-<script src="inspiration.js?v=38"></script>
-<script src="app.js?v=38"></script>
+<script src="game-feel.js?v=41"></script>
+<script src="crew.js?v=41"></script>
+<script src="deck.js?v=41"></script>
+<script src="study-content.js?v=41"></script>
+<script src="study.js?v=41"></script>
+<script src="v3.js?v=41"></script>
+<script src="adventure.js?v=41"></script>
+<script src="academy.js?v=41"></script>
+<script src="arabic-tutor.js?v=41"></script>
+<script src="inspiration.js?v=41"></script>
+<script src="app.js?v=41"></script>
 </body>
 </html>

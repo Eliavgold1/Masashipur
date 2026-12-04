@@ -10,6 +10,9 @@ const GAME_TONES={
   tap:[[420,0,.055]],complete:[[523,0,.09],[659,.07,.11],[784,.15,.15]],
   hit:[[165,0,.14]],team:[[130,0,.18],[261,.09,.14]],
   phase:[[392,0,.11],[523,.09,.11],[698,.18,.15]],
+  answer:[[587,0,.09],[784,.07,.13]],retry:[[320,0,.105],[277,.07,.11]],
+  word:[[740,0,.07],[988,.055,.13]],lesson:[[440,0,.11],[554,.08,.11],[659,.16,.13],[880,.26,.18]],
+  level:[[523,0,.11],[659,.09,.11],[784,.18,.14],[1047,.29,.22]],
   treasure:[[523,0,.14],[659,.09,.14],[784,.18,.14],[1047,.27,.21]],
   victory:[[392,0,.13],[523,.10,.13],[659,.20,.13],[784,.30,.23]]
 };
@@ -170,13 +173,31 @@ function celebrationBurst(target){
   setTimeout(()=>group.remove(),860);
 }
 
-function showTreasureReward(island){
+function learningFeedback(target,correct){
+  playGameSound(correct?'answer':'retry');
+  navigator.vibrate?.(correct?12:18);
+  if(!target||sceneMotion.matches)return;
+  const frames=correct?['scale(.96)','scale(1.045)','scale(1)']:['translateX(0)','translateX(-4px)','translateX(4px)','translateX(-2px)','translateX(0)'];
+  target.animate(frames.map(transform=>({transform})),{duration:300,easing:'cubic-bezier(.2,.7,.3,1)'});
+}
+
+function learningXP(target,points){
+  if(!target||!points)return;
+  const badge=document.createElement('bdi');
+  badge.className='learning-xp';badge.dir='ltr';badge.textContent='+'+points+' XP';
+  badge.setAttribute('aria-hidden','true');
+  target.append(badge);
+  setTimeout(()=>badge.remove(),1200);
+}
+
+function showTreasureReward(island,reward){
   const dialog=$('#treasureReward');
   if(dialog.open)return;
   dialog.innerHTML=`<div class="treasure-reveal">
     <div class="treasure-reveal-art"><img src="assets/img/icon-gold.webp" alt="" width="84" height="84"></div>
     <h2 id="treasureRewardTitle">${esc(island.treasure)}</h2>
     <p>האוצר נוסף לאוסף.</p>
+    <p class="learning-reward"><bdi dir="ltr">+${reward.xp} XP</bdi><span>+${reward.gold} זהב</span></p>
     <form method="dialog"><button type="submit" class="deck-action">חזרה למפה</button></form>
   </div>`;
   dialog.addEventListener('close',()=>{

@@ -18,7 +18,7 @@ function normStudy(value){
   return {
     word:validWord(word)?word:null, seen, earned:wordIds(value?.earned).filter(id=>seen.includes(id)),
     solved:wordIds(value?.solved), missed:wordIds(value?.missed),drills:value?.drills===true, quote:Math.min(10000,Math.max(0,Number.isInteger(value?.quote)?value.quote:0)),
-    grade:normalizeNewsGrade(grade)
+    grade:normalizeNewsGrade(grade), tutorSolved:normalizeTutorSolved(value?.tutorSolved)
   };
 }
 
@@ -64,7 +64,7 @@ function recordMission(date,id,value){
   }
 }
 function studyXP(study){
-  return (study?.earned.length||0)+Math.min(DAILY_QUIZ_XP,study?.solved.length||0)+(study?.grade?.bestScore??study?.grade?.score??0);
+  return tutorDayXP(study)+(study?.earned.length||0)+Math.min(DAILY_QUIZ_XP,study?.solved.length||0)+(study?.grade?.bestScore??study?.grade?.score??0);
 }
 function nextStudyWord(date){
   const key=keyOf(date),study=day(key).study;
@@ -114,6 +114,7 @@ function studyNewsMarkup(study){
   const headline=source?.headline;
   const available=!!getKey()&&S.cfg.aiConsent;
   return `<article class="study-card" data-station-room="news">
+    <div class="station-links"><button type="button" class="deck-action deck-action-soft" data-act="station" data-v="academy">חזרה לאקדמיה</button></div>
     ${studyCardHeading('assets/img/icon-work.webp','תרגום כותרת מערבית לעברית')}
     ${headline?`<div class="study-inset">
       <p class="study-headline" lang="ar" dir="rtl">${esc(headline)}</p>
@@ -122,7 +123,7 @@ function studyNewsMarkup(study){
         ${source.published?`<span class="sub">פורסם ב־${esc(new Date(source.published).toLocaleDateString('he-IL',{timeZone:'Asia/Jerusalem'}))}</span>`:''}
       </div>
     </div>`:
-      `<p class="sub">${studyFeedStatus==='loading'?'טוען כותרת מהטלגרם…':'אפשר להדביק כותרת בערבית מהבדיקה היומית שלך.'}</p>`}
+      `<p class="sub">${studyFeedStatus==='loading'?'טוען כותרת מהטלגרם… אפשר להדביק כותרת בינתיים.':studyFeedStatus==='unavailable'?'אין כרגע כותרת עדכנית מטלגרם. אפשר להדביק כותרת בערבית.':'אפשר להדביק כותרת בערבית מהבדיקה היומית שלך.'}</p>`}
     <p class="sub">הבדיקה משווה את התרגום לכותרת ומקפידה על ייחוס הטענות. אימות העובדות דורש בדיקה נפרדת.</p>
     ${grade&&!retryTranslation?`<div class="study-result"><b>ציון ${grade.score} מתוך ${TRANSLATION_MAX} XP</b>
       <p class="sub">נשמר הציון הגבוה ביותר לכותרת היום · ${grade.bestScore} XP</p>
@@ -139,6 +140,7 @@ function studyNewsMarkup(study){
           <button type="submit" class="deck-action" ${busy.translation||!available?'disabled':''}>${busy.translation?'בודק…':'בדיקת תרגום'}</button>
           ${studyFeed&&!grade?`<button type="button" class="deck-action deck-action-soft" id="studyHeadlineSource" data-act="studysource">${manualHeadline?'חזרה לכותרת מטלגרם':'הדבקה מהבדיקה שלי'}</button>`:''}
           ${available?'':'<button class="deck-action deck-action-soft" type="button" data-act="screen" data-v="settings">הגדרות Gemini</button>'}
+          ${available?'':'<p class="sub" role="status">בדיקת תרגום דורשת מפתח Gemini ואישור שימוש בהגדרות.</p>'}
         </div>
         ${available?'<p class="sub">נשלחים ל־Gemini הכותרת והתרגום בלבד.</p>':''}
       </form>`}
@@ -159,9 +161,15 @@ function renderStudy(){
   const focusId=host.contains(focus)?focus.id:'';
   host.innerHTML=`
   <div class="study-grid">
-    ${academyMarkup(date)}
+    <nav class="learning-nav" data-station-room="academy" aria-label="אזורי למידה">
+      <button type="button" class="deck-action deck-action-soft" data-act="tutorTab" data-v="academy" aria-pressed="${academyTab==='academy'}">מסלול הלמידה</button>
+      <button type="button" class="deck-action deck-action-soft" data-act="tutorTab" data-v="tutor" aria-pressed="${academyTab==='tutor'}">מורה פרטי</button>
+      <button type="button" class="deck-action deck-action-soft" data-act="gameaudio"></button>
+    </nav>
+    ${academyTab==='tutor'?tutorMarkup():`${academyMarkup(date)}
     <article class="study-card" data-station-room="academy">
       ${studyCardHeading('assets/img/icon-arabic.webp','מילה יומית בערבית','1 XP למילה חדשה, עד 5 ביום')}
+      <div class="learning-word-count"><bdi dir="ltr">${study?.earned.length||0}/${DAILY_NEW_WORD_XP}</bdi> מילים היום</div>
       <button id="studyNextWord" class="study-word" type="button" data-act="studyword" aria-label="המילה הבאה בערבית">
         <span class="study-inset study-vocab">
           <span lang="ar" dir="rtl">${word}</span><strong>${meaning}</strong>
@@ -174,11 +182,12 @@ function renderStudy(){
       ${studyCardHeading('assets/img/icon-xp.webp','חזרה מותאמת אישית',`עד ${DAILY_QUIZ_XP} XP ביום למילים שונות`)}
       ${quiz?`<p class="study-inset study-question" lang="ar" dir="rtl">${WORD_BANK[quiz.word][0]}</p>
         <div class="study-answers">${quiz.options.map(id=>`<button type="button" class="deck-action deck-action-soft" id="studyAnswer-${id}" data-act="studyanswer" data-v="${id}" ${quiz.answered?'disabled':''}
-          ${quiz.answered&&id===quiz.word?'data-correct="true"':''}>${WORD_BANK[id][2]}</button>`).join('')}</div>
+          ${quiz.answered&&id===quiz.word?'data-learning-result="correct"':quiz.answered&&id===quiz.choice?'data-learning-result="wrong"':''}>${WORD_BANK[id][2]}${academyCheck(quiz.answered&&id===quiz.word)}</button>`).join('')}</div>
         ${quiz.answered?'<button type="button" class="deck-action" id="studyNextQuiz" data-act="studyquiz">השאלה הבאה</button>':''}`:
         '<p class="sub">עבור למילה הבאה כדי להתחיל לתרגל את המילים שראית.</p>'}
       ${studyStatus('quiz')}
     </article>
+    `}
     ${studyNewsMarkup(study)}
     <article class="study-card" data-station-room="inspiration">
       ${studyCardHeading('assets/img/icon-quote.webp','מסע השראה שבועי',esc(voice.name),'inspirationTitle')}
@@ -191,7 +200,7 @@ function renderStudy(){
       ${inspirationMarkup(date)}
     </article>
   </div>`;
-  syncStation();
+  syncStation();syncGameSound();
   if(focusId)document.getElementById(focusId)?.focus({preventScroll:true});
 }
 
@@ -257,7 +266,8 @@ function studyAction(action,target){
   const pointTarget=target.getBoundingClientRect();
   save();renderTop();renderStudy();
   if(action==='studyanswer'&&quizRound?.choice===quizRound?.word)reactVoyage('arabic',null,null,credit,checkpoint);
-  if(action==='studyanswer')$('#studyNextQuiz')?.focus({preventScroll:true});
+  if(action==='studyanswer'){learningFeedback($('#studyAnswer-'+quizRound.choice),quizRound.choice===quizRound.word);$('#studyNextQuiz')?.focus({preventScroll:true})}
+  if(credit&&action==='studyword'&&activeStation==='academy'){playGameSound('word');learningXP($('.learning-word-count'),credit)}
   if(credit&&!activeStation)flyXP({getBoundingClientRect:()=>pointTarget},credit);
 }
 
@@ -278,7 +288,7 @@ async function fetchStudyFeed(){
   }catch{if(requestedDay===keyOf(new Date()))studyFeed=null}
   finally{
     clearTimeout(timeout);
-    if(requestedDay===keyOf(new Date())){studyFeedStatus='ready';renderStudy()}
+    if(requestedDay===keyOf(new Date())){studyFeedStatus=studyFeed?'ready':'unavailable';renderStudy()}
   }
 }
 

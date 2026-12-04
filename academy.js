@@ -11,6 +11,8 @@ const ARABIC_LESSONS=[
   {title:'הקשר וייחוס',topic:'קריאה ביקורתית של דיווח ועמדת מקור',reading:'bi-ḥasabi at-taqrīr, badaʾa al-ʿamalu al-yawm.',line:'بحسب التقرير، بدأ العمل اليوم.',meaning:'לפי הדיווח, העבודה החלה היום.',variant:['לפי הדיווח העבודה החלה היום','על פי הדיווח העבודה החלה היום','לפי הדוח העבודה התחילה היום','לפי הדיווח העבודה התחילה היום'],sentence:'بحسب …، بدأ العمل اليوم.',answer:'التقرير',prompt:'לפי הדיווח, העבודה החלה היום',pairs:[['تقرير','דיווח'],['عمل','עבודה'],['يوم','יום']]}
 ];
 const ACADEMY_MODES={choice:'בחירה',translation:'תרגום חופשי',pairs:'התאמת זוגות',sentence:'השלמת משפט',recall:'שליפה מהזיכרון',newsword:'מילים מהמודיעין'};
+const LESSON_SEQUENCE=['choice','translation','pairs','sentence'];
+let academyFeedback=null;
 const REVIEW_INTERVALS=[1,3,7,14,30];
 let academyMode='choice',lessonIndex=null,pairState=null,drillNote='',drillDraft='',newsReviewWord='',recallWord=null;
 
@@ -93,10 +95,26 @@ function nextNewsWord(today){
   return (available.length?available:words).sort((a,b)=>(reviews['n:'+a]?.due||'').localeCompare(reviews['n:'+b]?.due||''))[0]||'';
 }
 
+function academyResult(mode,id,side){
+  if(academyFeedback?.mode!==mode||academyFeedback.id!==id||academyFeedback.side!==side)return '';
+  return `data-learning-result="${academyFeedback.correct?'correct':'wrong'}"`;
+}
+function academyCheck(correct){return correct?' <span class="learning-check" aria-label="נכון">✓</span>':''}
+function finishAcademyFeedback(wasComplete,target){
+  const complete=S.voyage.academy.lessons[currentLesson()]?.length===LESSON_SEQUENCE.length;
+  if(complete&&!wasComplete){
+    const dialog=$('#lessonComplete');
+    playGameSound('lesson');
+    dialog.showModal();
+    celebrationBurst(dialog.querySelector('.learning-medal'));
+    dialog.addEventListener('close',()=>$('#academyContinue,#academyLessonTitle')?.focus(),{once:true});
+  }else if(academyFeedback)learningFeedback(target,academyFeedback.correct);
+}
+
 function pairDrill(lesson){
   pairState??={selected:null,done:[]};
   const buttons=(side,items)=>items.map(([word,meaning],i)=>({text:side==='ar'?word:meaning,index:i}))
-    .sort((a,b)=>a.text.localeCompare(b.text)).map(({text,index})=>`<button type="button" class="deck-action deck-action-soft" data-act="academyPair" data-side="${side}" data-v="${index}" ${pairState.done.includes(index)?'disabled':''} aria-pressed="${side==='ar'&&pairState.selected===index}" ${side==='ar'?'lang="ar"':''}>${text}</button>`).join('');
+    .sort((a,b)=>a.text.localeCompare(b.text)).map(({text,index})=>`<button type="button" class="deck-action deck-action-soft" data-act="academyPair" data-side="${side}" data-v="${index}" ${pairState.done.includes(index)?'disabled':''} aria-pressed="${side==='ar'&&pairState.selected===index}" ${side==='ar'?'lang="ar"':''} ${pairState.done.includes(index)?'data-learning-result="correct"':academyResult('pairs',index,side)}>${text}${academyCheck(pairState.done.includes(index))}</button>`).join('');
   return `<div class="academy-match"><div>${buttons('ar',lesson.pairs)}</div><div>${buttons('he',lesson.pairs)}</div></div>`;
 }
 
@@ -112,29 +130,32 @@ function academyMarkup(date){
   if(academyMode==='choice'){
     const options=lesson.pairs.map(([,he],i)=>({he,i})).sort((a,b)=>a.he.localeCompare(b.he));
     exercise=`<p class="study-inset study-question" lang="ar">${lesson.pairs[0][0]}</p><div class="study-answers">
-    ${options.map(({he,i})=>`<button class="deck-action deck-action-soft" data-act="academyLessonChoice" data-v="${i}">${he}</button>`).join('')}</div>`;
+    ${options.map(({he,i})=>`<button class="deck-action deck-action-soft" data-act="academyLessonChoice" data-v="${i}" ${academyResult('choice',i)}>${he}${academyCheck(academyFeedback?.mode==='choice'&&academyFeedback.id===i&&academyFeedback.correct)}</button>`).join('')}</div>`;
   }
   if(academyMode==='recall'&&recallWord===null)recallWord=scheduledWords(today,[...learnedWords(today)])[0]??null;
   if(['translation','sentence','newsword','recall'].includes(academyMode)){
     const prompt=academyMode==='sentence'?lesson.sentence:academyMode==='newsword'?newsReviewWord:academyMode==='recall'?WORD_BANK[recallWord]?.[0]:lesson.line;
     exercise=prompt?`<form id="academyDrill"><p class="study-inset study-question" lang="ar">${esc(prompt)}</p>
       <label for="academyAnswer">${academyMode==='sentence'?lesson.prompt:'תרגום לעברית'}</label>
-      <input id="academyAnswer" name="answer" value="${esc(drillDraft)}" maxlength="160" required ${academyMode==='sentence'?'lang="ar"':''}>
+      <input ${academyResult(academyMode,undefined)} aria-describedby="academyFeedback" id="academyAnswer" name="answer" value="${esc(drillDraft)}" maxlength="160" required ${academyMode==='sentence'?'lang="ar"':''}>
       <button class="deck-action" type="submit">בדיקה</button></form>`:
       (academyMode==='recall'?'<p>יש לעבור תחילה על מילה אחת במאגר.</p>':'<p>אפשר להוסיף מילים אחרי בדיקת תרגום בחדר המודיעין.</p>');
   }
-  const progress=academy.lessons[index]?.length||0;
+  const completed=academy.lessons[index]||[],progress=completed.length;
+  const next=completed.includes(academyMode)&&LESSON_SEQUENCE.find(mode=>!completed.includes(mode));
   const showModes=$('#academyModes')?.open;
   const showPath=$('#academyPath')?.open;
   const showExample=$('#academyExample')?.open;
   return `<article class="study-card" data-station-room="academy">
-    ${studyCardHeading('assets/crew/robin.webp',lesson.title,lesson.topic)}
+    ${studyCardHeading('assets/crew/robin.webp',lesson.title,lesson.topic,'academyLessonTitle')}
+    <div class="learning-progress"><label for="lessonProgress"><bdi dir="ltr">${progress}/4</bdi> תרגילים</label><progress id="lessonProgress" max="4" value="${progress}"></progress></div>
     <details class="academy-disclosure" id="academyModes" ${showModes?'open':''}>
       <summary>סוג תרגול <span>${ACADEMY_MODES[academyMode]}</span></summary>
-      <div class="academy-controls" role="group" aria-label="סוג תרגול">${Object.entries(ACADEMY_MODES).map(([mode,label])=>`<button type="button" class="deck-action deck-action-soft" data-act="academyMode" data-v="${mode}" aria-pressed="${mode===academyMode}">${label}${mode==='newsword'?` (${words})`:''}</button>`).join('')}</div>
+      <div class="academy-controls" role="group" aria-label="סוג תרגול">${Object.entries(ACADEMY_MODES).map(([mode,label])=>`<button type="button" class="deck-action deck-action-soft" data-act="academyMode" data-v="${mode}" aria-pressed="${mode===academyMode}">${label}${mode==='newsword'?` (${words})`:''}${academyCheck(completed.includes(mode))}</button>`).join('')}</div>
     </details>
-    ${exercise}<p class="academy-feedback" role="status">${esc(drillNote)}</p>
-    ${index<unlockedLesson()&&progress===4?`<button type="button" class="deck-action" data-act="academyContinue" data-v="${index+1}">לשיעור הבא · ${ARABIC_LESSONS[index+1].title}</button>`:''}
+    ${exercise}<p class="academy-feedback" id="academyFeedback" role="status">${esc(drillNote)}</p>
+    ${next?`<button id="academyNext" type="button" class="deck-action learning-primary" data-act="academyNext" data-v="${next}">לתרגיל הבא</button>`:''}
+    ${index<unlockedLesson()&&progress===4?`<button type="button" class="deck-action" id="academyContinue" data-act="academyContinue" data-v="${index+1}">לשיעור הבא · ${ARABIC_LESSONS[index+1].title}</button>`:''}
     <details class="academy-disclosure" id="academyPath" ${showPath?'open':''}>
       <summary>מסלול הלמידה <span>${progress} מתוך 4 תרגילים בשיעור</span></summary>
       <p class="sub">חשיפה ל־${known} מילים · שליטה ב־${mastered} · ${due} לחזרה היום</p>
@@ -147,11 +168,13 @@ function academyMarkup(date){
 
 function academyAction(action,target){
   const id=target.dataset.v;
+  const wasComplete=S.voyage.academy.lessons[currentLesson()]?.length===LESSON_SEQUENCE.length;
+  academyFeedback=null;
   if(['academyLesson','academyContinue'].includes(action)&&Number.isInteger(Number(id))&&Number(id)>=0&&Number(id)<=unlockedLesson()){
     lessonIndex=Number(id);pairState=null;drillNote=drillDraft='';
     if(action==='academyContinue')academyMode='choice';
   }
-  if(action==='academyMode'&&Object.hasOwn(ACADEMY_MODES,id)){
+  if(['academyMode','academyNext'].includes(action)&&Object.hasOwn(ACADEMY_MODES,id)){
     academyMode=id;pairState=null;drillNote=drillDraft='';
     if(id==='newsword')newsReviewWord=nextNewsWord(keyOf(new Date()));
     if(id==='recall')recallWord=null;
@@ -159,6 +182,7 @@ function academyAction(action,target){
   if(action==='academyLessonChoice'&&academyMode==='choice'){
     lessonIndex=currentLesson();
     const lesson=ARABIC_LESSONS[lessonIndex],correct=Number(id)===0;
+    academyFeedback={mode:'choice',id:Number(id),correct};
     drillNote=correct?'נכון. התשובה נשמרה.':`התשובה היא ${lesson.pairs[0][1]}.`;
     if(correct){
       const checkpoint=voyageCheckpoint();
@@ -171,22 +195,29 @@ function academyAction(action,target){
     if(!pairState||index<0||index>=3||pairState.done.includes(index))return;
     if(target.dataset.side==='ar'){pairState.selected=index;drillNote='בחרו את התרגום המתאים.'}
     else if(pairState.selected===index){
+      academyFeedback={mode:'pairs',id:index,side:'he',correct:true};
       pairState.done.push(index);pairState.selected=null;drillNote='הזוג תואם.';
       if(pairState.done.length===3){
         const checkpoint=voyageCheckpoint();
         markAcademyPractice('pairs');save();drillNote='כל הזוגות הותאמו.';reactVoyage('arabic',null,null,0,checkpoint);
       }
-    }else{drillNote='נסו שוב. מתחילים בבחירת מילה בערבית.'}
+    }else{academyFeedback={mode:'pairs',id:index,side:'he',correct:false};drillNote='נסו שוב. מתחילים בבחירת מילה בערבית.'}
   }
   renderStudy();
-  if(action==='academyContinue')$('.study-answers button[data-act="academyLessonChoice"]')?.focus({preventScroll:false});
-  document.querySelector(`[data-act="${action}"][data-v="${id}"]${target.dataset.side?`[data-side="${target.dataset.side}"]`:''}`)?.focus({preventScroll:true});
+  const current=document.querySelector(`[data-act="${action}"][data-v="${id}"]${target.dataset.side?`[data-side="${target.dataset.side}"]`:''}`);
+  const next=$('#academyNext');
+  if(['academyContinue','academyNext'].includes(action))($('#academyAnswer')||$('.study-answers button,.academy-match button'))?.focus();
+  else if(academyFeedback?.correct&&next)next.focus({preventScroll:true});
+  else if(current?.disabled)$('.academy-match button:not(:disabled)')?.focus({preventScroll:true});
+  else current?.focus({preventScroll:true});
+  finishAcademyFeedback(wasComplete,current);
 }
 
 function submitAcademy(form){
   lessonIndex=currentLesson();
   const lesson=ARABIC_LESSONS[lessonIndex],date=new Date();
-  const input=practiceText(form.elements.answer.value);
+  const draft=form.elements.answer.value;
+  const input=practiceText(draft);
   if(!input)return;
   let correct=false,example='';
   if(academyMode==='translation'){correct=lesson.variant.some(text=>practiceText(text)===input);example=lesson.meaning}
@@ -201,17 +232,21 @@ function submitAcademy(form){
     correct=practiceText(example)===input;
     reviewWord('w'+recallWord,correct,date,true);
   }
+  const wasComplete=S.voyage.academy.lessons[lessonIndex]?.length===LESSON_SEQUENCE.length;
   const checkpoint=correct?voyageCheckpoint():null;
   if(correct){
     if(['translation','sentence'].includes(academyMode))markAcademyPractice(academyMode);
     else day(keyOf(date)).study.drills=true;
   }
-  drillNote=correct?'נכון. ההתקדמות נשמרה.':`תשובה אפשרית: ${example}`;
-  drillDraft='';save();renderStudy();
+  drillNote=correct?'נכון. ההתקדמות נשמרה.':`רמז: התשובה מתחילה ב־${example.split(/\s+/)[0].slice(0,4)}… אפשר לתקן ולנסות שוב.`;
+  academyFeedback={mode:academyMode,correct};
+  drillDraft=correct?'':draft;save();renderStudy();
   if(correct)reactVoyage('arabic',null,null,0,checkpoint);
-  $('#academyAnswer')?.focus({preventScroll:true});
+  const answer=$('#academyAnswer');
+  ((correct&&$('#academyNext'))||answer)?.focus({preventScroll:true});
+  finishAcademyFeedback(wasComplete,answer);
 }
 
 function clearAcademyTransient(){
-  academyMode='choice';lessonIndex=pairState=recallWord=null;drillNote=drillDraft=newsReviewWord='';
+  academyFeedback=null;academyMode='choice';lessonIndex=pairState=recallWord=null;drillNote=drillDraft=newsReviewWord='';
 }
