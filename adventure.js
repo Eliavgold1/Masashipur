@@ -31,6 +31,7 @@ function openStation(id){
   if(id==='world'&&activeStation!==id)worldIsland='';
   clearVoyageReaction();
   activeStation=id;
+  dialog.querySelector('[data-act=stationclose]').setAttribute('aria-label',id==='news'?'חזרה לאקדמיה':'חזרה לסיפון');
   $('#deckStationTitle').textContent=STATIONS[id];
   if(['academy','news','inspiration'].includes(id))renderStudy();
   if(['world','battle','mentor'].includes(id))renderVoyage();
@@ -62,6 +63,7 @@ function openStation(id){
 function closeStation(restore=true){
   const dialog=$('#deckStation');
   if(!dialog?.open)return;
+  if(restore&&activeStation==='news'){openStation('academy');return}
   activeStation='';
   stationTransition?.cancel();
   stopCaptainMotion($('#stationCaptain'));
@@ -270,6 +272,7 @@ function adventureAction(action,target){
       }
     }
   }
+  if(action==='adventurenextchapter')chooseInspirationDay((inspirationDay??new Date().getDay())+1,true);
   if(action==='adventurechapter')chooseInspirationDay(Number(id));
   if(action==='adventureisland'&&ISLANDS.some(island=>island.id===id)){
     worldIsland=id;renderVoyage();

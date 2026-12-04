@@ -2,7 +2,10 @@ const {test,expect}=require('@playwright/test');const AxeBuilder=require('@axe-c
 test.beforeEach(async({page})=>{await page.clock.install({time:new Date('2026-12-01T19:00:00+02:00')});await page.goto('./');});
 test.afterEach(async({page})=>{await expect(page.locator('.status')).not.toContainText('הנתונים השמורים לא נטענו');});
 async function room(page,id){
-  if(await page.locator('#deckStation').isVisible())await page.getByRole('button',{name:'חזרה לסיפון'}).click();
+  if(await page.locator('#deckStation').isVisible()){
+    if(await page.locator('#deckStationTitle').textContent()==='חדר המודיעין')await page.keyboard.press('Escape');
+    await page.getByRole('button',{name:'חזרה לסיפון'}).click();
+  }
   if(!(await page.locator('#screen-deck').isVisible()))await page.locator('.bottom-nav [data-v=deck]').click();
   const scene={world:'.scene-prop[data-v=world]',academy:'.scene-prop[data-v=academy]',inspiration:'.scene-prop[data-v=inspiration]',battle:'.deck-tap[data-v=boss]',journal:'.deck-tap[data-v=captain]'};
   if(scene[id])await page.locator(scene[id]).click();
@@ -400,6 +403,8 @@ test('a task, Arabic review and weekly insight open the next two treasures',asyn
   await expect(page.locator('.world-stop[data-v=harbor]')).toHaveAttribute('data-ready','true');
   await page.locator('[data-act=v3treasure][data-v=harbor]').click();
   await expect(page.getByRole('dialog',{name:'מצפן היומן'})).toBeVisible();
+  await expect(page.locator('#treasureReward')).toContainText('+20 XP');
+  await expect(page.locator('#treasureReward')).toContainText('+10 זהב');
   await page.getByRole('button',{name:'חזרה למפה',exact:true}).click();
   await expect(page.locator('#deckVoyage')).toContainText('מצפן היומן');
   await room(page,'academy');
@@ -416,12 +421,14 @@ test('a task, Arabic review and weekly insight open the next two treasures',asyn
   await room(page,'inspiration');
   await page.locator('#voyageInsight').fill('לתרגל מילה אחת בכל ערב');
   await page.locator('#voyageSaveInsight').click();
-  await expect(page.locator('#voyageInsightStatus')).toHaveText('התובנה נשמרה בספרייה.');
+  await expect(page.locator('#voyageInsightStatus')).toContainText('התובנה נשמרה בספרייה.');
   const inRoom=page.locator('#stationVoyageReaction');
   await expect(inRoom).toContainText('מפרץ המילים מוכן לגילוי');
   await inRoom.getByRole('button',{name:'למפת העולם'}).click();
   await page.locator('[data-act=v3treasure][data-v=words]').click();
   await expect(page.getByRole('dialog',{name:'מפת הגאות'})).toBeVisible();
+  await expect(page.locator('#treasureReward')).toContainText('+20 XP');
+  expect(await page.evaluate(()=>treasureXP(keyOf(new Date())))).toBe(40);
   await page.getByRole('button',{name:'חזרה למפה',exact:true}).click();
   await page.reload();
   await room(page,'world');
@@ -508,8 +515,14 @@ test('academy unlocks the next lesson through all four interactive exercises',as
   await expect(page.locator('#academyModes')).not.toHaveAttribute('open','');
   await expect(page.locator('[data-act=academyLessonChoice][data-v="0"]')).toBeInViewport();
   await page.locator('[data-act=academyLessonChoice][data-v="0"]').click();
+  await expect(page.locator('#lessonProgress')).toHaveAttribute('value','1');
+  await page.locator('#academyNext').click();
+  await page.locator('#academyAnswer').fill('שלום, קוראים לי');
+  await page.locator('#academyDrill button').click();
+  await expect(page.locator('#academyAnswer')).toHaveValue('שלום, קוראים לי');
+  await expect(page.locator('#academyFeedback')).toContainText('רמז');
   await page.locator('#academyModes summary').click();
-  await page.locator('[data-act=academyMode][data-v=translation]').click();
+  await expect(page.locator('[data-act=academyMode][data-v=choice]')).toContainText('✓');
   await page.locator('#academyAnswer').fill('שלום, קוראים לי נור.');
   await page.locator('#academyDrill button').click();
   await page.locator('[data-act=academyMode][data-v=sentence]').click();
@@ -520,6 +533,8 @@ test('academy unlocks the next lesson through all four interactive exercises',as
     await page.locator(`[data-act=academyPair][data-side=ar][data-v="${index}"]`).click();
     await page.locator(`[data-act=academyPair][data-side=he][data-v="${index}"]`).click();
   }
+  await expect(page.getByRole('dialog',{name:'השיעור הושלם!'})).toBeVisible();
+  await page.locator('#lessonComplete button').click();
   await expect(next).toBeEnabled();
   await page.reload();
   await room(page,'academy');
@@ -804,4 +819,88 @@ test('crew details show recruitment conditions and the next friendship rank',asy
   await expect(details).toContainText('יום חברות אחד');
   await expect(details).toContainText('עוד 2 ימי חברות לדרגת חברים לסיפון');
   await expect(details.getByRole('progressbar',{name:'התקדמות לדרגת חברים לסיפון'})).toHaveAttribute('value','1');
+});
+
+test('the tutor places, adapts, retains mistakes and persists actual XP',async({page})=>{
+  await room(page,'academy');
+  await page.getByRole('button',{name:'מורה פרטי',exact:true}).click();
+  await page.getByRole('button',{name:/מבחן פתיחה/}).click();
+  for(const index of [0,0,1])await page.locator(`[data-act=tutorPlacementAnswer][data-v="${index}"]`).click();
+  await expect(page.locator('.tutor-progress strong')).toHaveText('רמה 1');
+  await expect(page.locator('.tutor-connection')).toContainText('תרגול מקומי');
+  const before=await page.evaluate(()=>totals().xp);
+  await page.locator('#tutorAnswer').fill('אולי');
+  await page.locator('#tutorGrade').click();
+  await expect(page.locator('#tutorAnswer')).toHaveValue('אולי');
+  await page.locator('#tutorGrade').click();
+  await expect(page.locator('#tutorHintText')).toContainText('המילה המודגשת');
+  for(const answer of ['שלום','תודה','מים']){
+    await page.locator('#tutorAnswer').fill(answer);
+    await page.locator('#tutorGrade').click();
+    await expect(page.locator('#tutorStatus')).toHaveAttribute('data-learning-result','correct');
+    if(answer!=='מים')await page.locator('#tutorNext').click();
+  }
+  await expect(page.locator('#tutorStatus')).toContainText('עלית לרמה 2!');
+  expect(await page.evaluate(()=>totals().xp)).toBe(before+6);
+  await page.reload();
+  await room(page,'academy');
+  await page.getByRole('button',{name:'מורה פרטי',exact:true}).click();
+  await expect(page.locator('.tutor-progress strong')).toHaveText('רמה 2');
+  await expect(page.locator('.tutor-progress small')).toContainText('6/12 XP');
+  const toggle=page.locator('.learning-nav [data-act=gameaudio]');
+  const muted=await toggle.getAttribute('aria-pressed');
+  await toggle.click();
+  expect(await page.evaluate(()=>localStorage.getItem(GAME_AUDIO_KEY))).toBe(muted==='true'?'0':'1');
+});
+
+test('Gemini tutor receives context, parses its footer and falls back on a bad reply',async({page})=>{
+  await page.evaluate(()=>{localStorage.setItem(KEYLS,'test-only');S.cfg.aiConsent=true;save()});
+  const requests=[];
+  await page.route('https://generativelanguage.googleapis.com/**',route=>{
+    requests.push(route.request().postDataJSON());
+    const text=requests.length===1?[
+      'משוב: תשובה יפה!', 'אתגר: מה המשמעות בעברית?', 'ערבית: باب', 'תעתיק: באב', 'רמז: פתח בבית', 'תשובה: דלת', 'מילים: باب',
+      '{"currentLevel":1,"leveledUp":false,"isCorrect":true,"xpEarned":999,"newWords":["أهلا"],"weakWords":[]}'
+    ].join('\n'):'שגיאה ללא JSON';
+    return route.fulfill({json:{candidates:[{content:{parts:[{text}]}}]}});
+  });
+  await room(page,'academy');
+  await page.getByRole('button',{name:'מורה פרטי',exact:true}).click();
+  await page.getByRole('button',{name:'התחלת תרגול'}).click();
+  await page.getByRole('button',{name:'הפעלה עם Gemini'}).click();
+  await page.locator('#tutorAnswer').fill('שלום');
+  await page.locator('#tutorGrade').click();
+  await expect(page.locator('#tutorStatus')).toContainText('תשובה יפה!');
+  await expect(page.locator('#tutorStatus')).toContainText('+2 XP');
+  expect(requests[0].systemInstruction.parts[0].text).toContain('להג פלסטיני/עזתי');
+  expect(JSON.parse(requests[0].contents[0].parts[0].text)).toMatchObject({level:1,consecutiveCorrect:0,masteredWords:[],weakWords:[]});
+  await page.locator('#tutorNext').click();
+  await expect(page.locator('.tutor-practice [lang=ar]').first()).toHaveText('باب');
+  await page.locator('#tutorAnswer').fill('דלת');
+  await page.locator('#tutorGrade').click();
+  await expect(page.locator('#tutorStatus')).toContainText('הבדיקה נעשתה בתרגול המקומי');
+  expect(JSON.parse(requests[1].contents[0].parts[0].text)).toMatchObject({consecutiveCorrect:1});
+});
+
+test('next inspiration chapter and intelligence return work with an unavailable feed',async({page})=>{
+  await page.route('**/news-feed/data/gaza-headline.json',route=>route.fulfill({status:503,body:''}));
+  await room(page,'inspiration');
+  await page.locator('[data-act=adventurechapter][data-v="0"]').click();
+  await page.locator('#voyageInsight').fill('לשמור רגע קבוע לקריאה');
+  await page.getByRole('button',{name:'לפרק הבא'}).click();
+  await expect(page.locator('#inspirationChapterTitle')).toContainText('שני');
+  await expect(page.locator('#inspirationChapterTitle')).toBeFocused();
+  await expect(page.locator('#inspirationQuotes')).not.toHaveAttribute('open','');
+  await expect(page.locator('#voyageInsight')).toHaveValue('לשמור רגע קבוע לקריאה');
+  await page.locator('#voyageSaveInsight').click();
+  expect(await page.evaluate(()=>day(keyOf(new Date())).done.quote)).toBe(true);
+  const xp=await page.evaluate(()=>totals().xp);
+  await page.locator('#voyageSaveInsight').click();
+  expect(await page.evaluate(()=>totals().xp)).toBe(xp);
+  await room(page,'news');
+  const news=page.locator('[data-station-room=news]');
+  await expect(news).toContainText('אין כרגע כותרת עדכנית מטלגרם');
+  await expect(news).toContainText('בדיקת תרגום דורשת מפתח Gemini');
+  await news.getByRole('button',{name:'חזרה לאקדמיה'}).click();
+  await expect(page.locator('#deckStationTitle')).toHaveText('האקדמיה של רובין');
 });

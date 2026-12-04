@@ -1,5 +1,5 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const vm=require('node:vm');
-function app(){const nodes=new Map();const c=vm.createContext({console,Date,Math,JSON,Set,Map,DOMException,AbortController,setTimeout,clearTimeout,matchMedia:()=>({matches:true}),localStorage:{getItem:()=>null,setItem(){}},document:{addEventListener(){},querySelector:s=>{if(!nodes.has(s))nodes.set(s,{textContent:'',style:{}});return nodes.get(s)}},fetch:()=>{throw Error('unexpected network')}});vm.runInContext(fs.readFileSync('game-feel.js','utf8')+'\n'+fs.readFileSync('crew.js','utf8')+'\n'+fs.readFileSync('deck.js','utf8')+'\n'+fs.readFileSync('study-content.js','utf8')+'\n'+fs.readFileSync('study.js','utf8')+'\n'+fs.readFileSync('v3.js','utf8')+'\n'+fs.readFileSync('adventure.js','utf8')+'\n'+fs.readFileSync('academy.js','utf8')+'\n'+fs.readFileSync('inspiration.js','utf8'),c);vm.runInContext(fs.readFileSync('app.js','utf8').split('/* ---------- events ---------- */')[0].replace(/^\{/,''),c);return x=>vm.runInContext(x,c)}
+function app(){const nodes=new Map();const c=vm.createContext({console,Date,Math,JSON,Set,Map,DOMException,AbortController,setTimeout,clearTimeout,matchMedia:()=>({matches:true}),localStorage:{getItem:()=>null,setItem(){}},document:{addEventListener(){},querySelector:s=>{if(!nodes.has(s))nodes.set(s,{textContent:'',style:{}});return nodes.get(s)}},fetch:()=>{throw Error('unexpected network')}});vm.runInContext(fs.readFileSync('game-feel.js','utf8')+'\n'+fs.readFileSync('crew.js','utf8')+'\n'+fs.readFileSync('deck.js','utf8')+'\n'+fs.readFileSync('study-content.js','utf8')+'\n'+fs.readFileSync('study.js','utf8')+'\n'+fs.readFileSync('v3.js','utf8')+'\n'+fs.readFileSync('adventure.js','utf8')+'\n'+fs.readFileSync('academy.js','utf8')+'\n'+fs.readFileSync('inspiration.js','utf8')+'\n'+fs.readFileSync('arabic-tutor.js','utf8'),c);vm.runInContext(fs.readFileSync('app.js','utf8').split('/* ---------- events ---------- */')[0].replace(/^\{/,''),c);return x=>vm.runInContext(x,c)}
 test('legacy profile and original equipment migrate without losing history',()=>{const run=app();run(`applyData({S:{owned:{bandana:'2026-01-01'},eq:{hat:'bandana'},cfg:{mate:'סאמי'},goals:[]},DD:{'2026-01-01':{done:{arabic:true},water:750}}});`);assert.equal(run('S.eq.hat'),'bandana');assert.equal(run("DD['2026-01-01'].water"),750);assert.equal(run('S.v'),3)});
 test('invalid import is atomic, including null food and invalid real dates',()=>{const r=app();r(`DD['2026-01-01']=normDay({water:500});S.cfg.mate='original';`);for(const day of [{food:[null]},{water:-1},{water:'bad'}]){assert.throws(()=>r(`applyData({S:{cfg:{mate:'changed'}},DD:{'2026-01-01':${JSON.stringify(day)}}})`));assert.equal(r('S.cfg.mate'),'original');assert.equal(r("DD['2026-01-01'].water"),500)}assert.throws(()=>r(`applyData({S:{},DD:{'2026-02-30':{}}})`));assert.throws(()=>r(`applyData({S:{},DD:null})`))});
 test('migration tolerates null food and clamps bad numeric data',()=>{const r=app();assert.equal(r('normDay({food:[null],water:-3}).food.length'),0);assert.equal(r('normDay({water:-3}).water'),0);assert.equal(r('normDay({water:Infinity}).water'),0)});
@@ -188,4 +188,34 @@ test('nutrition milestones survive corrections and legacy saves infer already re
     return !recordNutritionMilestones(restored).includes('water');
   })()`),true);
   assert.equal(run("normDay({food:[{k:1550,p:127}]}).nutritionCelebrated.protein"),false);
+});
+
+test('tutor progression runs on distinct correct challenges, with two mistakes restoring words to review',()=>{
+  const run=app();
+  assert.deepEqual(JSON.parse(run(`JSON.stringify((()=>{
+    const profile=normTutor({}),exercise={words:['شكرا'],arabic:'شكرا'};
+    updateTutorProgress(profile,exercise,null,true,true);
+    updateTutorProgress(profile,exercise,null,true,false);
+    const afterRepeat=profile.consecutiveCorrect;
+    updateTutorProgress(profile,exercise,null,true,true);
+    const promoted=updateTutorProgress(profile,exercise,null,true,true);
+    updateTutorProgress(profile,exercise,null,false,false);
+    updateTutorProgress(profile,exercise,null,false,false);
+    return {afterRepeat,promoted,level:profile.level,streak:profile.consecutiveCorrect,mastered:profile.masteredWords,weak:profile.weakWords};
+  })())`)),{afterRepeat:1,promoted:true,level:2,streak:0,mastered:[],weak:['شكرا']});
+});
+
+test('learning bonuses are capped and old treasure history never silently adds a grant',()=>{
+  const run=app();
+  assert.equal(run(`tutorDayXP(normStudy({tutorSolved:['a','b','c','d','e','f','g','g','<script>']}))`),12);
+  assert.equal(run(`(()=>{
+    const today=keyOf(new Date());
+    S.voyage=normVoyage({treasures:{harbor:today}});
+    return totals().xp;
+  })()`),0);
+  assert.deepEqual(JSON.parse(run(`JSON.stringify((()=>{
+    const today=keyOf(new Date());
+    S.voyage=normVoyage({treasures:{harbor:today},treasureRewards:{harbor:true,words:true}});
+    return totals();
+  })())`)),{xp:20,gold:10,debt:0});
 });

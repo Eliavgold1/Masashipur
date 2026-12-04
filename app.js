@@ -231,7 +231,7 @@ function weekStats(ws){const c={workout:0,protein:0,water:0,arabic:0,studio:0,fa
   return{c,frac,hp,beaten:hp===0,per,done,total}}
 function totals(){let xp=0,bossGold=0,adv=0;const weeks=new Set(),today=keyOf(new Date());for(const k in DD){const d=DD[k];xp+=dayXP(k);if(k<=today){if(d.closed)adv+=advGold(k);adv+=5*(d.goldMissions||[]).filter(id=>d.done[id]).length}weeks.add(keyOf(weekStart(parse(k))))}
   for(const w of weeks){const ws=parse(w);if(weekStats(ws).beaten){const [points,gold]=bossReward(weekHull(ws));xp+=points;bossGold+=gold}}
-  const spent=Object.keys(S.owned).reduce((a,id)=>a+(item(id)?.cost||0),0)+S.anchorsBought*60;const balance=Math.floor(xp/2)+bossGold+adv-spent;return{xp,gold:Math.max(0,balance),debt:Math.max(0,-balance)}}
+  const spent=Object.keys(S.owned).reduce((a,id)=>a+(item(id)?.cost||0),0)+S.anchorsBought*60;xp+=treasureXP(today);const balance=Math.floor(xp/2)+bossGold+adv-spent;return{xp,gold:Math.max(0,balance),debt:Math.max(0,-balance)}}
 /* ---------- long voyages: strategic goals -> milestones -> steps ---------- */
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const isDate=x=>typeof x==='string'&&/^\d{4}-\d\d-\d\d$/.test(x)&&keyOf(parse(x))===x;
@@ -698,17 +698,17 @@ ${msgs.ideas?`<div class="msg${msgs.ideas.err?' err':''}">${esc(msgs.ideas.t)}</
 function getKey(){try{return localStorage.getItem(KEYLS)||''}catch(e){return ''}}
 let aiEpoch=0;const aiControllers=new Set();
 function cancelAI(){aiEpoch++;for(const c of aiControllers)c.abort();aiControllers.clear();busy={}}
-async function gemini(prompt,temp=.9){
+async function gemini(prompt,temp=.9,{systemInstruction,text=false}={}){
   const key=getKey();if(!key||!S.cfg.aiConsent)throw new Error('כדי להשתמש ב־Gemini יש להוסיף מפתח ולאשר שיתוף בהגדרות.');
   const epoch=aiEpoch,controller=new AbortController();aiControllers.add(controller);
   const timeout=setTimeout(()=>controller.abort(),20000);
   try{
     const model=(S.cfg.model||DEF_CFG.model).trim();
-    const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',signal:controller.signal,headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json',temperature:temp}})});
+    const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',signal:controller.signal,headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],...(systemInstruction?{systemInstruction:{parts:[{text:systemInstruction}]}}:{}),generationConfig:{responseMimeType:text?'text/plain':'application/json',temperature:temp}})});
     if(!r.ok)throw new Error('Gemini לא זמין כרגע ('+r.status+'). אפשר להשתמש בתוכן המובנה.');
     const j=await r.json();if(epoch!==aiEpoch)throw new DOMException('Stale request','AbortError');
     const txt=(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('').replace(/^\s*```(json)?|```\s*$/g,'').trim();
-    return JSON.parse(txt);
+    return text?txt:JSON.parse(txt);
   }catch(e){if(epoch!==aiEpoch)throw new DOMException('Stale request','AbortError');if(e.name==='AbortError')throw new Error('הבקשה ארכה יותר מדי. אפשר לנסות שוב.');throw e}
   finally{clearTimeout(timeout);aiControllers.delete(controller)}
 }
@@ -900,6 +900,7 @@ document.addEventListener('click',e=>{
   if(a==='station'){openStation(v);return}
   if(a==='stationclose'){closeStation();return}
   if(a==='crewdetails'){openCrewDetails(v,t);return}
+  if(a.startsWith('tutor')){tutorAction(a,t);return}
   if(a.startsWith('academy')){academyAction(a,t);return}
   if(a.startsWith('adventure')){adventureAction(a,t);return}
   if(a.startsWith('v3')){voyageAction(a,t);return}
@@ -1043,6 +1044,7 @@ document.addEventListener('click',e=>{
     pendingReset=false;cancelAI();loadFailed=false;const cfg=S.cfg;S=fresh();S.cfg=cfg;DD={};shopPreview='';resetBattleFeedback();clearVoyageTransient();shipFrac=0;touch();render();t.textContent='איפוס כל ההתקדמות'}
 });
 document.addEventListener('submit',e=>{
+  if(e.target.id==='tutorForm'){e.preventDefault();submitTutor(e.target);return}
   if(e.target.id==='academyDrill'){e.preventDefault();submitAcademy(e.target);return}
   if(e.target.id==='voyageInsightForm'){e.preventDefault();saveVoyageInsight(e.target);return}
   if(e.target.id==='studyTranslationForm'){e.preventDefault();gradeStudyTranslation(e.target);return}
@@ -1067,6 +1069,7 @@ document.addEventListener('submit',e=>{
   const epoch=aiEpoch;busy.food=true;msgs.food=null;renderFood();
   estimateFood(text).then(items=>{if(epoch!==aiEpoch)return;busy.food=false;add(items)}).catch(e=>{if(epoch!==aiEpoch)return;busy.food=false;if(e.name==='AbortError')return;add(localFood(text),' (Gemini לא ענה, אז ההערכה לפי הטבלה המובנית.)')})});
 document.addEventListener('input',e=>{
+  if(e.target.id==='tutorAnswer')tutorDraft=e.target.value;
   if(e.target.id==='academyAnswer')drillDraft=e.target.value;
   if(e.target.id==='voyageInsight')voyageInsightDraft=e.target.value;
   if(e.target.id==='studyHeadline'){headlineDraft=e.target.value;manualHeadline=true}

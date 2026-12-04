@@ -1,11 +1,11 @@
 /* Keep REVISION aligned with the script and stylesheet URLs in index.html. */
-const REVISION=40;
+const REVISION=42;
 const VERSION='v'+REVISION+'-voyage-polish';
 const CACHE='voyage-log-'+VERSION;
 const CREW_ACTORS=['legacy','zoro','luffy','nami','sanji','chopper','usopp','robin','vivi'];
 const BOSS_PHASE_ART=['snooze','kraken','doomscroll','later']
   .flatMap(boss=>['dusk','waves'].map(scene=>`assets/cinematic/${boss}-${scene}.webp`));
-const SHELL=['game-feel.js','app.js','crew.js','deck.js','deck.css','assets/cinematic/duel-effects.css','study-content.js','study.js','v3.js','v3.css','adventure.js','academy.js','inspiration.js'];
+const SHELL=['game-feel.js','app.js','crew.js','deck.js','deck.css','assets/cinematic/duel-effects.css','study-content.js','study.js','v3.js','v3.css','adventure.js','academy.js','arabic-tutor.js','inspiration.js'];
 const CORE=[
   './',
   'index.html',
