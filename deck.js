@@ -137,17 +137,15 @@ const DUEL_HIT_POINTS={
   robin:[[.57,.45,.26,.40],[.53,.43,.28,.43],[.55,.59,.30,.47]],
   vivi:[[.34,.43,.76,.46],[.30,.40,.66,.45],[.46,.44,.36,.59]]
 };
-const SCENE_DURATION=12000;
+const SCENE_DURATION=10000;
 const sceneMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const compactDeck=matchMedia('(max-width:760px)');
 let deckScene=0;
-let deckScenePaused=false;
-let deckScenePreview=false;
 let deckSceneTimer;
 let deckSceneVisible=true;
 const finishedDeckClips=new Set();
 const deckMotionObserver=typeof IntersectionObserver==='function'?new IntersectionObserver(([entry])=>{
-  if(entry.target!==$('.captains-deck')||deckSceneVisible===entry.isIntersecting)return;
+  if(entry.target!==$('.deck-scene-image')||deckSceneVisible===entry.isIntersecting)return;
   deckSceneVisible=entry.isIntersecting;
   syncDeckSceneRotation();
 }):null;
@@ -177,25 +175,11 @@ function changeScenePortrait(actor,portrait){
   }else actor.src=portrait;
 }
 
-function deckSceneControls(){
-  return `<div class="deck-scene-controls" role="group" aria-label="זווית הסצנה">
-    <span id="deckSceneName" class="sr-only" aria-live="off">${DECK_SCENES[0].name}</span>
-    <span class="scene-compass" aria-hidden="true"></span>
-    <div class="deck-scene-buttons">
-      ${DECK_SCENES.map((scene,index)=>`<button type="button" class="scene-choice" data-act="scenechoice" data-v="${index}" aria-label="${scene.name}" aria-pressed="${index===0}"><span></span></button>`).join('')}
-    </div>
-    <button type="button" class="scene-play" data-act="sceneplay" aria-label="עצירת החלפת הסצנות">
-      <span aria-hidden="true"></span>
-    </button>
-  </div>`;
-}
-
 function showDeckScene(){
   const hero=$('.captains-deck');
   if(!hero)return;
   const scene=DECK_SCENES[deckScene];
   hero.dataset.scene=scene.id;
-  hero.querySelector('#deckSceneName').textContent=scene.name;
   const backdrop=hero.querySelector('[data-backdrop='+scene.id+']');
   if(!backdrop.hasAttribute('src'))backdrop.src=backdrop.dataset.src;
   updateDeckDuel(hero,scene);
@@ -208,13 +192,6 @@ function showDeckScene(){
     if(actor.dataset.portraits==='captain')stopCaptainMotion(actor);
     changeScenePortrait(actor,scenePortrait(actor.dataset.portraits));
   }
-  for(const button of hero.querySelectorAll('.scene-choice')){
-    button.setAttribute('aria-pressed',String(Number(button.dataset.v)===deckScene));
-  }
-  const play=hero.querySelector('.scene-play');
-  play.hidden=sceneMotion.matches;
-  play.setAttribute('aria-label',deckScenePaused?'הפעלת החלפת הסצנות':'עצירת החלפת הסצנות');
-  play.dataset.paused=String(deckScenePaused);
   syncSceneVideo();
 }
 
@@ -237,11 +214,10 @@ function updateDeckDuel(hero,scene){
 }
 
 function syncSceneVideo(){
-  const canAnimate=!sceneMotion.matches&&!document.hidden&&deckSceneVisible&&activeScreen==='deck'&&!activeStation;
-  const motionAllowed=canAnimate&&!deckScenePaused;
+  const motionAllowed=S.cfg.deckAutoplay&&!sceneMotion.matches&&!document.hidden&&deckSceneVisible&&activeScreen==='deck'&&!activeStation;
   const hero=$('.captains-deck');
   hero?.toggleAttribute('data-motion-active',motionAllowed);
-  hero?.toggleAttribute('data-battle-motion',canAnimate&&(motionAllowed||deckScenePreview));
+  hero?.toggleAttribute('data-battle-motion',motionAllowed);
   for(const video of document.querySelectorAll('[data-scene-motion]')){
     const {motionScene,motionOnce,failed}=video.dataset;
     const sprite=video.classList.contains('deck-sprite-video');
@@ -301,29 +277,15 @@ function deckSpriteVideo(name,once){
 function syncDeckSceneRotation(){
   clearInterval(deckSceneTimer);
   syncSceneVideo();
-  if(deckScenePaused||sceneMotion.matches||document.hidden||!deckSceneVisible||activeScreen!=='deck'||activeStation)return;
-  deckSceneTimer=setInterval(()=>{
-    deckScene=(deckScene+1)%DECK_SCENES.length;
-    showDeckScene();
-  },SCENE_DURATION);
+  if(!$('.captains-deck')?.hasAttribute('data-motion-active'))return;
+  deckSceneTimer=setInterval(()=>chooseDeckScene((deckScene+1)%DECK_SCENES.length),SCENE_DURATION);
 }
 
 function chooseDeckScene(value){
   const index=Number(value);
   if(!Number.isInteger(index)||!DECK_SCENES[index])return;
   deckScene=index;
-  deckScenePaused=true;
-  deckScenePreview=true;
   showDeckScene();
-  syncDeckSceneRotation();
-}
-
-function toggleDeckSceneRotation(){
-  if(sceneMotion.matches)return;
-  deckScenePaused=!deckScenePaused;
-  deckScenePreview=false;
-  showDeckScene();
-  syncDeckSceneRotation();
 }
 
 function renderDeck(){
@@ -344,9 +306,9 @@ function renderDeck(){
   if(sceneKey!==deckSceneKey){
     const hero=deck.querySelector('.captains-deck');
     const art=deckHero(mate,boss,stats,hull,weekKey);
-    if(hero){deckMotionObserver?.unobserve(hero);hero.outerHTML=art;}
+    if(hero){deckMotionObserver?.unobserve(hero.querySelector('.deck-scene-image'));hero.outerHTML=art;}
     else deck.insertAdjacentHTML('afterbegin',art);
-    deckMotionObserver?.observe(deck.querySelector('.captains-deck'));
+    deckMotionObserver?.observe(deck.querySelector('.deck-scene-image'));
     deckSceneKey=sceneKey;
     bossLabelMarkup=label;
     for(const video of deck.querySelectorAll('[data-scene-motion]'))watchDeckVideo(video);
@@ -354,7 +316,7 @@ function renderDeck(){
   }else if(label!==bossLabelMarkup){
     deck.querySelector('.deck-boss-label').outerHTML=bossLabelMarkup=label;
   }
-  const markup=deckMission(next,locked,today)+deckWeekly(week,stats);
+  const markup=deckWeekly(week,stats)+deckMission(next,locked,today);
   if(markup!==deckMarkup){
     let consolePanel=deck.querySelector('.deck-console');
     if(!consolePanel){
@@ -392,7 +354,6 @@ function playDeckTap(button){
 }
 
 function deckHero(mate,boss,stats,hull,weekKey){
-  const ship=HULLIMG[S.eq.hull]||'ship-drift';
   const duel=boss.id==='kraken'&&!stats.beaten&&!DD[keyOf(new Date())]?.rest&&DUEL_HIT_POINTS[mate.id];
   const cinematic=duel&&mate.id==='legacy';
   return `<section class="captains-deck" data-scene="storm" ${duel?`data-duel-crew="${mate.id}"`:''} aria-labelledby="deckTitle">
@@ -407,11 +368,6 @@ function deckHero(mate,boss,stats,hull,weekKey){
     ).join('')}</div>`:''}
     <div class="deck-scene-heading">
       <h1 id="deckTitle" class="deck-heading">סיפון הקפטן</h1>
-      <nav class="deck-shortcuts" aria-label="חדרי הסיפון">
-        <button type="button" class="scene-prop" data-act="station" data-v="world" aria-label="מפת העולם"><span class="shortcut-art"><img src="assets/img/${ship}.webp" alt=""></span><span>מפת העולם</span></button>
-        <button type="button" class="scene-prop" data-act="station" data-v="academy" aria-label="האקדמיה של רובין"><span class="shortcut-art"><img src="assets/crew/robin.webp" alt=""></span><span>האקדמיה</span></button>
-        <button type="button" class="scene-prop" data-act="station" data-v="inspiration" aria-label="מסע ההשראה"><span class="shortcut-art"><img src="assets/img/icon-quote.webp" alt=""></span><span>השראה</span></button>
-      </nav>
     </div>
     ${deckBoss(boss,stats,weekKey)}
     <div class="deck-figures">
@@ -428,11 +384,16 @@ function deckHero(mate,boss,stats,hull,weekKey){
     </div>
     <div class="deck-battle-effects" aria-hidden="true"></div>
     ${DECK_SCENES.map(scene=>`<div class="deck-duel-effects" data-fx="${scene.id}" aria-hidden="true"><i></i><b></b></div>`).join('')}
-    ${deckSceneControls()}
     </div>
     <div class="deck-scene-footer">
       ${deckBossStatus(boss,stats,hull)}
     </div>
+    <nav class="deck-shortcuts" aria-label="חדרי הסיפון">
+      <div class="object-picture" aria-hidden="true"><img src="assets/deck/illustrated-shortcuts.webp" alt="" width="1440" height="481"></div>
+      <button type="button" class="scene-prop" data-act="station" data-v="world">מפת העולם</button>
+      <button type="button" class="scene-prop" data-act="station" data-v="academy" aria-label="האקדמיה של רובין">האקדמיה</button>
+      <button type="button" class="scene-prop" data-act="station" data-v="inspiration" aria-label="מסע ההשראה">השראה</button>
+    </nav>
   </section>`;
 }
 
@@ -492,6 +453,7 @@ function deckWeekly(week,stats){
   const percent=stats.beaten?100:Math.floor(stats.frac*100);
   const passed=DECK_WEEKLY_STOPS.filter(stop=>percent>=stop.goal).length;
   return `<section class="weekly-panel" aria-labelledby="weeklyTitle">
+    <div class="weekly-cargo">
     <div class="weekly-heading">
       <h2 id="weeklyTitle">התקדמות שבועית</h2>
       <bdi class="weekly-date-range" dir="ltr">${dm(week)}–${dm(addDays(week,6))}</bdi>
@@ -501,19 +463,22 @@ function deckWeekly(week,stats){
       <bdi dir="ltr">${percent}%</bdi>
     </div>
     <progress class="weekly-route-progress" max="100" value="${percent}" aria-label="התקדמות שבועית במסלול"></progress>
-    <ol class="weekly-route" style="--route-progress:${percent}%">${DECK_WEEKLY_STOPS.map((stop,index)=>{
+    <ol class="weekly-route">${DECK_WEEKLY_STOPS.map((stop,index)=>{
       const state=index<passed?'passed':index===passed?'active':'locked';
       const label=state==='passed'?'הושלם':state==='active'?'בתהליך':'נעול';
       return `<li data-stage="${state}" ${state==='active'?'aria-current="step"':''}>
+        <button type="button" data-act="screen" data-v="voyages" data-panel="weekly">
         <span class="weekly-route-token">
           <img src="assets/img/${stop.art}.webp" alt="">
           ${state==='passed'?'<span class="weekly-route-check" aria-hidden="true">✓</span>':
             state==='locked'?'<span class="weekly-route-lock" aria-hidden="true"></span>':''}
         </span>
         <strong>${stop.name}</strong>
-        <small>${label} · ${stop.goal}%</small>
+        <small>${label} · <bdi>${stop.goal}%</bdi></small>
+        </button>
       </li>`;
     }).join('')}</ol>
+    </div>
     <details class="weekly-goals">
       <summary id="deckWeeklyGoals">יעדים שבועיים</summary>
       <ul class="weekly-categories">${MS.map(({id,label,t})=>{

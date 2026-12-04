@@ -41,25 +41,25 @@ test('premium deck keeps characters and controls distinct at all review widths',
   for(const width of [320,360,375,393,430,768,1440]){
     await page.setViewportSize({width,height:852});
     for(const [index,name] of shots.entries()){
-      await page.getByRole('button',{name}).click();
+      await page.evaluate(index=>chooseDeckScene(index),index);
       if(index>0)await expect(page.locator('.captains-deck')).toHaveAttribute('data-duel-ready','');
       const layout=await page.locator('.captains-deck').evaluate(scene=>{
         const image=scene.querySelector('.deck-scene-image').getBoundingClientRect();
         const footer=scene.querySelector('.deck-scene-footer').getBoundingClientRect();
         const boss=scene.querySelector('.deck-boss-label').getBoundingClientRect();
         const hp=scene.querySelector('.deck-boss-hp progress').getBoundingClientRect();
-        const dots=scene.querySelector('.deck-scene-controls').getBoundingClientRect();
-        const title=scene.querySelector('#deckTitle').getBoundingClientRect();
+        const destinations=scene.querySelector('.deck-shortcuts').getBoundingClientRect();
+        const hold=document.querySelector('.weekly-cargo').getBoundingClientRect();
         const shortcuts=[...scene.querySelectorAll('.deck-shortcuts button')].map(el=>el.getBoundingClientRect());
         const fused=scene.hasAttribute('data-duel-ready');
         const art=[...scene.querySelectorAll(fused?'.deck-tap':'.deck-actor,.deck-boss-art')].map(el=>el.getBoundingClientRect());
         return {
           noOverflow:document.documentElement.scrollWidth<=innerWidth,
           shortcutsFit:shortcuts.every((box,index)=>box.width>=44&&box.height>=44&&
-            box.left>=image.left&&box.right<=title.left&&(!index||shortcuts[index-1].left-box.right>=6)),
-          artFits:art.every(box=>box.left>=image.left-1&&box.right<=image.right+1&&box.bottom<=dots.top+1),
-          controlsFit:Math.abs(dots.bottom-(image.bottom-9))<1&&
-            Math.abs((dots.left+dots.right)-(image.left+image.right))<2&&boss.top>=footer.top,
+            box.left>=destinations.left-1&&box.right<=destinations.right+1&&(!index||shortcuts[index-1].left-box.right>=-1)),
+          artFits:art.every(box=>box.left>=image.left-1&&box.right<=image.right+1&&box.bottom<=image.bottom+1),
+          controlsFit:!scene.querySelector('.deck-scene-controls')&&destinations.top>=footer.bottom-1&&
+            hold.top>=destinations.bottom-1&&boss.top>=footer.top,
           hpFits:hp.width>=boss.width*.45,
           sizes:art.map(box=>box.width)
         };
@@ -80,20 +80,17 @@ test('premium deck keeps characters and controls distinct at all review widths',
     }
   }
 });
-test('Storm Compass cards, weekly route and spring feedback stay interactive',async({page})=>{
+test('illustrated destinations and treasure hold respond to real progress',async({page})=>{
   await page.setViewportSize({width:393,height:852});
   await page.emulateMedia({reducedMotion:'no-preference'});
   await expect(page.locator('.deck-shortcuts button')).toHaveCount(3);
   const card=page.locator('.deck-shortcuts button').first();
-  await expect(card).toHaveCSS('border-radius','11px');
-  await expect(card).toHaveCSS('min-height','72px');
-  await expect(page.locator('.scene-compass')).toBeVisible();
+  await expect(card).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+  await expect(card).toHaveCSS('min-height','44px');
   await expect(page.locator('.scene-tableau')).toHaveAttribute('data-ready','');
   await expect(page.locator('.scene-tableau')).toHaveCSS('opacity','1');
-  await expect(page.locator('.deck-scene-image .deck-scene-buttons')).toHaveCount(1);
-  await expect(page.locator('.deck-boss-label .deck-scene-buttons')).toHaveCount(0);
-  await expect(page.locator('.scene-choice[aria-pressed=true] span')).toHaveCSS('width','20px');
-  await expect(page.locator('.scene-choice[aria-pressed=false] span').first()).toHaveCSS('width','6px');
+  await expect(page.locator('.deck-scene-controls')).toHaveCount(0);
+  await expect(page.locator('.weekly-cargo')).toHaveCSS('background-image',/treasure-hold\.webp/);
   await expect(page.locator('.deck-boss-reward')).toHaveCSS('column-gap','7px');
   await expect(page.locator('.deck-boss-reward')).toHaveCSS('display','flex');
   await expect(page.locator('.weekly-date-range')).toHaveText('29.11–5.12');
@@ -203,24 +200,32 @@ test('deck interactions, Arabic practice and weekly quotes retain their progress
   expect(study.solved).toHaveLength(1);
   await page.locator('#deckStudy').screenshot({path:test.info().outputPath('deck-study.png')});
 });
-test('deck rotates backgrounds and camera angles, and manual choice stops rotation',async({page})=>{
+test('the deck rotates automatically and Settings can pause the carousel',async({page})=>{
   const deck=page.locator('.captains-deck');
-  await page.clock.fastForward(12100);
+  await expect(deck).toHaveAttribute('data-motion-active','');
+  await page.clock.fastForward(10100);
   await expect(deck).toHaveAttribute('data-scene','dusk');
   await expect(page.locator('.deck-captain')).toHaveAttribute('src','assets/captain/webp/dusk.webp');
   await expect(page.locator('.first-mate')).toHaveAttribute('src','assets/cinematic/legacy-dusk.webp');
-  await page.getByRole('button',{name:'גלי הסערה'}).click();
-  await page.clock.fastForward(12100);
-  await expect(deck).toHaveAttribute('data-scene','waves');
-  await expect(page.getByRole('button',{name:'גלי הסערה'})).toHaveAttribute('aria-pressed','true');
-  await page.getByRole('button',{name:'הפעלת החלפת הסצנות'}).click();
-  await page.clock.fastForward(12100);
-  await expect(deck).toHaveAttribute('data-scene','moon');
-  await page.clock.fastForward(12100);
+  for(const scene of ['waves','moon','storm']){
+    await page.clock.fastForward(10100);
+    await expect(deck).toHaveAttribute('data-scene',scene);
+  }
+  await page.locator('header [data-v=settings]').click();
+  await page.locator('#c-deck-autoplay').uncheck();
+  await page.locator('#cfgForm button[type=submit]').click();
+  await page.locator('.bottom-nav [data-v=deck]').click();
+  await page.clock.fastForward(21000);
   await expect(deck).toHaveAttribute('data-scene','storm');
+  await page.reload();
+  await page.locator('header [data-v=settings]').click();
+  await expect(page.locator('#c-deck-autoplay')).not.toBeChecked();
+  await page.locator('#c-deck-autoplay').check();
+  await page.locator('#cfgForm button[type=submit]').click();
+  await page.locator('.bottom-nav [data-v=deck]').click();
   await page.emulateMedia({reducedMotion:'reduce'});
-  await expect(page.locator('.scene-play')).toBeHidden();
-  await page.clock.fastForward(12100);
+  await expect(deck).not.toHaveAttribute('data-motion-active','');
+  await page.clock.fastForward(21000);
   await expect(deck).toHaveAttribute('data-scene','storm');
 });
 test('deck media follows the scene, motion controls and weekly outcome',async({page},testInfo)=>{
@@ -233,7 +238,7 @@ test('deck media follows the scene, motion controls and weekly outcome',async({p
   await expect(boss).toHaveAttribute('src','assets/cinematic/motion-kraken.webm');
   await expect(mate).toHaveAttribute('src','assets/cinematic/motion-luffy.webm');
   // Exercise the same automatic transition that changes the live home screen.
-  await page.clock.fastForward(12100);
+  await page.clock.fastForward(10100);
   await expect(page.locator('.captains-deck')).toHaveAttribute('data-scene','dusk');
   if(testInfo.project.name==='desktop'){
     await expect(boss).toHaveAttribute('data-ready','');
@@ -287,7 +292,7 @@ test('every crew member and weekly boss has an asset for every shot',async({page
   expect(portraits.every(width=>width>0)).toBe(true);
   const boss=page.locator('.deck-boss-art img');
   const first=await boss.getAttribute('data-portraits');
-  await page.getByRole('button',{name:'גלי הסערה'}).click();
+  await page.evaluate(()=>chooseDeckScene(2));
   await expect(boss).toHaveAttribute('src',`assets/cinematic/${first}-waves.webp`);
 });
 test('each first mate can play every short cinematic battle',async({page})=>{
@@ -377,7 +382,7 @@ test('overnight rollover follows today and respects browsing history',async({pag
 });
 test('offline PWA reloads a cached subpath and all tabs',async({page,context})=>{
   await page.evaluate(()=>navigator.serviceWorker.ready);await page.reload();await page.waitForFunction(()=>!!navigator.serviceWorker.controller);await context.setOffline(true);await page.reload();await expect(page.locator('#captainsDeck')).toContainText('סיפון הקפטן');
-  await page.getByRole('button',{name:'גלי הסערה'}).click();
+  await page.evaluate(()=>chooseDeckScene(2));
   for(const selector of ['[data-backdrop=waves]','.deck-captain','.first-mate']){
     expect(await page.locator(selector).evaluate(async image=>{
       await image.decode();
@@ -618,7 +623,7 @@ test('quest reward keeps the scene and the visible weekly progress in place',asy
 
 test('captain uses real frame sequences and still illustrations with reduced motion',async({page})=>{
   await expect(page.locator('.deck-captain')).toHaveAttribute('src','assets/captain/webp/storm.webp');
-  await page.getByRole('button',{name:'גלי הסערה'}).click();
+  await page.evaluate(()=>chooseDeckScene(2));
   await expect(page.locator('.deck-captain')).toHaveAttribute('src','assets/captain/webp/waves.webp');
   await room(page,'academy');
   const captain=page.locator('#stationCaptain');

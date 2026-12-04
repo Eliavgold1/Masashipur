@@ -1,5 +1,5 @@
 /* Keep REVISION aligned with the script and stylesheet URLs in index.html. */
-const REVISION=30;
+const REVISION=31;
 const VERSION='v'+REVISION+'-voyage-polish';
 const CACHE='voyage-log-'+VERSION;
 const SCENES=['storm','dusk','waves'];
@@ -17,6 +17,7 @@ const CORE=[
   ...SHELL.map(path=>path+'?v='+REVISION),
   ...SCENE_ART,
   'assets/cinematic/storm-compass.webp',
+  'assets/deck/illustrated-shortcuts.webp','assets/deck/treasure-hold.webp','assets/fonts/rubik-hebrew-700.woff2',
   ...['dusk','waves','moon'].flatMap(scene=>[
     'assets/cinematic/battle-'+scene+'.webp',
     'assets/cinematic/duels/legacy-'+scene+'.webp'
