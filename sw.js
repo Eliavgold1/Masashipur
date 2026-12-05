@@ -1,5 +1,5 @@
 /* Keep REVISION aligned with the script and stylesheet URLs in index.html. */
-const REVISION=42;
+const REVISION=43;
 const VERSION='v'+REVISION+'-voyage-polish';
 const CACHE='voyage-log-'+VERSION;
 const CREW_ACTORS=['legacy','zoro','luffy','nami','sanji','chopper','usopp','robin','vivi'];
@@ -82,10 +82,10 @@ const CORE=[
   'assets/img/ship-drift.webp',
   'assets/img/ship-hull-midnight.webp',
   'assets/img/ship-midnight.webp',
-  'assets/icons/apple-touch-icon.png?v='+REVISION,
-  'assets/icons/icon-192.png?v='+REVISION,
-  'assets/icons/icon-512.png?v='+REVISION,
-  'assets/icons/icon-maskable-512.png?v='+REVISION
+  'assets/icons/apple-touch-icon-v43.png?v='+REVISION,
+  'assets/icons/icon-192-v43.png?v='+REVISION,
+  'assets/icons/icon-512-v43.png?v='+REVISION,
+  'assets/icons/icon-maskable-512-v43.png?v='+REVISION
 ];
 self.addEventListener('install',event=>{
   // A new version must fetch its own shell even if the old files have a fresh HTTP cache entry.
