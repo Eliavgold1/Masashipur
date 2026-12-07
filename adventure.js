@@ -206,7 +206,7 @@ function openCrewDetails(id,opener){
     <p>${member.line}</p>
     ${recruited?crewBondMeter(member):
       `<p><strong>${unlocked?'מוכן לגיוס':'דרישת גיוס'}</strong> · ${member.requirement}</p>
-      ${unlocked?'<p>אפשר לגייס את הדמות מהכרטיס שלה במספנה.</p>':
+      ${unlocked?'<p>אפשר לגייס את הדמות מהכרטיס שלה בחנות.</p>':
         `<progress max="${member.target}" value="${count}" aria-label="התקדמות לגיוס"></progress>
           <p>${count} מתוך ${member.target} · נותרו ${member.target-count}</p>`}`}
     <p class="sub">אחרי הגיוס, יום עם התקדמות נספר לקצין הראשון. אפשר לצבור עם הדמות יום חברות גם כש${challenge.replace(' בשני ימים שונים','')}, עד יום חברות אחד ליום.</p>
