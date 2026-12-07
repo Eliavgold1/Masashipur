@@ -1,5 +1,7 @@
 # Voyage Log
 
+> Personal edition, Seinfeld theme: Hebrew text, emoji art (Twemoji, CC-BY 4.0). See THIRD_PARTY_NOTICES.md.
+
 ![Voyage Log](assets/thumbnail.jpg)
 
 A personal, game-style daily dashboard: a weekly sea voyage where finished quests move your boat, a routine and schedule engine, a nutrition log, workout plans, weekend activity planning with the kids, weekly boss fights and unlockable gear.

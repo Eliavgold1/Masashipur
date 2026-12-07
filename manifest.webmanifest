@@ -1,6 +1,6 @@
 {
-  "name": "יומן מסע",
-  "short_name": "יומן מסע",
+  "name": "יומן סיינפלד",
+  "short_name": "יומן סיינפלד",
   "description": "יומן התפתחות אישית במשחק: משימות יומיות, תזונה, אימונים ובוסים שבועיים.",
   "lang": "he",
   "dir": "rtl",
@@ -11,8 +11,8 @@
   "background_color": "#174c50",
   "theme_color": "#174c50",
   "icons": [
-    { "src": "assets/icons/icon-192-v43.png?v=44", "sizes": "192x192", "type": "image/png" },
-    { "src": "assets/icons/icon-512-v43.png?v=44", "sizes": "512x512", "type": "image/png" },
-    { "src": "assets/icons/icon-maskable-512-v43.png?v=44", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "assets/icons/icon-192-v43.png?v=45", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icons/icon-512-v43.png?v=45", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/icons/icon-maskable-512-v43.png?v=45", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

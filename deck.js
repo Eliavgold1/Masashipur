@@ -73,7 +73,7 @@ const DECK_METRICS={
 };
 
 const DECK_WEEKLY_STOPS=[
-  {goal:25,name:'נמל המוצא',art:'island-sun'},
+  {goal:25,name:'הדירה של ג׳רי',art:'island-sun'},
   {goal:50,name:'אי השונית',art:'island-fri'},
   {goal:75,name:'מפרץ הזהב',art:'icon-gold'},
   {goal:100,name:'מצודת הים',art:'island-wed'}
@@ -259,7 +259,7 @@ function deckHero(mate,boss){
       <div class="deck-duel">${DECK_SCENES.map(scene=>
         `<img data-shot="${scene.id}" ${scene.id===active?'data-visible fetchpriority="high" src':'data-src'}="assets/cinematic/duels/${mate.id}-${scene.id}.webp" alt="${scene.name} · הקפטן ו${esc(crewName(mate))}" width="647" height="809" decoding="async">`
       ).join('')}</div>
-      <div class="deck-scene-heading"><h1 id="deckTitle" class="deck-heading">סיפון הקפטן</h1></div>
+      <div class="deck-scene-heading"><h1 id="deckTitle" class="deck-heading">הדירה של ג׳רי</h1></div>
       ${deckTap('captain','הקפטן')}
       ${deckTap('mate',crewName(mate))}
       ${deckTap('boss',boss.name)}

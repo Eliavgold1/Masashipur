@@ -1,5 +1,5 @@
 /* Keep REVISION aligned with the script and stylesheet URLs in index.html. */
-const REVISION=44;
+const REVISION=45;
 const VERSION='v'+REVISION+'-personal';
 const CACHE='voyage-log-'+VERSION;
 const CREW_ACTORS=['legacy','zoro','luffy','nami','sanji','chopper','usopp','robin','vivi'];

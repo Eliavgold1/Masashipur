@@ -39,12 +39,12 @@ const ITEMS=[
 const TABS=[['supply','אספקה'],['hat','כובעים'],['flag','דגלים'],['hull','גוף הספינה'],['pet','חיות מחמד'],['ability','יכולות']];
 const item=id=>ITEMS.find(i=>i.id===id);
 
-const RANKS=['מלח סיפון','תצפיתן','נווט','אפסנאי','קצין ראשון','קפטן','קומודור','אדמירל','אגדת הימים'];
+const RANKS=['מתחיל במונקס','תצפיתן','נווט','אפסנאי','קצין ראשון','קפטן','קומודור','אדמירל','אגדת הימים'];
 const BOSSES=[
-{id:'snooze',name:'קפטן נמנום',line:'גר בכפתור הנודניק. חלש מול שעון מעורר של 7:00.',col:'#8a68c4'},
-{id:'kraken',name:'תמנון הסוכר',line:'שמונה זרועות, וכולן מושטות לחטיפים.',col:'#e0457b'},
-{id:'doomscroll',name:'אדמירל גלילה',line:'גונב ערבים, החלקה אחרי החלקה.',col:'#3d6fd1'},
-{id:'later',name:'הידרת האחר־כך',line:'חותכים "אחר כך" אחד, ושניים צומחים במקומו.',col:'#2f9e6b'}];
+{id:'snooze',name:'הדחיינות של ג׳ורג׳',line:'גר בכפתור הנודניק. חלש מול שעון מעורר של 7:00.',col:'#8a68c4'},
+{id:'kraken',name:'עוגיית שחור־לבן',line:'שמונה זרועות, וכולן מושטות לחטיפים.',col:'#e0457b'},
+{id:'doomscroll',name:'הטלוויזיה של קריימר',line:'גונב ערבים, החלקה אחרי החלקה.',col:'#3d6fd1'},
+{id:'later',name:'קפה במונקס בלי שעון',line:'חותכים "אחר כך" אחד, ושניים צומחים במקומו.',col:'#2f9e6b'}];
 const MS=[
 {id:'workout',label:'אימונים, בחדר כושר או בבית',t:3},
 {id:'protein',label:'ימים עם 110 גרם חלבון ומעלה',t:5},
@@ -56,7 +56,7 @@ const MS=[
 {id:'goal',label:'צעדים במסעות ארוכים',t:3}];
 const KEYLS='voyage-gemini-key';
 const DEFEAT_VIDS=['kraken'];
-const DEF_CFG={aiConsent:false,deckAutoplay:true,model:'gemini-2.5-flash',partner:'',mate:'סאמי',kids:'ילדים בגילאים שונים',place:'',goal:'ירידה בשומן תוך שמירה ובנייה של שריר, כושר כללי',equip:'חדר כושר מאובזר; בבית: משקל גוף וזוג משקולות יד'};
+const DEF_CFG={aiConsent:false,deckAutoplay:true,model:'gemini-2.5-flash',partner:'',mate:'אונקל ליאו',kids:'ילדים בגילאים שונים',place:'',goal:'ירידה בשומן תוך שמירה ובנייה של שריר, כושר כללי',equip:'חדר כושר מאובזר; בבית: משקל גוף וזוג משקולות יד'};
 /* built-in workouts: used when no Gemini plan is saved for the day */
 const WORKOUTS={
 gymA:{title:'גוף מלא A',focus:'סקוואט, דחיקה, משיכה',warmup:['5 דק׳ אופניים או חתירה בקצב קל','הנפות רגליים וסיבובי ידיים, 10 מכל אחד','2 סטים קלים של התרגיל הראשון'],
@@ -108,7 +108,7 @@ const STORIES=[
 'בלילה ספרתי כוכבים על הסיפון והגעתי למספר הימים של המסע שלנו. בבוקר מצאתי {g} מטבעות על החבלים.',
 'ילדים על החוף בנו ארמון חול ענק ושאלו אם הקפטן יבוא בשבת. אמרתי שכן. הם הפקידו אצלי {g} זהב.',
 'צללתי עד שונית האלמוגים. אלמוג גדל מילימטר בשנה, ובכל זאת בונה איים שלמים. {g} זהב בשקית.',
-'פגשתי את המלחים של אדמירל גלילה. הם נראו עייפים. סיפרתי להם שאצלנו הולכים לישון בזמן. {g} זהב בכיס.',
+'פגשתי את האנשים של הטלוויזיה של קריימר. הם נראו עייפים. סיפרתי להם שאצלנו הולכים לישון בזמן. {g} זהב בכיס.',
 'מצאתי דף מיומן של קפטן אחר: "היום עשיתי מה שאמרתי שאעשה." תליתי אותו ליד ההגה, ועוד {g} זהב.'];
 /* built-in estimator: [pattern, name, kcal/100g, protein/100g, grams in one unit, unit name]. Approximate values for common Israeli foods. */
 const FOODS=[
@@ -1089,7 +1089,7 @@ $('#conflict').addEventListener('change',e=>{S.set.conflict=e.target.value;touch
 $('#importFile').addEventListener('change',async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;
   try{if(f.size>10000000)throw Error('Too large');const j=JSON.parse(await f.text());if(j?.app!=='voyage-log')throw 0;importData=prepareData(j);
     $('#importAsk').innerHTML=`<button class="btn" data-act="doimport">להחליף את הנתונים במכשיר בגיבוי (${Object.keys(j.DD).length} ימים)</button>`}
-  catch(err){importData=null;$('#importAsk').textContent='הקובץ הזה הוא לא גיבוי של יומן מסע.'}});
+  catch(err){importData=null;$('#importAsk').textContent='הקובץ הזה הוא לא גיבוי של יומן סיינפלד.'}});
 const ro=new ResizeObserver(()=>drawMap());ro.observe($('#mapfig'));
 let calendarDay=keyOf(new Date());
 function checkRollover(){const now=new Date(),next=keyOf(now);if(next!==calendarDay){const followed=keyOf(viewDate)===calendarDay;cancelAI();clearVoyageTransient();if(followed)viewDate=now;calendarDay=next;mode=minsNow()>=17*60?'debrief':'brief';editFood=null;LEDGER=null;studyFeed=null;studyFeedStatus='idle';render();save();if(activeStation==='news')fetchStudyFeed();return true}return false}

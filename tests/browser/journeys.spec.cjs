@@ -140,7 +140,7 @@ test('illustrated destinations and treasure hold respond to real progress',async
   });
   await expect(page.locator('.weekly-goals')).toHaveAttribute('open','');
   await expect(page.locator('.weekly-route-progress')).toHaveAttribute('value','25');
-  await expect(page.locator('.weekly-route [data-stage=passed]')).toHaveText(/נמל המוצא/);
+  await expect(page.locator('.weekly-route [data-stage=passed]')).toHaveText(/הדירה של ג׳רי/);
   await expect(page.locator('.weekly-route [aria-current=step]')).toHaveText(/אי השונית/);
   const completed=page.locator('.weekly-stat[data-done=true]').filter({hasText:'מים'});
   await expect(completed.locator('.weekly-icon')).toHaveCSS('border-top-color','rgb(16, 185, 129)');
@@ -192,9 +192,9 @@ test('cinematic artwork stays intact on rest days and across weekly bosses',asyn
   await expect(frame).toHaveAttribute('src','assets/cinematic/duels/luffy-dusk.webp');
   await expect(deck.locator('.deck-scene-image img:visible')).toHaveCount(1);
   await expect(deck.locator('video')).toHaveCount(0);
-  await expect(page.locator('#deckBossName')).toHaveText('אדמירל גלילה');
+  await expect(page.locator('#deckBossName')).toHaveText('הטלוויזיה של קריימר');
   await page.locator('.deck-boss-link').click();
-  await expect(page.locator('#voyageEncounterBoss')).toHaveText('אדמירל גלילה');
+  await expect(page.locator('#voyageEncounterBoss')).toHaveText('הטלוויזיה של קריימר');
 });
 
 test('a slow cinematic image never reveals the old scene layers',async({page})=>{
@@ -332,7 +332,7 @@ test('stale AI food response cannot write after import/reset or date navigation'
   await page.locator('.bottom-nav [data-v=tasks]').click();await page.locator('[data-act=nav][data-v="-1"]').click();release();await page.clock.fastForward(1000);expect(await page.evaluate(()=>Object.values(DD).flatMap(d=>d.food).length)).toBe(0);
 });
 test('legacy migration retains data and equipment, and exports exclude keys',async({page})=>{
-  await page.evaluate(()=>{localStorage.setItem('voyage-log-v1',JSON.stringify({S:{v:2,owned:{bandana:'2026-11-01'},eq:{hat:'bandana'},cfg:{mate:'הקצין הוותיק'}},DD:{'2026-11-30':{done:{arabic:true},water:500,food:[{n:'ארוחה',k:500,p:20}],refl:{win:'הצלחתי'},closed:true}}}));localStorage.setItem('voyage-gemini-key','never-export-this')});await page.reload();await expect(page.locator('#avatarImg')).toHaveAttribute('src','assets/captain/webp/face-neutral.webp');await expect(page.locator('#avatarImg')).toHaveAttribute('data-hat','bandana');expect(await page.evaluate(()=>DD['2026-11-30'].refl.win)).toBe('הצלחתי');
+  await page.evaluate(()=>{localStorage.setItem('voyage-log-v1',JSON.stringify({S:{v:2,owned:{bandana:'2026-11-01'},eq:{hat:'bandana'},cfg:{mate:'הדוד הוותיק'}},DD:{'2026-11-30':{done:{arabic:true},water:500,food:[{n:'ארוחה',k:500,p:20}],refl:{win:'הצלחתי'},closed:true}}}));localStorage.setItem('voyage-gemini-key','never-export-this')});await page.reload();await expect(page.locator('#avatarImg')).toHaveAttribute('src','assets/captain/webp/face-neutral.webp');await expect(page.locator('#avatarImg')).toHaveAttribute('data-hat','bandana');expect(await page.evaluate(()=>DD['2026-11-30'].refl.win)).toBe('הצלחתי');
   await page.locator('header [data-v=settings]').click();const download=page.waitForEvent('download');await page.locator('[data-act=export]').click();const stream=await(await download).createReadStream();let out='';for await(const b of stream)out+=b;expect(out).not.toContain('never-export-this');expect(JSON.parse(out).S.crew.selected).toBe('legacy');
 });
 
@@ -341,7 +341,7 @@ test('a task, weekly learning and weekly insight open the next two treasures',as
   await expect(page.locator('[data-act=v3treasure][data-v=harbor]')).toBeDisabled();
   await page.keyboard.press('Escape');
   await page.locator('[data-act=deckdone]').click();
-  await expect(page.locator('#deckVoyageReaction')).toContainText('נמל המוצא מוכן לגילוי');
+  await expect(page.locator('#deckVoyageReaction')).toContainText('הדירה של ג׳רי מוכן לגילוי');
   await page.locator('#deckVoyageReaction').getByRole('button',{name:'למפת העולם'}).click();
   await expect(page.locator('.world-stop[data-v=harbor]')).toHaveAttribute('data-ready','true');
   await page.locator('[data-act=v3treasure][data-v=harbor]').click();
@@ -361,7 +361,7 @@ test('a task, weekly learning and weekly insight open the next two treasures',as
   await page.locator('#voyageSaveInsight').click();
   await expect(page.locator('#voyageInsightStatus')).toContainText('התובנה נשמרה בספרייה.');
   const inRoom=page.locator('#stationVoyageReaction');
-  await expect(inRoom).toContainText('מפרץ המילים מוכן לגילוי');
+  await expect(inRoom).toContainText('מונקס מוכן לגילוי');
   await inRoom.getByRole('button',{name:'למפת העולם'}).click();
   await page.locator('[data-act=v3treasure][data-v=words]').click();
   await expect(page.getByRole('dialog',{name:'מפת הגאות'})).toBeVisible();
@@ -677,8 +677,8 @@ test('crew details show recruitment conditions and the next friendship rank',asy
   await page.evaluate(()=>{S.crew.friendship.legacy=1;save();render()});
   await page.locator('.bottom-nav [data-v=shipyard]').click();
   await page.getByRole('button',{name:'הצוות',exact:true}).click();
-  const legacy=page.getByRole('button',{name:'פרטים על סאמי'});
-  const zoro=page.getByRole('button',{name:'פרטים על זורו'});
+  const legacy=page.getByRole('button',{name:'פרטים על אונקל ליאו'});
+  const zoro=page.getByRole('button',{name:'פרטים על אלייך'});
   await zoro.click();
   const details=page.locator('#crewDetails');
   await expect(details).toContainText('להשלים 3 אימונים');
