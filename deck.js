@@ -68,7 +68,7 @@ function syncScreenVideo(){
 }
 function nextAvailableQuest(){const dt=new Date(),k=keyOf(dt),d=DD[k];return blocksFor(dt).find(b=>!d?.done[b.id]&&lockAt(b,k)==null)||null}
 const DECK_METRICS={
-  workout:'אימונים',protein:'חלבון',water:'מים',arabic:'ערבית',
+  workout:'אימונים',protein:'חלבון',water:'מים',arabic:'למידה',
   studio:'סטודיו',family:'משפחה',kids:'ילדים',goal:'צעדים'
 };
 
@@ -267,7 +267,7 @@ function deckHero(mate,boss){
     </div>
     <nav class="deck-shortcuts" aria-label="חדרי הסיפון">
       <button type="button" class="scene-prop" data-act="station" data-v="world"><img src="assets/deck/destinations/map.webp" alt="" width="380" height="320"><span>מפת העולם</span></button>
-      <button type="button" class="scene-prop" data-act="station" data-v="academy" aria-label="האקדמיה של רובין"><img src="assets/deck/destinations/book.webp" alt="" width="380" height="320"><span>האקדמיה</span></button>
+      <button type="button" class="scene-prop" data-act="station" data-v="academy" aria-label="למידה שבועית"><img src="assets/deck/destinations/book.webp" alt="" width="380" height="320"><span>למידה</span></button>
       <button type="button" class="scene-prop" data-act="station" data-v="inspiration" aria-label="מסע ההשראה"><img src="assets/deck/destinations/bottle.webp" alt="" width="380" height="320"><span>השראה</span></button>
     </nav>
   </section>`;

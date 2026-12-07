@@ -18,7 +18,7 @@ function treasureXP(today){
 
 const WORLD_GOALS={
   missions:['משימות שהושלמו','tasks','למשימות היום'],
-  quiz:['תרגיל ערבית מוצלח','academy','לתרגול עם רובין'],
+  quiz:['יום למידה שבועית','academy','לכרטיס הלמידה'],
   insight:['תובנה שנשמרה','inspiration','למסע ההשראה'],
   boss:['בוס שבועי שהובס','battle','לזירת הקרב'],
   bond:['ימי חברות עם דמות אחת','crew','לחדר הצוות'],
@@ -75,18 +75,18 @@ const BATTLE_PHASES = [
 
 const BATTLE_ACTIONS={
   workout:['tasks','למשימות האימון'],water:['kitchen','ליומן המטבח'],protein:['kitchen','ליומן המטבח'],
-  arabic:['academy','לתרגול עם רובין'],studio:['tasks','למשימות הסטודיו'],goal:['goals','ליעדים האישיים'],
+  arabic:['academy','לכרטיס הלמידה'],studio:['tasks','למשימות הסטודיו'],goal:['goals','ליעדים האישיים'],
   family:['tasks','למשימות המשפחה'],kids:['weekend','לתכנון סוף השבוע']
 };
 
 const MENTOR_FOCUS = {
   next:{label:'בחירת הצעד הבא',detail:'בחרי פעולה אחת מתוך קטגוריות המסע.',destination:'tasks',action:'למשימות היום'},
-  study:{label:'התמדה בלמידה',detail:'בחרי דרך לתרגל היום במשך חמש דקות.',destination:'academy',action:'לאקדמיה של רובין'},
+  study:{label:'התמדה בלמידה',detail:'בחרי דרך לתרגל היום במשך חמש דקות.',destination:'academy',action:'ללמידה השבועית'},
   reflection:{label:'סיכום והתחלה מחדש',detail:'תני שאלה אחת לסיכום השבוע ופעולה אחת שאפשר להתחיל בה.',destination:'journal',action:'ליומן הקפטן'}
 };
 
 function normVoyage(raw){
-  const voyages={treasures:{},treasureRewards:{},arabicTutorState:normTutor(raw?.arabicTutorState),insights:{},battles:{},crewQuests:{},academy:normAcademy(raw?.academy),mentorFocus:'next'};
+  const voyages={treasures:{},treasureRewards:{},insights:{},battles:{},crewQuests:{},academy:normAcademy(),mentorFocus:'next'};
   for(const island of ISLANDS){
     const date=raw?.treasures?.[island.id];
     if(!date||!isDate(date))break;
@@ -128,7 +128,7 @@ function voyageProgress(today,checkBoss=true){
     if(familyDay)family++;
     const stepCount=journeySteps[key]||0;
     steps+=stepCount;
-    const practiced=!!entry.study?.solved.length||entry.study?.drills;
+    const practiced=!!entry.done.arabic;
     if(entries.length||familyDay||stepCount||entry.closed||practiced)days++;
     quiz||=!!practiced;
     if(checkBoss)weeks.add(keyOf(weekStart(parse(key))));
@@ -303,14 +303,13 @@ function clearVoyageTransient(){
   clearAcademyTransient();
   clearTutorTransient();
   inspirationDay=null;
-  retryTranslation=false;
   studyDay='';
   worldIsland='';cabinMember=battleWeekSelection='';
   delete msgs.mentor;
 }
 
 function voyageJumpButton(mission){
-  return mission==='arabic'?'<button type="button" class="deck-action deck-action-soft" data-act="v3jump" data-v="deckStudyTitle">תרגול עם רובין</button>':
+  return mission==='arabic'?'<button type="button" class="deck-action deck-action-soft" data-act="v3jump" data-v="deckStudyTitle">לכרטיס הלמידה</button>':
     '<button type="button" class="deck-action deck-action-soft" data-act="v3jump" data-v="inspirationTitle">השראה ותובנות</button>';
 }
 
@@ -320,7 +319,7 @@ function jumpVoyage(id){
 }
 
 const VOYAGE_REACTIONS={
-  arabic:['robin','תרגול ערבית נרשם ביומן המסע.'],
+  arabic:['robin','יום הלמידה נרשם ביומן המסע.'],
   news:['robin','התרגום נבדק ונשמר בחדר המודיעין.'],
   vocabulary:['robin','המילה עוברת למחברת החזרות שלי.'],
   quote:['robin','ההשראה נשמרה בספריית התובנות.'],

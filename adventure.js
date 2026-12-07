@@ -1,7 +1,7 @@
 'use strict';
 
 const STATIONS={
-  world:'מפת העולם', battle:'זירת הקרב', academy:'האקדמיה של רובין',
+  world:'מפת העולם', battle:'זירת הקרב', academy:'למידה שבועית',
   news:'חדר המודיעין', inspiration:'מסע ההשראה', crew:'חדר הצוות',
   mentor:'מנטור המסע', journal:'יומן הקפטן'
 };
@@ -35,7 +35,6 @@ function openStation(id){
   $('#deckStationTitle').textContent=STATIONS[id];
   if(['academy','news','inspiration'].includes(id))renderStudy();
   if(['world','battle','mentor'].includes(id))renderVoyage();
-  if(id==='news'&&studyFeedStatus==='idle')fetchStudyFeed();
   if(id==='crew')renderCrewCabin();
   if(id==='journal')renderRest();
   syncStation();
@@ -139,7 +138,7 @@ const CREW_MISSIONS={
   sanji:['רושמים ארוחה בשני ימים שונים','כפות המטבח','flag-spoons','food'],
   chopper:['מתעדים שתייה בשני ימים שונים','בקבוק ההתאוששות','icon-water','drink'],
   usopp:['עובדים בסטודיו בשני ימים שונים','חותם הסדנה','icon-studio','studio'],
-  robin:['פותרים תרגיל בערבית בשני ימים שונים','מגילת הלמידה','icon-arabic','academy'],
+  robin:['מסיימים למידה שבועית בשני ימים שונים','מגילת הלמידה','icon-arabic','academy'],
   vivi:['מקדישים זמן למשפחה בשני ימים שונים','אות המשפחה','icon-family','family']
 };
 const CREW_STORIES={
@@ -162,7 +161,7 @@ function crewMissionDays(member,from='',today=keyOf(new Date())){
     if(kind==='goal')return !!steps[key];
     if(kind==='food')return entry.food.some(item=>item.src!=='unknown'&&(item.k>0||item.p>0));
     if(kind==='drink')return entry.water>0;
-    if(kind==='academy')return !!entry.study.solved.length||entry.study.drills;
+    if(kind==='academy')return !!entry.done.arabic;
     if(kind==='family')return !!entry.done.family||entry.acts.some(act=>act.status==='done');
     if(kind==='closed')return entry.closed;
     return !!entry.done[kind];

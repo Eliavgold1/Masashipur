@@ -7,6 +7,6 @@ const CREW = [
   {id:'sanji',name:'סאנג׳י',role:'יומן המטבח',category:'protein',target:3,requirement:'לתעד 3 ימים ביעד החלבון',ability:'גישה מהירה ליומן המזון',route:'kitchen',line:'המטבח פתוח. נרשום מה אכלת ונבחן את היום בלי שיפוט.'},
   {id:'chopper',name:'צ׳ופר',role:'מים והתאוששות',category:'water',target:3,requirement:'לתעד 3 ימים ביעד המים',ability:'מעקב שתייה ומנוחה',route:'kitchen',line:'גם מנוחה היא חלק מהדרך. נבדוק איך ההרגשה ואת יומן השתייה.'},
   {id:'usopp',name:'אוסופ',role:'אומץ ליצור',category:'studio',target:3,requirement:'להשלים 3 בלוקים בסטודיו',ability:'צעד יצירתי קטן',route:'voyages',line:'גם רעיון גדול מתחיל בניסיון קטן. מה אפשר ליצור בבלוק הקרוב?'},
-  {id:'robin',name:'רובין',role:'למידה וסקרנות',category:'arabic',target:5,requirement:'להשלים 5 תרגולי ערבית',ability:'מילת היום ותדריך',route:'deck',line:'כל מילה חדשה פותחת דלת. נחזור למילה של היום ונשתמש בה במשפט.'},
+  {id:'robin',name:'רובין',role:'למידה וסקרנות',category:'arabic',target:5,requirement:'להשלים 5 ימי למידה',ability:'כרטיס למידה שבועי',route:'deck',line:'כל רעיון חדש פותח דלת. נחזור לכרטיס של השבוע ונבחר צעד אחד ליישום.'},
   {id:'vivi',name:'ויוי',role:'משפחה וקשר',category:'familyKids',target:3,requirement:'להשלים 3 זמני משפחה או פעילויות ילדים',ability:'תכנון זמן משותף',route:'voyages',line:'נפנה מקום לאנשים שלנו. איזו פעילות פשוטה תתאים לכולם?'}
 ];

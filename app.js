@@ -32,7 +32,7 @@ const ITEMS=[
 {id:'midnight',slot:'hull',name:'גוף חצות',cost:240,desc:'לסשנים מאוחרים של הסטודיו.'},
 {id:'none',slot:'pet',name:'בלי חיית מחמד',cost:0,desc:'רק הקפטן והרוח.'},
 {id:'crab',slot:'pet',name:'סרטן סיפון',cost:120,desc:'שומר על החטיפים. בדרך כלל.'},
-{id:'parrot',slot:'pet',name:'ברווז עם משקפי מגן',cost:180,desc:'חוזר אחרי מילת הערבית של היום.'},
+{id:'parrot',slot:'pet',name:'ברווז עם משקפי מגן',cost:180,desc:'מצטרף ללמידה היומית.'},
 {id:'second-wind',slot:'ability',name:'נשימה שנייה',cost:250,desc:'אימון גיבוי בבית מקבל XP מלא: 40 במקום 30.'},
 {id:'iron-belly',slot:'ability',name:'בטן ברזל',cost:200,desc:'15 XP נוספים בכל יום שמגיעים בו ל־110 גרם חלבון.'},
 {id:'tailwind',slot:'ability',name:'רוח גבית',cost:300,desc:'15 XP נוספים על כל בלוק סטודיו שמושלם.'}];
@@ -49,7 +49,7 @@ const MS=[
 {id:'workout',label:'אימונים, בחדר כושר או בבית',t:3},
 {id:'protein',label:'ימים עם 110 גרם חלבון ומעלה',t:5},
 {id:'water',label:'ימים עם 2.5 ליטר מים',t:5},
-{id:'arabic',label:'בקרים של ערבית',t:5},
+{id:'arabic',label:'ימי למידה',t:5},
 {id:'studio',label:'בלוקים של הסטודיו',t:3},
 {id:'family',label:'זמן משפחה שנשמר',t:2},
 {id:'kids',label:'פעילויות סוף שבוע שבוצעו',t:1},
@@ -72,6 +72,17 @@ friday:{title:'אימון שישי פשוט',focus:'גוף מלא בעצימות
 home:{title:'גיבוי ביתי, 30 דק׳',focus:'מעגל במשקל גוף ובמשקולות',warmup:['3 דק׳ הליכה במקום וסיבובי ידיים'],
  main:[{name:'סקוואט (עם משקולות אם יש)',sets:3,reps:'12',rest:'בלי'},{name:'שכיבות סמיכה (אפשר על הברכיים)',sets:3,reps:'10',rest:'בלי'},{name:'גשר עכוז',sets:3,reps:'15',rest:'בלי'},{name:'מכרע אחורי',sets:3,reps:'10 לכל רגל',rest:'בלי'},{name:'חתירה במשקולת או בתיק גב',sets:3,reps:'12',rest:'בלי'},{name:'פלאנק',sets:3,reps:'30 שנ׳',rest:'60 שנ׳ אחרי כל סבב'}],
  finisher:'2 דק׳ קפיצות פיסוק או צעדים מהירים',cooldown:'3 דק׳ מתיחות'}};
+/* short no-equipment workouts (10-15 minutes) */
+const QUICK_WORKOUTS=[
+{title:'אימון קצר A, 12 דק׳',focus:'גוף מלא בלי ציוד',warmup:['הליכה במקום וסיבובי ידיים, דקה','10 סקוואטים איטיים'],
+ main:[{name:'סקוואט',sets:3,reps:'15',rest:'30 שנ׳'},{name:'שכיבות סמיכה (אפשר על הברכיים)',sets:3,reps:'8–12',rest:'30 שנ׳'},{name:'מכרע אחורי',sets:2,reps:'10 לכל רגל',rest:'30 שנ׳'},{name:'פלאנק',sets:3,reps:'30 שנ׳',rest:'30 שנ׳'}],
+ finisher:'דקה של קפיצות פיסוק או צעדים מהירים במקום',cooldown:'2 דק׳ מתיחות: ירך, חזה, כתפיים'},
+{title:'אימון קצר B, 10 דק׳',focus:'מעגל מהיר, גב ובטן',warmup:['דקה הליכה במקום','סיבובי אגן וכתפיים'],
+ main:[{name:'גשר עכוז',sets:3,reps:'15',rest:'20 שנ׳'},{name:'שכיבות סמיכה בשיפוע (ידיים על ספה או שולחן)',sets:3,reps:'12',rest:'20 שנ׳'},{name:'סופרמן על הרצפה',sets:3,reps:'12',rest:'20 שנ׳'},{name:'הרמת ברכיים לבטן בשכיבה',sets:3,reps:'12',rest:'20 שנ׳'}],
+ finisher:'סבב אחד של 40 שנ׳ ריצה קלה במקום',cooldown:'2 דק׳ מתיחות עדינות'},
+{title:'אימון קצר C, 15 דק׳',focus:'רגליים וליבה, בקצב מתון',warmup:['2 דק׳ הליכה מהירה','10 סקוואטים וסיבובי ידיים'],
+ main:[{name:'סקוואט קפיצי או סקוואט רגיל',sets:3,reps:'12',rest:'30 שנ׳'},{name:'מכרע צידי',sets:3,reps:'8 לכל צד',rest:'30 שנ׳'},{name:'שכיבות סמיכה',sets:3,reps:'לפי היכולת',rest:'30 שנ׳'},{name:'פלאנק צידי',sets:2,reps:'25 שנ׳ לכל צד',rest:'30 שנ׳'},{name:'הרמת עקבים בעמידה',sets:3,reps:'20',rest:'20 שנ׳'}],
+ finisher:'2 דק׳ הליכה מהירה במקום',cooldown:'3 דק׳ מתיחות'}];
 /* built-in weekend ideas for mixed ages */
 const KID_IDEAS=[
 {title:'פיקניק בפארק עם חיפוש אוצרות',where:'הפארק הגדול הקרוב',duration:'2–3 שעות',cost:'חינם',why:'הקטנים מחפשים צבעים וצורות, הגדולים פותרים חידות.',prep:['שמיכת פיקניק ואוכל','רשימה מודפסת של 10 דברים למצוא']},
@@ -151,7 +162,7 @@ let S=fresh(), DD={}, viewDate=new Date(), mode=minsNow()>=17*60?'debrief':'brie
 let busy={}, msgs={}, importData=null, shuffleN=0;
 let anchors=[], routeEl=null, wakeEl=null, shipEl=null, routeLen=0, shipSc=.5, shipFrac=0, tween=null;
 
-function fresh(){return{v:3,crew:newCrew(),voyage:normVoyage(),owned:{},eq:{hat:'tricorn',flag:'plain',hull:'drift',pet:'none'},set:{conflict:'asis'},cfg:{...DEF_CFG},sugg:{},seen:{},anchorsBought:0,anchorUsed:{},read:{},goals:[]}}
+function fresh(){return{v:3,crew:newCrew(),voyage:normVoyage(),owned:{},eq:{hat:'tricorn',flag:'plain',hull:'drift',pet:'none'},set:{conflict:'asis'},cfg:{...DEF_CFG},sugg:{},learn:{},seen:{},anchorsBought:0,anchorUsed:{},read:{},goals:[]}}
 const str=(x,n)=>String(x??'').slice(0,n);
 const arr=(x,n,m)=>Array.isArray(x)?x.slice(0,n).map(s=>str(s,m)).filter(Boolean):[];
 function normPlan(p){if(!p||typeof p!=='object')return null;
@@ -168,12 +179,12 @@ function normProfile(v){const f=fresh();v=v||{};const sugg={};
   const eq={...f.eq};for(const slot in eq){const i=item(v.eq?.[slot]);if(i&&i.slot===slot&&(i.cost===0||owned[i.id]))eq[slot]=i.id}
   cfg.aiConsent=v.cfg?.aiConsent===true;
   cfg.deckAutoplay=v.cfg?.deckAutoplay!==false;
-  return{v:3,crew:normalizeCrew(v.crew),voyage:normVoyage(v.voyage),owned,eq,set:{conflict:['asis','early','late'].includes(v.set?.conflict)?v.set.conflict:'asis'},cfg,sugg,seen:dates(v.seen),anchorsBought:Math.max(0,Math.min(999,parseInt(v.anchorsBought)||0)),anchorUsed:dates(v.anchorUsed),read:dates(v.read),goals:Array.isArray(v.goals)?v.goals.map(normGoal).filter(Boolean):[]}}
+  return{v:3,crew:normalizeCrew(v.crew),voyage:normVoyage(v.voyage),owned,eq,set:{conflict:['asis','early','late'].includes(v.set?.conflict)?v.set.conflict:'asis'},cfg,sugg,learn:normLearn(v.learn),seen:dates(v.seen),anchorsBought:Math.max(0,Math.min(999,parseInt(v.anchorsBought)||0)),anchorUsed:dates(v.anchorUsed),read:dates(v.read),goals:Array.isArray(v.goals)?v.goals.map(normGoal).filter(Boolean):[]}}
 function normDay(v){v=v||{};const acts=Array.isArray(v.acts)?v.acts.map(a=>{const i=normIdea(a);return i&&{...i,status:['planned','done','skipped'].includes(a.status)?a.status:'planned'}}).filter(Boolean):[];
   const done={};for(const id of ['arabic','quote','workout','work','studio','family'])if(v.done?.[id])done[id]=id==='workout'&&v.done[id]==='home'?'home':true;
   const refl={};for(const k of ['win','lesson','next'])refl[k]=str(v.refl?.[k],140);
   const goldMissions=Array.isArray(v.goldMissions)?GOLD_MISSIONS.filter(id=>v.goldMissions.includes(id)):[];
-  const entry={done,goldMissions,teamStrikes:bounded(v.teamStrikes,2),food:Array.isArray(v.food)?v.food.filter(f=>f&&typeof f==='object').map(f=>({n:str(f.n,80)||'מזון',q:str(f.q,40),k:bounded(f.k,5000),p:bounded(f.p,400),src:['gemini','local','unknown','manual'].includes(f.src)?f.src:'manual'})):[],water:bounded(v.water,20000),refl,closed:!!v.closed,rest:v.rest===true,plan:normPlan(v.plan),acts,study:normStudy(v.study)};
+  const entry={done,goldMissions,teamStrikes:bounded(v.teamStrikes,2),food:Array.isArray(v.food)?v.food.filter(f=>f&&typeof f==='object').map(f=>({n:str(f.n,80)||'מזון',q:str(f.q,40),k:bounded(f.k,5000),p:bounded(f.p,400),src:['gemini','local','unknown','manual'].includes(f.src)?f.src:'manual'})):[],water:bounded(v.water,20000),refl,closed:!!v.closed,rest:v.rest===true,plan:normPlan(v.plan),acts,study:normStudy(v.study),steps:bounded(v.steps,100000),walks:normWalks(v.walks)};
   const reached=nutritionRanges(entry);
   entry.nutritionCelebrated=Object.fromEntries(Object.keys(reached).map(key=>
     [key,reached[key]||v.nutritionCelebrated?.[key]===true]));
@@ -187,7 +198,7 @@ const owns=id=>(item(id)?.cost===0)||!!S.owned[id];
 function blocksFor(d){
   const w=d.getDay(),mode=S.set.conflict,train=w===0||w===2,early=train&&mode==='early',wknd=w>=5,B=[];
   const m0=early?390:wknd?480:420;
-  B.push({id:'arabic',t0:m0,t1:m0+20,title:'תרגול ערבית',sub:'15–20 דקות, פותחים במילה של היום',kind:'mind',xp:20});
+  B.push({id:'arabic',t0:m0,t1:m0+20,title:'למידה שבועית',sub:'10–15 דקות: קוראים את כרטיס השבוע ומיישמים צעד אחד',kind:'mind',xp:20});
   B.push({id:'quote',t0:m0+20,t1:m0+30,title:'ציטוט הבוקר',sub:'לקרוא ולכתוב שורה אחת: איך זה רלוונטי להיום',kind:'mind',xp:10});
   if(train)B.push({id:'workout',t0:early?420:480,t1:early?480:540,title:'אימון בחדר כושר',sub:'גיבוי: 30 דקות בבית',kind:'body',xp:40,alt:['חדר כושר','בבית']});
   if(w===5)B.push({id:'workout',t0:600,t1:660,title:'אימון שישי',sub:'אימון גוף מלא פשוט או גיבוי של 30 דקות בבית',kind:'body',xp:40,alt:['אימון רגיל','בבית']});
@@ -658,6 +669,7 @@ function planHTML(k,d){const p=planFor(k),fut=k>keyOf(new Date());
   return `<details class="plan"${d?.done?.workout?'':' open'}><summary>תוכנית האימון: ${esc(p.title)}<span class="src">${p.src==='gemini'?'Gemini':'מובנית'}</span></summary><p class="hint">מתאימים את המשקלים לרמה שלך ועוצרים אם משהו כואב.</p>${planBody(p)}
 <div class="row-btns"><button class="btn sea small" data-act="aiplan" ${busy.plan?'disabled':''}>${busy.plan?'שואל את Gemini…':'תוכנית חדשה מ־Gemini'}</button>${p.src==='gemini'?'<button class="btn soft small" data-act="libplan">חזרה לתוכנית המובנית</button>':''}</div>
 ${msgs.plan?`<div class="msg${msgs.plan.err?' err':''}">${esc(msgs.plan.t)}</div>`:''}
+<div class="row-btns"><button class="btn soft small" data-act="quickplan">אימון קצר בלי ציוד (10–15 דק׳)</button></div>
 <details style="margin-top:10px"><summary>גרסת הגיבוי הביתית (30 דק׳)</summary>${planBody({...WORKOUTS.home,src:'library'})}</details>${fut?'<div class="hint" style="margin-top:6px">אפשר להכין את התוכנית מראש; המשימה עצמה נפתחת ביום שלה.</div>':''}</details>`}
 function weekendKeys(ws){return[keyOf(addDays(ws,5)),keyOf(addDays(ws,6))]}
 const activityTitle=title=>title.normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase('he');
@@ -821,7 +833,7 @@ function levelUp(lv,rank){
     const ang=Math.PI*2*i/(compactDeck.matches?8:14)+Math.random()*.3,dist=76+Math.random()*78,dx=Math.cos(ang)*dist,dy=Math.sin(ang)*dist;
     b.animate([{transform:'translate(0,0) scale(.3) rotate(0)',opacity:0},{transform:`translate(${dx*.7}px,${dy*.7}px) scale(1) rotate(${i*40}deg)`,opacity:1,offset:.35},{transform:`translate(${dx}px,${dy+120}px) scale(.8) rotate(${i*80}deg)`,opacity:0}],{duration:1600+Math.random()*500,easing:'cubic-bezier(.2,.7,.3,1)',fill:'forwards'})}
 }
-function render(impact){applyAnchors();const counts=syncCrew(),balance=totals();$('#avatarImg').dataset.hat=S.eq.hat;renderMate();renderTop(balance);renderMode();renderQuests();renderFood();renderWeekend();renderBoss();if(activeScreen==='shipyard'){renderShop(balance);renderCrew(counts)}renderGoals();$('#conflict').value=S.set.conflict;renderDeck();renderStudy();renderVoyage();if(activeStation==='crew')renderCrewCabin();if(activeStation==='journal')renderRest();drawMap();syncBattleFeedback(impact)}
+function render(impact){applyAnchors();const counts=syncCrew(),balance=totals();$('#avatarImg').dataset.hat=S.eq.hat;renderMate();renderTop(balance);renderMode();renderQuests();renderFood();renderMove();renderWeekend();renderBoss();if(activeScreen==='shipyard'){renderShop(balance);renderCrew(counts)}renderGoals();$('#conflict').value=S.set.conflict;renderDeck();renderStudy();renderVoyage();if(activeStation==='crew')renderCrewCabin();if(activeStation==='journal')renderRest();drawMap();syncBattleFeedback(impact)}
 
 /* ---------- storage ---------- */
 let loadFailed=false,storedSave=null;
@@ -900,8 +912,6 @@ document.addEventListener('click',e=>{
   if(a==='station'){openStation(v);return}
   if(a==='stationclose'){closeStation();return}
   if(a==='crewdetails'){openCrewDetails(v,t);return}
-  if(a.startsWith('tutor')){tutorAction(a,t);return}
-  if(a.startsWith('academy')){academyAction(a,t);return}
   if(a.startsWith('adventure')){adventureAction(a,t);return}
   if(a.startsWith('v3')){voyageAction(a,t);return}
   if(a.startsWith('study')){studyAction(a,t);return}
@@ -971,6 +981,7 @@ document.addEventListener('click',e=>{
   }
   if(a==='readstory'){S.read[keyOf(new Date())]=true;touch();say('הזהב כבר בקופה. מפליגים הלאה!');renderTop();return}
   if(a==='aiplan'){askPlan();return}
+  if(a==='quickplan'){cancelAI();const n=((day(k).quick||0)+1)%QUICK_WORKOUTS.length;day(k).quick=n;day(k).plan={...QUICK_WORKOUTS[n],src:'library'};msgs.plan={t:'נטען אימון קצר בלי ציוד. לחיצה נוספת מחליפה לאימון קצר אחר.'};touch();renderQuests();return}
   if(a==='libplan'){cancelAI();day(k).plan=libPlan(viewDate);msgs.plan={t:'חזרנו לתוכנית המובנית.'};touch();renderQuests();return}
   if(a==='aiideas'){askIdeas();return}
   if(a==='shuffle'){cancelAI();shuffleN++;delete S.sugg[keyOf(weekStart(viewDate))];msgs.ideas=null;touch();renderWeekend();return}
@@ -1044,10 +1055,7 @@ document.addEventListener('click',e=>{
     pendingReset=false;cancelAI();loadFailed=false;const cfg=S.cfg;S=fresh();S.cfg=cfg;DD={};shopPreview='';resetBattleFeedback();clearVoyageTransient();shipFrac=0;touch();render();t.textContent='איפוס כל ההתקדמות'}
 });
 document.addEventListener('submit',e=>{
-  if(e.target.id==='tutorForm'){e.preventDefault();submitTutor(e.target);return}
-  if(e.target.id==='academyDrill'){e.preventDefault();submitAcademy(e.target);return}
   if(e.target.id==='voyageInsightForm'){e.preventDefault();saveVoyageInsight(e.target);return}
-  if(e.target.id==='studyTranslationForm'){e.preventDefault();gradeStudyTranslation(e.target);return}
   if(e.target.id==='goalForm'){e.preventDefault();const title=$('#g-title').value.trim();if(!title)return;const how=e.submitter?.dataset.v||'tpl';
     const g=normGoal({id:uid(),title,why:$('#g-why').value.trim(),due:$('#g-due').value||null,created:keyOf(new Date()),milestones:fromTpl(tplFor(title)),src:'template'});
     S.goals.unshift(g);touch();render();say(`מסע חדש על המפה: "${g.title}". הצעד הראשון כבר מחכה.`);if(how==='ai'&&getKey())askGoal(g.id);else if(how==='ai'){msgs['g'+g.id]={t:'אין מפתח Gemini, אז התחלנו מתבנית מובנית. אפשר להוסיף מפתח בהגדרות ולפרק מחדש.',err:1};renderGoals()}return}
@@ -1069,11 +1077,7 @@ document.addEventListener('submit',e=>{
   const epoch=aiEpoch;busy.food=true;msgs.food=null;renderFood();
   estimateFood(text).then(items=>{if(epoch!==aiEpoch)return;busy.food=false;add(items)}).catch(e=>{if(epoch!==aiEpoch)return;busy.food=false;if(e.name==='AbortError')return;add(localFood(text),' (Gemini לא ענה, אז ההערכה לפי הטבלה המובנית.)')})});
 document.addEventListener('input',e=>{
-  if(e.target.id==='tutorAnswer')tutorDraft=e.target.value;
-  if(e.target.id==='academyAnswer')drillDraft=e.target.value;
   if(e.target.id==='voyageInsight')voyageInsightDraft=e.target.value;
-  if(e.target.id==='studyHeadline'){headlineDraft=e.target.value;manualHeadline=true}
-  if(e.target.id==='studyTranslation')translationDraft=e.target.value;
   const f=e.target.dataset?.refl;if(!f)return;const k=keyOf(viewDate);day(k).refl[f]=e.target.value.slice(0,140);touch()});
 document.addEventListener('change',e=>{
   if(e.target.id!=='voyageMentorFocus'||!Object.hasOwn(MENTOR_FOCUS,e.target.value))return;
