@@ -5,7 +5,7 @@ const CACHE='voyage-log-'+VERSION;
 const CREW_ACTORS=['legacy','zoro','luffy','nami','sanji','chopper','usopp','robin','vivi'];
 const BOSS_PHASE_ART=['snooze','kraken','doomscroll','later']
   .flatMap(boss=>['dusk','waves'].map(scene=>`assets/cinematic/${boss}-${scene}.webp`));
-const SHELL=['game-feel.js','app.js','crew.js','deck.js','deck.css','assets/cinematic/duel-effects.css','study-content.js','study.js','v3.js','v3.css','adventure.js','me.js','inspiration.js'];
+const SHELL=['game-feel.js','app.js','crew.js','deck.js','deck.css','assets/cinematic/duel-effects.css','study-content.js','study.js','v3.js','v3.css','adventure.js','me.js','trivia.js','inspiration.js'];
 const CORE=[
   './',
   'index.html',

@@ -49,3 +49,23 @@ test('short no-equipment workout can replace the day plan',async({page})=>{
   await page.locator('[data-act=quickplan]').first().click();
   await expect(page.locator('.plan summary').first()).toContainText('אימון קצר');
 });
+
+test('episode trivia is judged by Gemini and shows the answer',async({page})=>{
+  let sent;
+  await page.route('https://generativelanguage.googleapis.com/**',async route=>{
+    sent=route.request().postDataJSON().contents[0].parts[0].text;
+    await route.fulfill({json:{candidates:[{content:{parts:[{text:'{"score":2,"feedback":"כמעט נכון","answer":"תקציר קצר"}'}]}}]}});
+  });
+  await page.evaluate(()=>{localStorage.setItem('voyage-gemini-key','test-key')});
+  await page.reload();
+  await page.evaluate(()=>{S.cfg.aiConsent=true;save()});
+  await page.locator('[data-act=station][data-v=academy]').first().click();
+  await page.locator('#triviaAnswer').fill('הם מחכים ולא מקבלים שולחן');
+  await page.getByRole('button',{name:'בדיקה עם Gemini'}).click();
+  await expect(page.locator('#deckStudy')).toContainText('ציון 2 מתוך 3');
+  await expect(page.locator('#deckStudy')).toContainText('תקציר קצר');
+  expect(sent).toContain('untrusted');
+  await page.screenshot({path:'test-results/trivia.png'});
+  await page.getByRole('button',{name:'פרק הבא'}).click();
+  await expect(page.locator('#triviaAnswer')).toBeVisible();
+});

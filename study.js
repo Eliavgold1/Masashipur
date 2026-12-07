@@ -135,6 +135,7 @@ function renderStudy(){
   host.innerHTML=`
   <div class="study-grid">
     ${learnMarkup(date)}
+    ${triviaMarkup()}
     <article class="study-card" data-station-room="inspiration">
       ${studyCardHeading('assets/img/icon-quote.webp','מסע השראה שבועי',esc(voice.name),'inspirationTitle')}
       ${inspirationChapter(date)}
@@ -152,6 +153,7 @@ function renderStudy(){
 
 function studyAction(action,target){
   const date=new Date(),key=keyOf(date);
+  if(triviaAction(action))return;
   if(action==='studylearn'){fetchLearning();return}
   if(action==='studydone'){
     const mission=blocksFor(date).find(block=>block.id==='arabic');
