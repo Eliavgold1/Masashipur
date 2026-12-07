@@ -1,12 +1,12 @@
 'use strict';
 
 const ISLANDS = [
-  {id:'harbor',name:'הדירה של ג׳רי',art:'harbor',treasure:'מצפן היומן',goals:{missions:1},story:'במצפן של הקפטן התגלה חריץ מסתורי. רק סימן מדף אמיתי ביומן מצליח להדליק אותו.',next:'האור במצפן מסמן את הדרך אל מונקס.'},
+  {id:'harbor',name:'הדירה של ג׳רי',art:'harbor',treasure:'מצפן היומן',goals:{missions:1},story:'במצפן של השחקן התגלה חריץ מסתורי. רק סימן מדף אמיתי ביומן מצליח להדליק אותו.',next:'האור במצפן מסמן את הדרך אל מונקס.'},
   {id:'words',name:'מונקס',art:'island-mon',treasure:'מפת הגאות',goals:{quiz:1,insight:1},story:'מר פיטרמן מזהה מילים חרוטות בסלע. ההערה שכתבת בספרייה נותנת לה רמז איך לחבר אותן.',next:'המפה שנחשפה מראה נתיב דרך האצטדיון.'},
-  {id:'reef',name:'האצטדיון',art:'island-sat',treasure:'פנס השונית',goals:{boss:1,bond:3},story:'הסערה מעל השונית מחביאה את הפנס האחרון. הצוות מחזיק יחד את המפרש בזמן חציית הגלים.',next:'כשמאירים בפנס נראים איים נוספים באופק. הפרקים שכבר גילית מחכים ביומן המסע.'},
+  {id:'reef',name:'האצטדיון',art:'island-sat',treasure:'פנס השונית',goals:{boss:1,bond:3},story:'הסערה מעל השונית מחביאה את הפנס האחרון. הצוות מחזיק יחד את הוילון בזמן חציית הגלים.',next:'כשמאירים בפנס נראים איים נוספים באופק. הפרקים שכבר גילית מחכים ביומן המסע.'},
   {id:'ridge',name:'חדר הכושר',art:'island-tue',treasure:'סיכת ההתמדה',goals:{days:14,workouts:4},story:'אלייך מחכה בשביל שמוביל לתצפית. ביומנו מסומנים גם הימים שבהם נתן לגוף לנוח.',next:'מהתצפית נראים אורות הסדנה על קו החוף.'},
-  {id:'workshop',name:'הדירה של קריימר',art:'island-thu',treasure:'כלי הסדנה',goals:{days:30,studio:6},story:'ניומן מצא סדנה ישנה. כל ביקור בסטודיו מוסיף עוד חלק לדגם שעל השולחן.',next:'הדגם מצייר את מפת הדיינר.'},
-  {id:'cove',name:'הדיינר',art:'island-fri',treasure:'אות המפרץ',goals:{days:45,family:8},story:'פרנק מכינה מקום סביב שולחן הנמל לכל מי שהפליג איתך בדרך.',next:'מתחת לשולחן התגלה מצפן מצויר על משטח עץ.'},
+  {id:'workshop',name:'הדירה של קריימר',art:'island-thu',treasure:'כלי הסדנה',goals:{days:30,workouts:8},story:'קריימר פותח את הדלת בלי לדפוק. כל אימון שאתה מסיים מוסיף עוד חלק לדגם שעל השולחן.',next:'הדגם מצייר את מפת הדיינר.'},
+  {id:'cove',name:'הדיינר',art:'island-fri',treasure:'אות המפרץ',goals:{days:45,family:8},story:'פרנק מכינה מקום סביב שולחן הבית לכל מי שהפליג איתך בדרך.',next:'מתחת לשולחן התגלה מצפן מצויר על משטח עץ.'},
   {id:'horizon',name:'פסטיבוס',art:'island-wed',treasure:'מצפן האופק',goals:{days:60,steps:12},story:'ג׳ורג׳ קוראת את המצפן ומוצאת עליו את המסלול שעשית, אי אחרי אי. עכשיו אפשר להביט אחורה על הדרך כולה.',next:'כל האיים והאוצרות נשמרים במפה. קרב חדש מחכה מדי שבוע.'}
 ];
 
@@ -24,7 +24,6 @@ const WORLD_GOALS={
   bond:['ימי חברות עם דמות אחת','crew','לחדר הצוות'],
   days:['ימי התקדמות','tasks','למשימות היום'],
   workouts:['אימונים','tasks','לתוכנית האימונים'],
-  studio:['מפגשי סטודיו','tasks','למשימות הסטודיו'],
   family:['ימי משפחה','weekend','לתכנון סוף השבוע'],
   steps:['צעדים ביעדים אישיים','goals','ליעדים האישיים']
 };
@@ -68,21 +67,21 @@ function followVoyage(destination){
 }
 
 const BATTLE_PHASES = [
-  {name:'כניסה לסערה',move:'ייצוב הספינה',result:'הספינה התייצבה והצוות זיהה פתח בין הגלים.',line:'מייצבים את הספינה באימון ובמעקב אחר מים וחלבון.',metrics:['workout','water','protein']},
-  {name:'פריצת ההגנה',move:'פריצת המגן',result:'המגן נפל. עכשיו אפשר לפנות דרך לצוות.',line:'מוצאים פתח באמצעות תרגול ערבית, זמן בסטודיו וצעד במסע אישי.',metrics:['arabic','studio','goal']},
-  {name:'חילוץ הצוות',move:'חילוץ הצוות',result:'כל הצוות חזר לספינה. פרק הקרב נרשם ביומן.',line:'פותחים נתיב הביתה בזמן משפחה ופעילות עם הילדים.',metrics:['family','kids']}
+  {name:'כניסה לסערה',move:'ייצוב הדירה',result:'הדירה התייצבה והצוות זיהה פתח בין הגלים.',line:'מייצבים את הדירה באימון ובמעקב אחר מים וחלבון.',metrics:['workout','water','protein']},
+  {name:'פריצת ההגנה',move:'פריצת המגן',result:'המגן נפל. עכשיו אפשר לפנות דרך לצוות.',line:'מוצאים פתח באמצעות תרגול ערבית, זמן משפחה וצעד במסע אישי.',metrics:['arabic','studio','goal']},
+  {name:'חילוץ הצוות',move:'חילוץ הצוות',result:'כל הצוות חזר לדירה. פרק הקרב נרשם ביומן.',line:'פותחים נתיב הביתה בזמן משפחה ופעילות עם הילדים.',metrics:['family','kids']}
 ];
 
 const BATTLE_ACTIONS={
   workout:['tasks','למשימות האימון'],water:['kitchen','ליומן המטבח'],protein:['kitchen','ליומן המטבח'],
-  arabic:['academy','לכרטיס הלמידה'],studio:['tasks','למשימות הסטודיו'],goal:['goals','ליעדים האישיים'],
+  arabic:['academy','לכרטיס הלמידה'],goal:['goals','ליעדים האישיים'],
   family:['tasks','למשימות המשפחה'],kids:['weekend','לתכנון סוף השבוע']
 };
 
 const MENTOR_FOCUS = {
   next:{label:'בחירת הצעד הבא',detail:'בחרי פעולה אחת מתוך קטגוריות המסע.',destination:'tasks',action:'למשימות היום'},
   study:{label:'התמדה בלמידה',detail:'בחרי דרך לתרגל היום במשך חמש דקות.',destination:'academy',action:'ללמידה השבועית'},
-  reflection:{label:'סיכום והתחלה מחדש',detail:'תני שאלה אחת לסיכום השבוע ופעולה אחת שאפשר להתחיל בה.',destination:'journal',action:'ליומן הקפטן'}
+  reflection:{label:'סיכום והתחלה מחדש',detail:'תני שאלה אחת לסיכום השבוע ופעולה אחת שאפשר להתחיל בה.',destination:'journal',action:'ליומן השחקן'}
 };
 
 function normVoyage(raw){
@@ -193,7 +192,7 @@ function battleMarkup(week,stats){
     </div>`:''}
     <div class="voyage-encounter-controls">
       <img class="encounter-captain" src="${captainStill(played===phases.length?'victory':'sword-ready')}" width="60" height="69" alt="">
-      <p>${activePhase?esc(activePhase.name)+' · '+(played+1)+' מתוך '+phases.length:'הקרב נרשם ביומן הספינה.'}</p>
+      <p>${activePhase?esc(activePhase.name)+' · '+(played+1)+' מתוך '+phases.length:'הקרב נרשם ביומן הדירה.'}</p>
       ${move}
     </div>
   </section>`+
@@ -263,7 +262,7 @@ function renderVoyage(){
     '<article class="study-card" data-station-room="mentor">'+studyCardHeading(crewImage(member),'שיחה עם '+esc(crewName(member)))+
     '<p class="sub">'+friendshipDays(crewBond(member).days)+'</p>'+
     '<div class="study-actions"><button type="button" class="deck-action" id="voyageTalk" data-act="v3talk">לדבר עם הקצין הראשון</button>'+
-    '<button type="button" class="deck-action deck-action-soft" data-act="station" data-v="crew">צוות הספינה</button></div>'+
+    '<button type="button" class="deck-action deck-action-soft" data-act="station" data-v="crew">צוות הדירה</button></div>'+
     '<p class="study-inset voyage-line" id="voyageDialogue">'+esc(voyageDialogue?.id===member.id?voyageDialogue.line:'')+'</p>'+
     '<h3>מנטור המסע</h3><label for="voyageMentorFocus">מה יעזור לך היום?</label>'+
     '<select id="voyageMentorFocus">'+Object.entries(MENTOR_FOCUS).map(([id,option])=>
@@ -323,17 +322,16 @@ const VOYAGE_REACTIONS={
   news:['robin','התרגום נבדק ונשמר בחדר המודיעין.'],
   vocabulary:['robin','המילה עוברת למחברת החזרות שלי.'],
   quote:['robin','ההשראה נשמרה בספריית התובנות.'],
-  workout:['zoro','האימון הושלם. הספינה יציבה יותר מול הגלים.'],
-  water:['chopper','יעד המים הושג. הצוות מוכן להפליג.'],
+  workout:['zoro','האימון הושלם. הדירה יציבה יותר מול הגלים.'],
+  water:['chopper','יעד המים הושג. הצוות מוכן לצאת.'],
   protein:['sanji','יעד החלבון הושג. האספקה לצוות מוכנה.'],
-  studio:['usopp','מפגש הסטודיו נרשם ביומן הסדנה.'],
   family:['vivi','עוד יום של זמן משותף נרשם במסע.'],
   work:['legacy','יום העבודה מאחורינו. סימנתי את ההתקדמות ביומן.'],
-  closed:['luffy','היומן סגור. נשמור את מה שלמדנו להפלגה הבאה.'],
+  closed:['luffy','היומן סגור. נשמור את מה שלמדנו ליציאה הבאה.'],
   goal:['nami','הצעד הזה מקרב אותנו ליעד שסימנת.'],
-  rest:['chopper','מסמנים מנוחה. הספינה והרצף נשמרים.'],
+  rest:['chopper','מסמנים מנוחה. הדירה והרצף נשמרים.'],
   treasure:['nami','האוצר נכנס לאוסף. אפשר לבחור את האי הבא.'],
-  equipment:['usopp','הציוד מוכן להפלגה.']
+  equipment:['usopp','הציוד מוכן ליציאה.']
 };
 
 function reactVoyage(kind,id,result,points=0,checkpoint=null,speaker=null,gold=0,damage=0){

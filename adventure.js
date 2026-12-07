@@ -3,7 +3,7 @@
 const STATIONS={
   world:'מפת העולם', battle:'זירת הקרב', academy:'למידה שבועית',
   news:'חדר המודיעין', inspiration:'מסע ההשראה', crew:'חדר הצוות',
-  mentor:'מנטור המסע', journal:'יומן הקפטן'
+  mentor:'מנטור המסע', journal:'יומן השחקן'
 };
 let activeStation='',stationOpener=null,stationOrigin='deck',worldIsland='',cabinMember='';
 let stationTransition;
@@ -31,7 +31,7 @@ function openStation(id){
   if(id==='world'&&activeStation!==id)worldIsland='';
   clearVoyageReaction();
   activeStation=id;
-  dialog.querySelector('[data-act=stationclose]').setAttribute('aria-label',id==='news'?'חזרה לאקדמיה':'חזרה לסיפון');
+  dialog.querySelector('[data-act=stationclose]').setAttribute('aria-label',id==='news'?'חזרה לאקדמיה':'חזרה לסלון');
   $('#deckStationTitle').textContent=STATIONS[id];
   if(['academy','news','inspiration'].includes(id))renderStudy();
   if(['world','battle','mentor'].includes(id))renderVoyage();
@@ -127,30 +127,30 @@ function worldChart(progress){
 }
 
 const BOND_LEVELS=[
-  {days:0,label:'היכרות'}, {days:3,label:'חברים לסיפון'}, {days:7,label:'שותפים למסע'},
+  {days:0,label:'היכרות'}, {days:3,label:'חברים לסלון'}, {days:7,label:'שותפים למסע'},
   {days:15,label:'צוות של ממש'}, {days:30,label:'חברות לכל מסע'}
 ];
 const CREW_MISSIONS={
-  legacy:['סוגרים יומן בשני ימים שונים','יומן הסיפון','icon-quote','closed'],
+  legacy:['סוגרים יומן בשני ימים שונים','יומן הסלון','icon-quote','closed'],
   luffy:['סוגרים יומן בשני ימים שונים','דגל ההרפתקה','flag-compass','closed'],
   zoro:['מתאמנים בשני ימים שונים','בנדנת האימון','captain-bandana','workout'],
   nami:['מתקדמים לעבר יעד בשני ימים שונים','מצפן הנווטת','flag-compass','goal'],
   sanji:['רושמים ארוחה בשני ימים שונים','כפות המטבח','flag-spoons','food'],
   chopper:['מתעדים שתייה בשני ימים שונים','בקבוק ההתאוששות','icon-water','drink'],
-  usopp:['עובדים בסטודיו בשני ימים שונים','חותם הסדנה','icon-studio','studio'],
+  usopp:['סוגרים יומן בשני ימים שונים','חותם הסדנה','icon-xp','closed'],
   robin:['מסיימים למידה שבועית בשני ימים שונים','מגילת הלמידה','icon-arabic','academy'],
   vivi:['מקדישים זמן למשפחה בשני ימים שונים','אות המשפחה','icon-family','family']
 };
 const CREW_STORIES={
-  legacy:'בלילה הראשון בספינה רשמתי את הכיוון בשולי היומן. בבוקר גיליתי שדווקא ההערה הקטנה עזרה לנו למצוא את הנמל.',
+  legacy:'בלילה הראשון בדירה רשמתי את הכיוון בשולי היומן. בבוקר גיליתי שדווקא ההערה הקטנה עזרה לנו למצוא את הבית.',
   luffy:'פעם הגעתי לאי בלי מפה ועם מעט צידה. מצאתי את הדרך כששאלתי את הצוות מה כל אחד כבר הבחין בו.',
   zoro:'יום אחד הנחתי את האימון בצד כדי לנוח. למחרת גיליתי שההפוגה הייתה חלק מהדרך חזרה לכוח.',
-  nami:'על מפה ישנה מצאתי שני קווים סותרים. בחרתי להתקדם עד לנקודה הראשונה שאפשר היה לזהות מהסיפון.',
+  nami:'על מפה ישנה מצאתי שני קווים סותרים. בחרתי להתקדם עד לנקודה הראשונה שאפשר היה לזהות מהסלון.',
   sanji:'במסע הראשון נשארו לנו רק כמה מצרכים. כשביקשתי מהצוות לחלוק רעיונות, מצאנו ארוחה שהספיקה לכולם.',
   chopper:'כשהים היה שקט, הזכרתי לכולם להצטייד במים. כשהגיעו הגלים, הודינו לעצמנו על ההכנה הקטנה.',
-  usopp:'בניתי דגם רעוע מפריטים שמצאתי בסיפון. הוא נשבר מיד, אבל חשף בדיוק איפה צריך לחזק את הדגם הבא.',
+  usopp:'בניתי דגם רעוע מפריטים שמצאתי בסלון. הוא נשבר מיד, אבל חשף בדיוק איפה צריך לחזק את הדגם הבא.',
   robin:'פתחתי מפה שהכרתי מזמן ושמתי לב למילה שמעולם לא שאלתי עליה. אותה מילה הפכה את כל הדרך לקריאה מחדש.',
-  vivi:'כשניסינו לקבוע מסלול אחד לכולם, כל חבר צוות הציע תחנה אחרת. רק אחרי ששמענו את כולם נולדה דרך שאפשר להפליג בה יחד.'
+  vivi:'כשניסינו לקבוע מסלול אחד לכולם, כל חבר צוות הציע תחנה אחרת. רק אחרי ששמענו את כולם נולדה דרך שאפשר לצאת בה יחד.'
 };
 
 function crewMissionDays(member,from='',today=keyOf(new Date())){
@@ -198,7 +198,7 @@ function openCrewDetails(id,opener){
   const unlocked=!!S.crew.unlocked[id],recruited=!!S.crew.recruited[id];
   const count=Math.min(member.target,crewAchievements()[member.category]||0);
   const [challenge,treasure]=CREW_MISSIONS[id];
-  const benefits=['גישה ליכולת וקיצור הדרך','תגובות אישיות','סיפור אישי מהסיפון',
+  const benefits=['גישה ליכולת וקיצור הדרך','תגובות אישיות','סיפור אישי מהסלון',
     `משימה אישית: ${challenge}. פריט לאוסף: ${treasure}`,'דיאלוג מיוחד'];
   dialog.innerHTML=`<div class="crew-details-heading"><img src="${crewImage(member)}" alt="">
     <div><h2 id="crewDetailsTitle">${esc(crewName(member))}</h2><p>${member.role}</p></div></div>
@@ -240,7 +240,7 @@ function renderCrewCabin(){
     <ol class="bond-levels" aria-label="דרגות החברות">${BOND_LEVELS.map((level,i)=>`<li ${i===rank?'aria-current="step"':''}>${level.label}<small>${level.days}</small></li>`).join('')}</ol>
     <p class="sub">${recruited?friendshipDays(days):`לגיוס · ${member.requirement}`}</p>
     <p>${member.line}</p>
-    ${recruited&&rank>=2?`<details><summary>סיפור מהסיפון</summary><p>${CREW_STORIES[member.id]}</p></details>`:''}
+    ${recruited&&rank>=2?`<details><summary>סיפור מהסלון</summary><p>${CREW_STORIES[member.id]}</p></details>`:''}
     ${recruited&&rank>=3?`<p><strong>משימה אישית</strong> · ${challenge}</p>
       ${record?.completed?`<p class="voyage-treasure"><img src="assets/img/${art}.webp" alt="">${treasure} נוסף לאוסף</p>`:
       `<button class="deck-action" data-act="adventurequest" data-v="${member.id}" ${record&&count<2?'disabled':''}>${record?count>=2?'איסוף הפריט':`${count} מתוך 2 ימים`:'קבלת המשימה'}</button>`}`:''}
@@ -254,7 +254,7 @@ function renderRest(){
   const host=$('#restControl');
   if(!host)return;
   const date=keyOf(viewDate),rest=!!DD[date]?.rest;
-  host.innerHTML=date>keyOf(new Date())?'':`<button class="deck-action deck-action-soft" type="button" aria-pressed="${rest}" data-act="adventurerest">${rest?'יום מנוחה מסומן · ביטול':'סימון יום מנוחה'}</button><p class="sub">${fmtDay(viewDate)} · יום מנוחה שומר על הרצף והספינה.</p>`;
+  host.innerHTML=date>keyOf(new Date())?'':`<button class="deck-action deck-action-soft" type="button" aria-pressed="${rest}" data-act="adventurerest">${rest?'יום מנוחה מסומן · ביטול':'סימון יום מנוחה'}</button><p class="sub">${fmtDay(viewDate)} · יום מנוחה שומר על הרצף והדירה.</p>`;
 }
 
 function adventureAction(action,target){

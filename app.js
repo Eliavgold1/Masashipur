@@ -19,27 +19,27 @@ const LS='voyage-log-v1';
 const T={kMin:1500,kMax:1600,pMin:110,pMax:120,w:2500};
 
 const ITEMS=[
-{id:'anchor',slot:'supply',name:'עוגן',cost:60,desc:'שומר על הרצף ביום שהיומן לא נסגר בו, ומגן על הספינה מנזק הסערה של אותו יום. עד 2 במלאי.'},
+{id:'anchor',slot:'supply',name:'קלף חופש',cost:60,desc:'שומר על הרצף ביום שהיומן לא נסגר בו, ומגן על הדירה מנזק הסערה של אותו יום. עד 2 במלאי.'},
 {id:'tricorn',slot:'hat',name:'כובע שלוש פינות',cost:0,desc:'ציוד בסיסי לכל מלח חדש.'},
 {id:'bandana',slot:'hat',name:'בנדנה אדומה',cost:80,desc:'קשורה חזק לבקרים של חדר כושר.'},
-{id:'bicorne',slot:'hat',name:'כובע קפטן דו־קרני',cost:220,desc:'לבד שחור עם שוליים מוזהבים.'},
+{id:'bicorne',slot:'hat',name:'כובע מצחייה',cost:220,desc:'לבד שחור עם שוליים מוזהבים.'},
 {id:'kelp',slot:'hat',name:'כתר אצות',cost:420,desc:'למי שמושל בגאות ובשפל של ההרגלים.'},
-{id:'plain',slot:'flag',name:'דגלון אדום',cost:0,desc:'מפרש פשוט ודגלון בולט.'},
+{id:'plain',slot:'flag',name:'דגלון אדום',cost:0,desc:'וילון פשוט ודגלון בולט.'},
 {id:'spoons',slot:'flag',name:'כפות מוצלבות',cost:100,desc:'הדגל של צוות שאוכל טוב.'},
 {id:'compass',slot:'flag',name:'מצפן זהב',cost:260,desc:'תמיד מצביע על המשימה הבאה.'},
 {id:'drift',slot:'hull',name:'גוף מעץ סחף',cost:0,desc:'קרשים ישרים, מזופתים מחדש.'},
 {id:'coralhull',slot:'hull',name:'גוף אלמוג',cost:120,desc:'נראה משלושה איים משם.'},
-{id:'midnight',slot:'hull',name:'גוף חצות',cost:240,desc:'לסשנים מאוחרים של הסטודיו.'},
-{id:'none',slot:'pet',name:'בלי חיית מחמד',cost:0,desc:'רק הקפטן והרוח.'},
-{id:'crab',slot:'pet',name:'סרטן סיפון',cost:120,desc:'שומר על החטיפים. בדרך כלל.'},
+{id:'midnight',slot:'hull',name:'גוף חצות',cost:240,desc:'לערבים מאוחרים.'},
+{id:'none',slot:'pet',name:'בלי חיית מחמד',cost:0,desc:'רק השחקן והרוח.'},
+{id:'crab',slot:'pet',name:'סרטן סלון',cost:120,desc:'שומר על החטיפים. בדרך כלל.'},
 {id:'parrot',slot:'pet',name:'ברווז עם משקפי מגן',cost:180,desc:'מצטרף ללמידה היומית.'},
 {id:'second-wind',slot:'ability',name:'נשימה שנייה',cost:250,desc:'אימון גיבוי בבית מקבל XP מלא: 40 במקום 30.'},
 {id:'iron-belly',slot:'ability',name:'בטן ברזל',cost:200,desc:'15 XP נוספים בכל יום שמגיעים בו ל־110 גרם חלבון.'},
-{id:'tailwind',slot:'ability',name:'רוח גבית',cost:300,desc:'15 XP נוספים על כל בלוק סטודיו שמושלם.'}];
-const TABS=[['supply','אספקה'],['hat','כובעים'],['flag','דגלים'],['hull','גוף הספינה'],['pet','חיות מחמד'],['ability','יכולות']];
+{id:'tailwind',slot:'ability',name:'רוח גבית',cost:300,desc:'15 XP נוספים על כל זמן משפחה שהושלם.'}];
+const TABS=[['supply','אספקה'],['hat','כובעים'],['flag','דגלים'],['hull','גוף הדירה'],['pet','חיות מחמד'],['ability','יכולות']];
 const item=id=>ITEMS.find(i=>i.id===id);
 
-const RANKS=['מתחיל במונקס','תצפיתן','נווט','אפסנאי','קצין ראשון','קפטן','קומודור','אדמירל','אגדת הימים'];
+const RANKS=['מתחיל במונקס','לקוח קבוע','חבר של ג׳רי','שותף של ג׳ורג׳','שכן של קריימר','ידיד הדיינר','כוכב השכונה','אגדת העיר','אגדת הימים'];
 const BOSSES=[
 {id:'snooze',name:'הדחיינות של ג׳ורג׳',line:'גר בכפתור הנודניק. חלש מול שעון מעורר של 7:00.',col:'#8a68c4'},
 {id:'kraken',name:'עוגיית שחור־לבן',line:'שמונה זרועות, וכולן מושטות לחטיפים.',col:'#e0457b'},
@@ -50,7 +50,6 @@ const MS=[
 {id:'protein',label:'ימים עם 110 גרם חלבון ומעלה',t:5},
 {id:'water',label:'ימים עם 2.5 ליטר מים',t:5},
 {id:'arabic',label:'ימי למידה',t:5},
-{id:'studio',label:'בלוקים של הסטודיו',t:3},
 {id:'family',label:'זמן משפחה שנשמר',t:2},
 {id:'kids',label:'פעילויות סוף שבוע שבוצעו',t:1},
 {id:'goal',label:'צעדים במסעות ארוכים',t:3}];
@@ -98,18 +97,18 @@ const KID_IDEAS=[
 {title:'יום של מעשה טוב',where:'השכונה',duration:'שעה וחצי',cost:'חינם',why:'אוספים זבל בפארק או אופים לשכנים; הילדים בוחרים את המעשה.',prep:['כפפות ושקיות','תוכנית שסוכמה עם הילדים']},
 {title:'מופע כישרונות משפחתי',where:'בבית',duration:'שעה וחצי',cost:'חינם',why:'שירים, בדיחות וקסמים, וגם ההורים מופיעים.',prep:['פינה שתהיה "במה"','טלפון לצילום']}];
 const STORIES=[
-'הפלגתי בלילה לאי הערפל ומצאתי בקבוק עם מפה ישנה. בפנים היו {g} מטבעות זהב, והבאתי אותם לקופה.',
+'יצאתי בלילה לאי הערפל ומצאתי בקבוק עם מפה ישנה. בפנים היו {g} מטבעות זהב, והבאתי אותם לקופה.',
 'דייג זקן לימד אותי קשר ימי חדש. הוא אמר שגם הרגלים טובים נקשרים ככה: לולאה אחרי לולאה. {g} זהב בכיס.',
 'ראיתי להקת דולפינים שקופצת כל בוקר באותה שעה בדיוק. נזכרתי בשגרה שלנו. על החוף חיכו {g} מטבעות.',
 'פגשתי צב ים בן מאה. הוא אמר שהסוד הוא לא מהירות, אלא לא להפסיק לשחות. הוא נתן לי {g} זהב לדרך.',
 'עגנתי ליד מגדלור שהשומר שלו מדליק אותו כל ערב כבר שלושים שנה. ככה בונים רצף. הבאתי {g} זהב.',
 'הרוח סובבה אותי שלוש פעמים, אבל המצפן החזיר אותי הביתה. בתיבה צפה מצאתי {g} מטבעות.',
-'בשוק של הנמל החלפתי תבלינים ב־{g} מטבעות זהב. היומן של אתמול נתן לי השראה למיקוח.',
-'בלילה ספרתי כוכבים על הסיפון והגעתי למספר הימים של המסע שלנו. בבוקר מצאתי {g} מטבעות על החבלים.',
-'ילדים על החוף בנו ארמון חול ענק ושאלו אם הקפטן יבוא בשבת. אמרתי שכן. הם הפקידו אצלי {g} זהב.',
+'בשוק של הבית החלפתי תבלינים ב־{g} מטבעות זהב. היומן של אתמול נתן לי השראה למיקוח.',
+'בלילה ספרתי כוכבים על הסלון והגעתי למספר הימים של המסע שלנו. בבוקר מצאתי {g} מטבעות על החבלים.',
+'ילדים על החוף בנו ארמון חול ענק ושאלו אם השחקן יבוא בשבת. אמרתי שכן. הם הפקידו אצלי {g} זהב.',
 'צללתי עד שונית האלמוגים. אלמוג גדל מילימטר בשנה, ובכל זאת בונה איים שלמים. {g} זהב בשקית.',
 'פגשתי את האנשים של הטלוויזיה של קריימר. הם נראו עייפים. סיפרתי להם שאצלנו הולכים לישון בזמן. {g} זהב בכיס.',
-'מצאתי דף מיומן של קפטן אחר: "היום עשיתי מה שאמרתי שאעשה." תליתי אותו ליד ההגה, ועוד {g} זהב.'];
+'מצאתי דף מיומן של שחקן אחר: "היום עשיתי מה שאמרתי שאעשה." תליתי אותו ליד ההגה, ועוד {g} זהב.'];
 /* built-in estimator: [pattern, name, kcal/100g, protein/100g, grams in one unit, unit name]. Approximate values for common Israeli foods. */
 const FOODS=[
 [/חמאת בוטנים/,'חמאת בוטנים',590,25,16,'כף'],[/שייק חלבון|אבקת חלבון|סקופ/,'שייק חלבון',400,80,30,'סקופ'],[/מעדן חלבון|\bפרו\b|\bgo\b/i,'מעדן חלבון',75,10,200,'גביע'],
@@ -202,10 +201,8 @@ function blocksFor(d){
   B.push({id:'quote',t0:m0+20,t1:m0+30,title:'ציטוט הבוקר',sub:'לקרוא ולכתוב שורה אחת: איך זה רלוונטי להיום',kind:'mind',xp:10});
   if(train)B.push({id:'workout',t0:early?420:480,t1:early?480:540,title:'אימון בחדר כושר',sub:'גיבוי: 30 דקות בבית',kind:'body',xp:40,alt:['חדר כושר','בבית']});
   if(w===5)B.push({id:'workout',t0:600,t1:660,title:'אימון שישי',sub:'אימון גוף מלא פשוט או גיבוי של 30 דקות בבית',kind:'body',xp:40,alt:['אימון רגיל','בבית']});
-  if(w<=4)B.push({id:'work',t0:train&&mode==='late'?540:480,t1:1080,title:'שעות עבודה',sub:'פוקוס: בלי משימות סטודיו בשעות האלה',kind:'work',xp:30,unlock:1020,protect:true});
-  if(w===1||w===3||w===4)B.push({id:'studio',t0:1140,t1:1230,title:'פיתוח עסקי לסטודיו',sub:'תוצאה מוחשית אחת: ליד, הצעה או פוסט',kind:'studio',xp:50});
   if(w===5)B.push({id:'family',t0:960,t1:1260,title:'זמן משפחה',sub:'בלוק בעדיפות, הטלפון בצד',kind:'family',xp:50,unlock:960,protect:true});
-  if(w===6)B.push({id:'family',t0:600,t1:1200,title:'יום משפחה',sub:'עדיפות: בלי עבודה ובלי סטודיו',kind:'family',xp:50,unlock:600,protect:true});
+  if(w===6)B.push({id:'family',t0:600,t1:1200,title:'יום משפחה',sub:'עדיפות: היום שייך למשפחה',kind:'family',xp:50,unlock:600,protect:true});
   return B.sort((a,b)=>a.t0-b.t0);
 }
 function conflicts(B){const c=[];for(let i=0;i<B.length;i++)for(let j=i+1;j<B.length;j++){const a=B[i],b=B[j];if(a.t0<b.t1&&b.t0<a.t1)c.push([a,b])}return c}
@@ -221,10 +218,10 @@ function recordNutritionMilestones(entry){
   for(const key of first)entry.nutritionCelebrated[key]=true;
   return first;
 }
-function blockXP(b,v,k){if(b.id==='workout')return v==='home'&&!has('second-wind',k)?30:40;if(b.id==='studio')return 50+(has('tailwind',k)?15:0);return b.xp}
+function blockXP(b,v,k){if(b.id==='workout')return v==='home'&&!has('second-wind',k)?30:40;if(b.id==='family')return 50+(has('tailwind',k)?15:0);return b.xp}
 function dayXP(k){const d=DD[k];if(!d||k>keyOf(new Date()))return 0;let x=0;for(const b of blocksFor(parse(k))){const v=d.done[b.id];if(v)x+=blockXP(b,v,k)}
   const g=goals(d);if(d.food.some(f=>f.src!=='unknown'&&(f.k>0||f.p>0)))x+=10;if(g.k)x+=40;if(g.p)x+=40+(has('iron-belly',k)?15:0);if(g.w)x+=30;if(g.k&&g.p&&g.w)x+=30;if(d.closed)x+=20;x+=studyXP(d.study);x+=40*d.acts.filter(a=>a.status==='done').length;x+=ledger().xp[k]||0;return x}
-const GOLD_MISSIONS=['workout','studio','family'];
+const GOLD_MISSIONS=['workout','family'];
 const TEAM_DAMAGE=8, TEAM_COST=2;
 function teamChargeCount(date){
   const entry=DD[keyOf(date)];
@@ -464,7 +461,7 @@ function renderTop(t=totals()){
   const a=need(lv),b=need(lv+1);$('#xpbar').style.width=((t.xp-a)/(b-a)*100).toFixed(1)+'%';
   $('#xptxt').innerHTML=`<bdi>${fmt(t.xp)} XP</bdi>, עוד ${fmt(b-t.xp)} לרמה ${lv+1}`;
   $('#gold').textContent=fmt(t.gold)+' זהב';
-  const sk=streak(),inv=anchorInv();$('#streak').textContent=(sk===1?'יום אחד ברצף':sk+' ימים ברצף')+(inv?`, ${inv===1?'עוגן אחד':inv+' עוגנים'}`:'');
+  const sk=streak(),inv=anchorInv();$('#streak').textContent=(sk===1?'יום אחד ברצף':sk+' ימים ברצף')+(inv?`, ${inv===1?'חופש אחד':inv+' עוגנים'}`:'');
   $('#m-brief').setAttribute('aria-pressed',mode==='brief');$('#m-debrief').setAttribute('aria-pressed',mode==='debrief');
   const ws=weekStart(viewDate),st=weekStats(ws),we=addDays(ws,6);
   $('#chip').innerHTML=`<b class="num">${Math.round(voyageFrac(st)*100)}%</b><span>מהמסע של <bdi dir="ltr">${dm(ws)}–${dm(we)}</bdi></span><span class="num">${st.done} מתוך ${st.total} משימות</span>`;
@@ -562,10 +559,10 @@ function renderBoss(){
     if(dv)v.addEventListener('ended',()=>{S.seen[wk]=true;save()},{once:true})}
   $('#bossTop').innerHTML=`<h2>${esc(b.name)}</h2><p>${esc(b.line)}</p>
 ${battleHealth(hp,wk)}<div class="hpline">${st.beaten?`<span>הובס: +${points} XP ו־${gold} זהב</span>`:`<span>הבוס של השבוע. ניצחון שווה ${points} XP ו־${gold} זהב</span>`}<b dir="ltr">${hp}/100 HP</b></div><div class="hull">${hullHTML(hull,st.beaten)}</div>`;
-  $('#bossWin').innerHTML=st.beaten?`<div class="victory captain-victory"><img src="${captainStill('victory')}" alt="הקפטן לאחר הניצחון על הבוס"></div>`:'';
+  $('#bossWin').innerHTML=st.beaten?`<div class="victory captain-victory"><img src="${captainStill('victory')}" alt="השחקן לאחר הניצחון על הבוס"></div>`:'';
   $('#bossMs').innerHTML=MS.map(m=>{const c=Math.min(st.c[m.id],m.t);return `<li><span>${m.label}</span><div class="track"><i style="width:${c/m.t*100}%"></i></div><b>${st.c[m.id]}/${m.t}</b></li>`}).join('');
 }
-function hullHTML(h,beaten){return `<div class="hpline"><span>גוף הספינה${h<50?': בסערה':''}</span><b>${h}/100</b></div><div class="track hullbar${h<50?' low':''}"><i style="width:${h}%"></i></div>${h===0?`<div class="hint" style="color:var(--warn)">הספינה ספגה נזק כבד. ${beaten?'פרס הבוס השבוע ירד לחצי.':'אם הבוס יובס השבוע, הפרס יהיה חצי.'} סגירת היומן בערב מתקנת 10.</div>`:''}`}
+function hullHTML(h,beaten){return `<div class="hpline"><span>גוף הדירה${h<50?': בסערה':''}</span><b>${h}/100</b></div><div class="track hullbar${h<50?' low':''}"><i style="width:${h}%"></i></div>${h===0?`<div class="hint" style="color:var(--warn)">הדירה ספגה נזק כבד. ${beaten?'פרס הבוס השבוע ירד לחצי.':'אם הבוס יובס השבוע, הפרס יהיה חצי.'} סגירת היומן בערב מתקנת 10.</div>`:''}`}
 const SHOP_ART={
   'second-wind':'ability-second-wind',anchor:'ability-iron-belly',tailwind:'ability-tailwind',
   tricorn:'captain-tricorn',bandana:'captain-bandana',bicorne:'captain-bicorne',kelp:'captain-kelp',
@@ -644,7 +641,7 @@ function buyShopItem(id){
   pendingBuy=null;shopPreview='';
   render();
   playGameSound('purchase');
-  reactVoyage('equipment',null,supply?'עוגן חדש במחסן.':`${entry.name} נוסף לציוד שלך.`);
+  reactVoyage('equipment',null,supply?'חופש חדש במחסן.':`${entry.name} נוסף לציוד שלך.`);
   $('#items [data-act=shoppreview][data-v="'+id+'"]')?.focus({preventScroll:true});
 }
 function abilityIcon(id){
@@ -711,7 +708,7 @@ function getKey(){try{return localStorage.getItem(KEYLS)||''}catch(e){return ''}
 let aiEpoch=0;const aiControllers=new Set();
 function cancelAI(){aiEpoch++;for(const c of aiControllers)c.abort();aiControllers.clear();busy={}}
 const GEM_MODELS=['gemini-3.5-flash-lite','gemini-3.8-flash','gemini-3.1-flash-lite'];
-const APP_VER='v48';
+const APP_VER='v49';
 function gemErrText(status,body){
   const m=String(body&&body.error&&body.error.message||'');
   return gemErrText0(status,body,m)+' ['+APP_VER+(m?'; '+status+': '+m.slice(0,160):'')+']';
@@ -790,17 +787,16 @@ let cheer=null,cheerT=null;
 function say(t){cheer=t;clearTimeout(cheerT);cheerT=setTimeout(()=>{cheer=null;renderMate()},6000);renderMate(true)}
 function mateLine(){
   const now=new Date(),tk=keyOf(now),k=keyOf(viewDate),mins=minsNow(),d=DD[tk],B=blocksFor(now),ws=weekStart(viewDate),st=weekStats(ws),boss=bossFor(ws);
-  if(st.beaten)return `הטבענו את ${boss.name}! האוצר שלנו, קפטן.`;
+  if(st.beaten)return `הטבענו את ${boss.name}! האוצר שלנו, שחקן.`;
   if(k!==tk)return k<tk?'מסתכלים אחורה ביומן? אפשר להשלים כאן מה שפספסנו.':'משרטטים קדימה. המשימות האלה נפתחות ביום שלהן.';
   if(d?.closed)return 'יצאתי להרפתקה הלילה. נחזור בבוקר עם סיפור ועם זהב.';
-  const yk=keyOf(addDays(now,-1));if(S.anchorUsed[yk]&&mins<12*60)return `אתמול הטלנו עוגן, והרצף נשמר. ${anchorInv()?`נשארו ${anchorInv()} במלאי.`:'המלאי ריק; כדאי לקנות עוגן חדש באספקה.'}`;
-  const hull=weekHull(ws);if(hull<50)return `הסערה פוגעת בספינה: ${hull}/100. כל יומן שנסגר בערב מתקן 10.`;
+  const yk=keyOf(addDays(now,-1));if(S.anchorUsed[yk]&&mins<12*60)return `אתמול הטלנו חופש, והרצף נשמר. ${anchorInv()?`נשארו ${anchorInv()} במלאי.`:'המלאי ריק; כדאי לקנות חופש חדש באספקה.'}`;
+  const hull=weekHull(ws);if(hull<50)return `הסערה פוגעת בדירה: ${hull}/100. כל יומן שנסגר בערב מתקן 10.`;
   const cur=B.find(b=>mins>=b.t0&&mins<b.t1&&!d?.done[b.id]&&b.id!=='work');
-  if(cur&&cur.id==='studio'){const gx=S.goals.map(nextTask).find(Boolean);if(gx)return `בלוק הסטודיו התחיל. הצעד הבא במסע "${gx.g.title}": ${gx.t.title}.`}
   if(cur)return `הגיע הזמן: ${cur.title}. אני מחזיק את ההגה.`;
-  if(mode==='debrief'&&!d?.closed)return 'לפני שמורידים עוגן: הצלחה אחת, לקח אחד, והצעד הראשון של מחר.';
+  if(mode==='debrief'&&!d?.closed)return 'לפני שמורידים חופש: הצלחה אחת, לקח אחד, והצעד הראשון של מחר.';
   const g=d?goals(d):{n:{k:0,p:0,w:0}};
-  if(mins>=14*60&&g.n.w<1250)return `לשתות, קפטן. נשארו עוד ${((T.w-g.n.w)/1000).toFixed(1)} ליטר מים להיום.`;
+  if(mins>=14*60&&g.n.w<1250)return `לשתות, שחקן. נשארו עוד ${((T.w-g.n.w)/1000).toFixed(1)} ליטר מים להיום.`;
   if(mins>=15*60&&g.n.p<T.pMin)return `דיווח מהמטבח: חסרים ${fmt(T.pMin-g.n.p)} גרם חלבון. טונה או קוטג׳?`;
   const w=now.getDay();if(w>=5&&!(DD[tk]?.acts||[]).length)return 'חופשת חוף! כדאי לבחור משהו כיפי עם הילדים בתכנון של סוף השבוע.';
   const next=B.find(b=>!d?.done[b.id]&&b.t0>mins);
@@ -834,7 +830,7 @@ function rewardProgress(kind,key,point,before,checkpoint,gold=0){
   const victoryXP=current&&renderedImpact?.won?bossReward(weekHull(weekStart(new Date())))[0]:0;
   const points=Math.max(0,totals().xp-before-victoryXP);
   if(current)reactVoyage(kind,null,null,points,checkpoint,null,gold,renderedImpact?.damage||0);
-  if(points||gold)playGameSound('complete');
+  if(points||gold){playGameSound('complete');if(!sceneMotion.matches&&typeof celebrateChar==='function')celebrateChar(({workout:'zoro',water:'chopper',protein:'sanji',family:'vivi',arabic:'robin',quote:'robin',closed:'luffy',goal:'nami'})[kind]||'legacy')}
   if(!activeStation&&!sceneMotion.matches&&points)flyXP({getBoundingClientRect:()=>point},points);
 }
 function flyXP(fromEl,xp){
@@ -853,7 +849,7 @@ function levelUp(lv,rank){
   const o=document.createElement('div');o.className='lvup';o.setAttribute('role','alert');
   o.innerHTML=`<div class="badge"><div class="ring"><img src="${captainStill('face-joy')}" alt=""></div><h2>עלית לרמה ${lv}</h2><p>${esc(rank)}</p><img class="lvup-captain" src="${captainStill('level-up')}" alt=""></div>`;
   document.querySelector('.lvup')?.remove();document.body.appendChild(o);setTimeout(()=>o.remove(),2200);
-  say(`רמה ${lv}! הצוות גאה בקפטן.`);
+  say(`רמה ${lv}! הצוות גאה בשחקן.`);
   if(sceneMotion.matches)return;
   playCaptainMotion('level-up',o.querySelector('.lvup-captain'));
   o.querySelector('.badge').animate([{transform:'scale(.6)',opacity:0},{transform:'scale(1.06)',opacity:1,offset:.6},{transform:'scale(1)'}],{duration:520,easing:'cubic-bezier(.16,1,.3,1)'});

@@ -4,7 +4,7 @@ test.afterEach(async({page})=>{await expect(page.locator('.status')).not.toConta
 async function room(page,id){
   if(await page.locator('#deckStation').isVisible()){
     if(await page.locator('#deckStationTitle').textContent()==='חדר המודיעין')await page.keyboard.press('Escape');
-    await page.getByRole('button',{name:'חזרה לסיפון'}).click();
+    await page.getByRole('button',{name:'חזרה לסלון'}).click();
   }
   if(!(await page.locator('#screen-deck').isVisible()))await page.locator('.bottom-nav [data-v=deck]').click();
   const scene={world:'.scene-prop[data-v=world]',academy:'.scene-prop[data-v=academy]',inspiration:'.scene-prop[data-v=inspiration]',battle:'.deck-tap[data-v=boss]',journal:'.deck-tap[data-v=captain]'};
@@ -21,7 +21,7 @@ async function room(page,id){
 }
 
 test('deck uses real stats, five RTL tabs and accessible mobile layout',async({page})=>{
-  await expect(page.locator('#captainsDeck')).toContainText('הדירה של ג׳רי');await expect(page.locator('.weekly-stat')).toHaveCount(8);await expect(page.locator('.bottom-nav button')).toHaveCount(5);
+  await expect(page.locator('#captainsDeck')).toContainText('הדירה של ג׳רי');await expect(page.locator('.weekly-stat')).toHaveCount(7);await expect(page.locator('.bottom-nav button')).toHaveCount(5);
   await expect(page.locator('[data-shot][data-visible]')).toHaveAttribute('src','assets/cinematic/duels/legacy-dusk.webp');
   await expect(page.locator('.deck-boss-hp progress')).toHaveAttribute('value','100');
   expect(await page.locator('.captains-deck + .deck-console > .next-quest').count()).toBe(1);
@@ -96,7 +96,7 @@ test('illustrated destinations and treasure hold respond to real progress',async
   await expect(page.locator('.deck-boss-label')).toHaveCSS('background-image','none');
   await sword.click();
   await expect(page.locator('#deckStation [data-station-room=battle]')).toBeVisible();
-  await page.getByRole('button',{name:'חזרה לסיפון'}).click();
+  await page.getByRole('button',{name:'חזרה לסלון'}).click();
   await expect(page.locator('.weekly-date-range')).toHaveText('29.11–5.12');
   await expect(page.locator('.weekly-route-progress')).toHaveAttribute('value','0');
   await expect(page.locator('.weekly-route [data-stage=active]')).toHaveCount(1);
@@ -139,7 +139,7 @@ test('illustrated destinations and treasure hold respond to real progress',async
     renderDeck();
   });
   await expect(page.locator('.weekly-goals')).toHaveAttribute('open','');
-  await expect(page.locator('.weekly-route-progress')).toHaveAttribute('value','25');
+  await expect(page.locator('.weekly-route-progress')).toHaveAttribute('value','28');
   await expect(page.locator('.weekly-route [data-stage=passed]')).toHaveText(/הדירה של ג׳רי/);
   await expect(page.locator('.weekly-route [aria-current=step]')).toHaveText(/אי השונית/);
   const completed=page.locator('.weekly-stat[data-done=true]').filter({hasText:'מים'});
@@ -410,7 +410,7 @@ test('weekly crew maneuvers become playable in order and are saved',async({page}
   await room(page,'battle');
   const encounter=page.locator('.voyage-encounter');
   const move=encounter.locator('#voyageStrike');
-  await expect(move).toHaveText('ייצוב הספינה');
+  await expect(move).toHaveText('ייצוב הדירה');
   await expect(page.locator('[data-act=v3strike]')).toHaveCount(1);
   await page.evaluate(()=>document.fonts.ready);
   await expect.poll(()=>encounter.evaluate(arena=>{
@@ -532,16 +532,16 @@ test('crew strikes spend real daily charges and keep health and gold consistent'
   await room(page,'battle');
   const arena=page.locator('.voyage-encounter');
   const strike=arena.locator('#teamStrike');
-  await expect(arena.locator('.arena-health bdi')).toHaveText('97.5/100 HP');
+  await expect(arena.locator('.arena-health bdi')).toHaveText('97.1/100 HP');
   await expect(strike).toBeEnabled();
   await strike.click();
-  await expect(arena.locator('.arena-health bdi')).toHaveText('89.5/100 HP');
+  await expect(arena.locator('.arena-health bdi')).toHaveText('89.1/100 HP');
   await expect(arena.locator('.battle-damage')).toHaveText('−8 HP');
   await expect(strike).toBeDisabled();
   await page.reload();
-  await expect(page.locator('.deck-boss-hp bdi')).toHaveText('89.5/100 HP');
+  await expect(page.locator('.deck-boss-hp bdi')).toHaveText('89.1/100 HP');
   await page.locator('.bottom-nav [data-v=voyages]').click();
-  await expect(page.locator('#bossTop')).toContainText('89.5/100 HP');
+  await expect(page.locator('#bossTop')).toContainText('89.1/100 HP');
   await page.locator('#mapDayHotspots [data-act=mapday]').nth(2).click();
   const mapDay=page.locator('#mapDayDialog');
   await expect(mapDay).toBeVisible();
@@ -549,9 +549,9 @@ test('crew strikes spend real daily charges and keep health and gold consistent'
   await mapDay.getByRole('button',{name:'חזרה למסע'}).click();
   await page.locator('.bottom-nav [data-v=tasks]').click();
   await quest('quote').locator('[data-act=undo]').click();
-  await expect(page.locator('.deck-boss-hp bdi')).toHaveText('97.5/100 HP');
+  await expect(page.locator('.deck-boss-hp bdi')).toHaveText('97.1/100 HP');
   await quest('quote').locator('[data-act=done]').click();
-  await expect(page.locator('.deck-boss-hp bdi')).toHaveText('89.5/100 HP');
+  await expect(page.locator('.deck-boss-hp bdi')).toHaveText('89.1/100 HP');
   const before=await page.evaluate(()=>totals().gold);
   await quest('workout').locator('[data-act=done][data-v=gym]').click();
   await expect(page.locator('#deckVoyageReaction')).toContainText('+5 זהב');
@@ -577,7 +577,7 @@ test('a manual blow can win the arena and credits the hull-adjusted loot once',a
       for(const block of blocksFor(date))entry.done[block.id]=true;
       entry.water=2500;entry.closed=true;
       entry.food=[{n:'meal',k:1550,p:115,q:'',src:'manual'}];
-      if(offset<2)entry.teamStrikes=2-offset;
+      if(offset<3)entry.teamStrikes=Math.max(1,2-offset);
     }
     save();render();
     const stats=weekStats(week);
@@ -615,7 +615,7 @@ test('the galley celebrates hydration once across corrections and saves',async({
   await expect(meter.locator('.meter-scale')).toContainText('יעד 2.50 ליטר');
   await add.click();
   await expect(reaction.locator('.earned-xp')).toHaveText('+30 XP');
-  await expect(reaction.locator('.earned-damage')).toHaveText('2.5 נזק לבוס');
+  await expect(reaction.locator('.earned-damage')).toHaveText('2.9 נזק לבוס');
   await expect(page.locator('.nutrition-feedback')).toHaveText('+250 מ״ל נוספו');
   await remove.click();
   await expect(reaction).toBeHidden();
@@ -688,8 +688,8 @@ test('crew details show recruitment conditions and the next friendship rank',asy
   await expect(zoro).toBeFocused();
   await legacy.click();
   await expect(details).toContainText('יום חברות אחד');
-  await expect(details).toContainText('עוד 2 ימי חברות לדרגת חברים לסיפון');
-  await expect(details.getByRole('progressbar',{name:'התקדמות לדרגת חברים לסיפון'})).toHaveAttribute('value','1');
+  await expect(details).toContainText('עוד 2 ימי חברות לדרגת חברים לסלון');
+  await expect(details.getByRole('progressbar',{name:'התקדמות לדרגת חברים לסלון'})).toHaveAttribute('value','1');
 });
 
 test('next inspiration chapter and saved insight work',async({page})=>{

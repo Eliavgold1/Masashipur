@@ -156,7 +156,7 @@ function showDeckScene(){
   const frame=hero.querySelector('[data-shot='+scene.id+']');
   const reveal=()=>{
     if(!hero.isConnected||deckScene!==index)return;
-    const [capX,capY,mateX,mateY]=DUEL_HIT_POINTS[hero.dataset.duelCrew][index];
+    const [capX,capY,mateX,mateY]=[.27,.60,.70,.60];
     for(const [name,value] of Object.entries({capX,capY,mateX,mateY})){
       hero.style.setProperty('--duel-'+name,String(value));
     }
@@ -241,7 +241,7 @@ function renderDeck(){
 
 function deckTap(kind,name){
   return `<button type="button" class="deck-tap" data-act="decktap" data-v="${kind}"
-    aria-label="${esc(kind==='mate'?'תחום ההתמחות של '+name:kind==='boss'?'קרב מול '+name:'יומן הקפטן')}"><span aria-hidden="true"></span></button>`;
+    aria-label="${esc(kind==='mate'?'תחום ההתמחות של '+name:kind==='boss'?'קרב מול '+name:'יומן השחקן')}"><span aria-hidden="true"></span></button>`;
 }
 
 function playDeckTap(button){
@@ -257,15 +257,16 @@ function deckHero(mate,boss){
   return `<section class="captains-deck" data-scene="${active}" data-duel-crew="${mate.id}" aria-labelledby="deckTitle">
     <div class="deck-scene-image">
       <div class="deck-duel">${DECK_SCENES.map(scene=>
-        `<img data-shot="${scene.id}" ${scene.id===active?'data-visible fetchpriority="high" src':'data-src'}="assets/cinematic/duels/${mate.id}-${scene.id}.webp" alt="${scene.name} · הקפטן ו${esc(crewName(mate))}" width="647" height="809" decoding="async">`
+        `<img data-shot="${scene.id}" ${scene.id===active?'data-visible fetchpriority="high" src':'data-src'}="assets/cinematic/duels/${mate.id}-${scene.id}.webp" alt="${scene.name} · השחקן ו${esc(crewName(mate))}" width="647" height="809" decoding="async">`
       ).join('')}</div>
+      <div class="deck-chars" aria-hidden="true"><div class="deck-char deck-char-me">${charSVG('me')}</div><div class="deck-char deck-char-mate">${charSVG(mate.id)}</div><div class="deck-boss-emoji" style="--boss:${boss.col}">${({snooze:'⏰',kraken:'🍪',doomscroll:'📺',later:'☕'})[boss.id]||'⭐'}</div></div>
       <div class="deck-scene-heading"><h1 id="deckTitle" class="deck-heading">הדירה של ג׳רי</h1></div>
-      ${deckTap('captain','הקפטן')}
+      ${deckTap('captain','השחקן')}
       ${deckTap('mate',crewName(mate))}
       ${deckTap('boss',boss.name)}
       ${DECK_SCENES.map(scene=>`<div class="deck-duel-effects" data-fx="${scene.id}" aria-hidden="true"><i></i><b></b></div>`).join('')}
     </div>
-    <nav class="deck-shortcuts" aria-label="חדרי הסיפון">
+    <nav class="deck-shortcuts" aria-label="חדרי הסלון">
       <button type="button" class="scene-prop" data-act="station" data-v="world"><img src="assets/deck/destinations/map.webp" alt="" width="380" height="320"><span>מפת העולם</span></button>
       <button type="button" class="scene-prop" data-act="station" data-v="academy" aria-label="למידה שבועית"><img src="assets/deck/destinations/book.webp" alt="" width="380" height="320"><span>למידה</span></button>
       <button type="button" class="scene-prop" data-act="station" data-v="inspiration" aria-label="מסע ההשראה"><img src="assets/deck/destinations/bottle.webp" alt="" width="380" height="320"><span>השראה</span></button>
@@ -289,10 +290,10 @@ function deckMission(next,locked,today){
   const mission=next||locked;
   const title=mission?esc(mission.title):'המשימות הזמינות הושלמו';
   const info=next?`<bdi dir="ltr">${hm(next.t0)}–${hm(next.t1)}</bdi> · <bdi dir="ltr">+${next.xp} XP</bdi>`
-    :locked?`נפתחת ב־<bdi dir="ltr">${hm(lockAt(locked,today))}</bdi>`:'אפשר לסכם את היום ביומן הקפטן.';
+    :locked?`נפתחת ב־<bdi dir="ltr">${hm(lockAt(locked,today))}</bdi>`:'אפשר לסכם את היום ביומן השחקן.';
   const action=next?`<button class="deck-action" data-act="deckdone" data-id="${next.id}">${next.alt?'בחירת אימון':'השלמת משימה'}</button>`
     :locked?'<button class="deck-action" data-act="screen" data-v="tasks">למשימות היום</button>'
-      :'<button class="deck-action" data-act="station" data-v="journal">ליומן הקפטן</button>';
+      :'<button class="deck-action" data-act="station" data-v="journal">ליומן השחקן</button>';
   return `<section class="next-quest" aria-labelledby="nextQuest">
     <div class="next-quest-icon"><img src="assets/img/icon-${mission?.id||'quote'}.webp" alt=""></div>
     <div>
@@ -401,7 +402,7 @@ function renderCrew(counts=syncCrew()){
     roster.querySelector('[data-act="'+focused.act+'"][data-v="'+focused.v+'"]')?.focus({preventScroll:true});
   }
 }
-function showRecruitment(id){const c=crewMember(id),el=$('#recruitEvent');el.innerHTML=`<img src="${crewImage(c)}" alt=""><h2 id="recruitTitle">${esc(c.name)} על הסיפון!</h2><p>${esc(c.line)}</p><p>${c.requirement} — ההישג שלך פתח מקום חדש בצוות.</p><button class="btn sea" data-act="closerecruit">מפליגים יחד</button>`;el.showModal();el.querySelector('button').focus()}
+function showRecruitment(id){const c=crewMember(id),el=$('#recruitEvent');el.innerHTML=`<img src="${crewImage(c)}" alt=""><h2 id="recruitTitle">${esc(c.name)} על הסלון!</h2><p>${esc(c.line)}</p><p>${c.requirement} — ההישג שלך פתח מקום חדש בצוות.</p><button class="btn sea" data-act="closerecruit">מפליגים יחד</button>`;el.showModal();el.querySelector('button').focus()}
 async function askCrew(){if(busy.crew)return;const epoch=aiEpoch;const member=crewMember(S.crew.selected),st=weekStats(weekStart(new Date()));busy.crew=true;msgs.crew=null;renderDeckGuide(member);
   try{const r=await gemini(`Write one brief supportive Hebrew suggestion in the friendly voice of ${member.name}, focused on ${member.role}. Weekly completed counts: ${JSON.stringify(st.c)}. Do not invent accomplishments, award points, recommend dieting or diagnose health. Suggest one optional small action. Return JSON {"advice":"one or two sentences"}.`,.6);msgs.crew={t:str(r?.advice,500)||member.line}}
   catch(e){if(e.name!=='AbortError')msgs.crew={t:e.message}}finally{if(epoch===aiEpoch){busy.crew=false;renderDeckGuide(crewMember(S.crew.selected))}}

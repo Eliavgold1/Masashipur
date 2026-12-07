@@ -7,9 +7,9 @@
 <title>יומן סיינפלד</title>
 <meta name="description" content="יומן התפתחות אישית במשחק: משימות יומיות, תזונה, אימונים ובוסים שבועיים.">
 <meta name="theme-color" content="#174c50">
-<link rel="manifest" href="manifest.webmanifest?v=48">
-<link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192-v43.png?v=48">
-<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon-v43.png?v=48">
+<link rel="manifest" href="manifest.webmanifest?v=49">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192-v43.png?v=49">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon-v43.png?v=49">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="יומן סיינפלד">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -332,9 +332,9 @@ label{font-weight:600;font-size:14px;display:grid;gap:6px}
 .chip{font-size:13px;gap:8px;padding:6px 12px}
 }
 </style>
-<link rel="stylesheet" href="deck.css?v=48">
-<link rel="stylesheet" href="assets/cinematic/duel-effects.css?v=48">
-<link rel="stylesheet" href="v3.css?v=48">
+<link rel="stylesheet" href="deck.css?v=49">
+<link rel="stylesheet" href="assets/cinematic/duel-effects.css?v=49">
+<link rel="stylesheet" href="v3.css?v=49">
 </head>
 <body>
 <a class="skip-link" href="#appMain">דילוג לתוכן</a>
@@ -381,7 +381,7 @@ label{font-weight:600;font-size:14px;display:grid;gap:6px}
     <div class="hud-stats">
       <span class="hud-stat"><img src="assets/img/icon-gold.webp" alt=""><span id="gold" class="num">0 זהב</span></span>
       <span class="hud-stat"><img src="assets/img/icon-streak.webp" alt=""><span id="streak">0 ימים ברצף</span></span>
-      <span class="hud-stat"><img src="assets/img/ship-drift.webp" alt=""><span class="sr-only">מצב גוף הספינה </span><bdi id="hudHull"></bdi></span>
+      <span class="hud-stat"><img src="assets/img/ship-drift.webp" alt=""><span class="sr-only">מצב גוף הדירה </span><bdi id="hudHull"></bdi></span>
     </div>
     <button class="hud-settings" data-act="screen" data-v="settings" aria-label="הגדרות" aria-controls="screen-settings">
       <svg class="i" aria-hidden="true"><use href="#i-settings"/></svg>
@@ -397,7 +397,7 @@ label{font-weight:600;font-size:14px;display:grid;gap:6px}
   <div class="wrap">
     <div id="captainsDeck"></div>
     <dialog id="deckStation" class="deck-station" aria-labelledby="deckStationTitle">
-      <header class="station-header"><h2 id="deckStationTitle"></h2><img id="stationCaptain" alt="" width="45" height="52" hidden><button type="button" class="round" data-act="stationclose" aria-label="חזרה לסיפון">×</button></header>
+      <header class="station-header"><h2 id="deckStationTitle"></h2><img id="stationCaptain" alt="" width="45" height="52" hidden><button type="button" class="round" data-act="stationclose" aria-label="חזרה לסלון">×</button></header>
       <div class="station-content">
       <section id="deckVoyage" class="deck-console deck-voyage"></section>
       <section id="deckStudy" class="deck-console deck-study"></section>
@@ -413,7 +413,7 @@ label{font-weight:600;font-size:14px;display:grid;gap:6px}
       </div>
       <div class="seg" role="group" aria-label="מצב תצוגה"><button id="m-brief" data-act="mode" data-v="brief">תדריך בוקר</button><button id="m-debrief" data-act="mode" data-v="debrief">סיכום ערב</button></div>
       <section class="clay card" id="modecard"></section>
-      <nav class="station-links" aria-label="חדרי הספינה">
+      <nav class="station-links" aria-label="חדרי הדירה">
         <button type="button" class="deck-action" data-act="station" data-v="crew">חדר הצוות</button>
         <button type="button" class="deck-action" data-act="station" data-v="mentor">מנטור המסע</button>
         <button type="button" class="deck-action deck-action-soft" data-act="screen" data-v="tasks">משימות היום</button>
@@ -429,9 +429,9 @@ label{font-weight:600;font-size:14px;display:grid;gap:6px}
       <div id="quests"></div>
       <details><summary>חוקי לוח הזמנים</summary><div class="rules">
         <label for="conflict">בימי ראשון ושלישי האימון (8:00–9:00) נופל בתוך שעות העבודה (8:00–18:00). איך לפתור את זה?
-          <select id="conflict"><option value="asis">להשאיר כמו שכתוב ולסמן התנגשות</option><option value="early">אימון 7:00–8:00, שגרת הבוקר עוברת ל־6:30</option><option value="late">אימון 8:00–9:00, העבודה מתחילה ב־9:00 בימים האלה</option></select></label>
-        <div>משימה נפתחת חצי שעה לפני הזמן שלה. את שעות העבודה מסמנים מ־17:00. ימים עתידיים נעולים, וימים שעברו אפשר להשלים.</div>
-        <div>זמנים שהשלמתי בעצמי כי לא הופיעו בבריף: שגרת בוקר ב־7:00 (ב־8:00 בשישי ושבת), בלוקים של הסטודיו בשני, רביעי וחמישי 19:00–20:30, זמן משפחה בשישי 16:00–21:00 ובשבת 10:00–20:00.</div>
+          <select id="conflict"><option value="asis">להשאיר כמו שכתוב ולסמן התנגשות</option><option value="early">אימון 7:00–8:00, שגרת הבוקר עוברת ל־6:30</option><option value="late">אימון 8:00–9:00</option></select></label>
+        <div>משימה נפתחת חצי שעה לפני הזמן שלה. ימים עתידיים נעולים, וימים שעברו אפשר להשלים.</div>
+        <div>זמנים שהשלמתי בעצמי כי לא הופיעו בבריף: שגרת בוקר ב־7:00 (ב־8:00 בשישי ושבת), זמן משפחה בשישי 16:00–21:00 ובשבת 10:00–20:00.</div>
       </div></details>
     </section>
 </div></section>
@@ -466,8 +466,8 @@ label{font-weight:600;font-size:14px;display:grid;gap:6px}
       <button type="button" data-act="screenpanel" data-v="crew" aria-pressed="false" aria-controls="crewRoster">הצוות</button>
     </div>
     <section class="clay card" id="shipEquipment">
-      <div class="hd"><h3>חנות הספינה</h3></div>
-      <section id="shopShowcase" class="shop-showcase" aria-label="תצוגת הציוד של הקפטן"></section>
+      <div class="hd"><h3>חנות הדירה</h3></div>
+      <section id="shopShowcase" class="shop-showcase" aria-label="תצוגת הציוד של השחקן"></section>
       <div class="tabs" id="tabs" role="group" aria-label="קטגוריה"></div>
       <div class="items" id="items"></div>
     </section>
@@ -477,7 +477,7 @@ label{font-weight:600;font-size:14px;display:grid;gap:6px}
 
 <section class="screen band" id="screen-settings" data-screen="settings" aria-label="הגדרות וגיבוי" hidden><div class="wrap"><section class="shop" id="settings-band"><div class="wrap"><div class="clay card">
   <div class="hd"><div><h2>הגדרות וגיבוי</h2><div class="sub">כל מה שכאן נשמר רק בדפדפן הזה. שום פרט אישי לא נכנס לקוד של האפליקציה.</div></div><span class="sub">גרסה 3.8</span></div>
-  <form class="settings" id="cfgForm"><button class="btn soft game-audio" type="button" data-act="gameaudio" aria-label="השתקת סאונד" aria-pressed="false">השתקת סאונד</button><label class="full consent"><input id="c-deck-autoplay" type="checkbox" checked>החלפת סצנת הקרב בסיפון כל 10 שניות</label><label class="full consent"><input id="c-consent" type="checkbox">אישור שימוש ב־Gemini בבקשות שאבחר להפעיל. מזון שולח את הטקסט שהקלדתי; תוכניות ורעיונות שולחים מטרות, ציוד, גילאים, תחומי עניין ואזור שהזנתי. מנטור המסע שולח את נושא ההכוונה ומספרי ההתקדמות השבועיים. הלמידה השבועית שולחת רק את נושא הלמידה ומחפשת ברשת. אין צורך בשמות או בכתובת מדויקת. המפתח נשמר בדפדפן ללא הצפנה ואינו נכלל בגיבוי. אפשר למחוק אותו ולבטל שיתוף בכל רגע.</label>
+  <form class="settings" id="cfgForm"><button class="btn soft game-audio" type="button" data-act="gameaudio" aria-label="השתקת סאונד" aria-pressed="false">השתקת סאונד</button><label class="full consent"><input id="c-deck-autoplay" type="checkbox" checked>החלפת סצנת הקרב בסלון כל 10 שניות</label><label class="full consent"><input id="c-consent" type="checkbox">אישור שימוש ב־Gemini בבקשות שאבחר להפעיל. מזון שולח את הטקסט שהקלדתי; תוכניות ורעיונות שולחים מטרות, ציוד, גילאים, תחומי עניין ואזור שהזנתי. מנטור המסע שולח את נושא ההכוונה ומספרי ההתקדמות השבועיים. הלמידה השבועית שולחת רק את נושא הלמידה ומחפשת ברשת. אין צורך בשמות או בכתובת מדויקת. המפתח נשמר בדפדפן ללא הצפנה ואינו נכלל בגיבוי. אפשר למחוק אותו ולבטל שיתוף בכל רגע.</label>
     <label for="c-key">מפתח Gemini API<input id="c-key" type="password" autocomplete="off" dir="ltr" placeholder="להדביק מפתח מ־Google AI Studio"><span class="hint" id="keyState"></span></label>
     <label for="c-model">מודל Gemini<input id="c-model" autocomplete="off" dir="ltr"><span class="hint">אם גוגל מוציאה את המודל משימוש, מעדכנים כאן לשם הנוכחי מ־AI Studio.</span></label>
     <label for="c-mate">שם הקצין הראשון<input id="c-mate" maxlength="30"></label>
@@ -494,7 +494,7 @@ label{font-weight:600;font-size:14px;display:grid;gap:6px}
   <details class="settings-reset"><summary>איפוס נתונים</summary><button class="btn soft" data-act="reset" id="resetBtn">איפוס כל ההתקדמות</button></details>
 </div></div></section>
 
-</div></section></main><nav class="bottom-nav" aria-label="ניווט ראשי"><button data-act="screen" data-v="deck" aria-controls="screen-deck" aria-current="page"><img src="assets/img/ship-drift.webp" alt=""><span>סיפון</span></button><button data-act="screen" data-v="tasks" aria-controls="screen-tasks" ><img src="assets/img/icon-quote.webp" alt=""><span>משימות</span></button><button data-act="screen" data-v="kitchen" aria-controls="screen-kitchen" ><img src="assets/img/icon-food.webp" alt=""><span>מטבח</span></button><button data-act="screen" data-v="voyages" aria-controls="screen-voyages" ><img src="assets/img/island-sun.webp" alt=""><span>מסעות</span></button><button data-act="screen" data-v="shipyard" aria-controls="screen-shipyard" ><img src="assets/img/ship-coral.webp" alt=""><span>מספנה</span></button></nav><dialog id="recruitEvent" class="recruit-event" aria-labelledby="recruitTitle"></dialog>
+</div></section></main><nav class="bottom-nav" aria-label="ניווט ראשי"><button data-act="screen" data-v="deck" aria-controls="screen-deck" aria-current="page"><img src="assets/img/ship-drift.webp" alt=""><span>סלון</span></button><button data-act="screen" data-v="tasks" aria-controls="screen-tasks" ><img src="assets/img/icon-quote.webp" alt=""><span>משימות</span></button><button data-act="screen" data-v="kitchen" aria-controls="screen-kitchen" ><img src="assets/img/icon-food.webp" alt=""><span>מטבח</span></button><button data-act="screen" data-v="voyages" aria-controls="screen-voyages" ><img src="assets/img/island-sun.webp" alt=""><span>מסעות</span></button><button data-act="screen" data-v="shipyard" aria-controls="screen-shipyard" ><img src="assets/img/ship-coral.webp" alt=""><span>מספנה</span></button></nav><dialog id="recruitEvent" class="recruit-event" aria-labelledby="recruitTitle"></dialog>
 
 <dialog id="crewDetails" class="game-dialog crew-details" aria-labelledby="crewDetailsTitle"></dialog>
 <dialog id="mapDayDialog" class="game-dialog" aria-labelledby="mapDayTitle"></dialog>
@@ -506,16 +506,17 @@ label{font-weight:600;font-size:14px;display:grid;gap:6px}
 </dialog>
 <dialog id="treasureReward" class="game-dialog" aria-labelledby="treasureRewardTitle"></dialog>
 
-<script src="game-feel.js?v=48"></script>
-<script src="crew.js?v=48"></script>
-<script src="deck.js?v=48"></script>
-<script src="study-content.js?v=48"></script>
-<script src="study.js?v=48"></script>
-<script src="v3.js?v=48"></script>
-<script src="adventure.js?v=48"></script>
-<script src="inspiration.js?v=48"></script>
-<script src="me.js?v=48"></script>
-<script src="trivia.js?v=48"></script>
-<script src="app.js?v=48"></script>
+<script src="game-feel.js?v=49"></script>
+<script src="chars.js?v=49"></script>
+<script src="crew.js?v=49"></script>
+<script src="deck.js?v=49"></script>
+<script src="study-content.js?v=49"></script>
+<script src="study.js?v=49"></script>
+<script src="v3.js?v=49"></script>
+<script src="adventure.js?v=49"></script>
+<script src="inspiration.js?v=49"></script>
+<script src="me.js?v=49"></script>
+<script src="trivia.js?v=49"></script>
+<script src="app.js?v=49"></script>
 </body>
 </html>
