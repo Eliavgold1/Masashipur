@@ -711,7 +711,7 @@ function getKey(){try{return localStorage.getItem(KEYLS)||''}catch(e){return ''}
 let aiEpoch=0;const aiControllers=new Set();
 function cancelAI(){aiEpoch++;for(const c of aiControllers)c.abort();aiControllers.clear();busy={}}
 const GEM_MODELS=['gemini-3.5-flash-lite','gemini-3.8-flash','gemini-3.1-flash-lite'];
-const APP_VER='v47';
+const APP_VER='v48';
 function gemErrText(status,body){
   const m=String(body&&body.error&&body.error.message||'');
   return gemErrText0(status,body,m)+' ['+APP_VER+(m?'; '+status+': '+m.slice(0,160):'')+']';
