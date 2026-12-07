@@ -56,7 +56,7 @@ const MS=[
 {id:'goal',label:'צעדים במסעות ארוכים',t:3}];
 const KEYLS='voyage-gemini-key';
 const DEFEAT_VIDS=['kraken'];
-const DEF_CFG={aiConsent:false,deckAutoplay:true,model:'gemini-2.5-flash',partner:'',mate:'אונקל ליאו',kids:'ילדים בגילאים שונים',place:'',goal:'ירידה בשומן תוך שמירה ובנייה של שריר, כושר כללי',equip:'חדר כושר מאובזר; בבית: משקל גוף וזוג משקולות יד'};
+const DEF_CFG={aiConsent:false,deckAutoplay:true,model:'gemini-3.5-flash-lite',partner:'',mate:'אונקל ליאו',kids:'ילדים בגילאים שונים',place:'',goal:'ירידה בשומן תוך שמירה ובנייה של שריר, כושר כללי',equip:'חדר כושר מאובזר; בבית: משקל גוף וזוג משקולות יד'};
 /* built-in workouts: used when no Gemini plan is saved for the day */
 const WORKOUTS={
 gymA:{title:'גוף מלא A',focus:'סקוואט, דחיקה, משיכה',warmup:['5 דק׳ אופניים או חתירה בקצב קל','הנפות רגליים וסיבובי ידיים, 10 מכל אחד','2 סטים קלים של התרגיל הראשון'],
@@ -710,14 +710,38 @@ ${msgs.ideas?`<div class="msg${msgs.ideas.err?' err':''}">${esc(msgs.ideas.t)}</
 function getKey(){try{return localStorage.getItem(KEYLS)||''}catch(e){return ''}}
 let aiEpoch=0;const aiControllers=new Set();
 function cancelAI(){aiEpoch++;for(const c of aiControllers)c.abort();aiControllers.clear();busy={}}
+const GEM_MODELS=['gemini-3.5-flash-lite','gemini-3.8-flash','gemini-3.1-flash-lite'];
+function gemErrText(status,body){
+  const m=String(body&&body.error&&body.error.message||'');
+  if(status===400&&/api key|API_KEY/i.test(m))return 'מפתח Gemini לא תקין. בדוק אותו בהגדרות.';
+  if(status===401||status===403)return 'מפתח Gemini נדחה או שאין לו הרשאה ('+status+'). צור מפתח חדש ב־Google AI Studio והדבק בהגדרות.';
+  if(status===404)return 'המודל לא נמצא ('+status+'). נסה שוב, האפליקציה תחליף מודל.';
+  if(status===429)return 'חרגת ממכסת Gemini ('+status+'). נסה שוב עוד קצת או בדוק מכסה ב־Google AI Studio.';
+  if(status>=500)return 'שרת Gemini עמוס כרגע ('+status+'). נסה שוב בעוד רגע.';
+  return 'Gemini החזיר שגיאה ('+status+')'+(m?': '+m.slice(0,120):'')+'.';
+}
+async function geminiFetch(key,signal,payload){
+  const pref=(S.cfg.model||'').trim();
+  const list=[...(pref&&pref!=='gemini-2.5-flash'?[pref]:[]),...GEM_MODELS].filter((x,i,arr)=>arr.indexOf(x)===i);
+  let last=null;
+  for(const model of list){
+    let r;
+    try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',signal,headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(payload)})}
+    catch(e){if(e.name==='AbortError')throw e;throw new Error('אין חיבור ל־Gemini. בדוק אינטרנט ונסה שוב.')}
+    if(r.ok)return r;
+    let body=null;try{body=await r.json()}catch(e){}
+    last=gemErrText(r.status,body);
+    if(r.status===404||(r.status===400&&/model/i.test(String(body&&body.error&&body.error.message||''))&&!/api key/i.test(String(body&&body.error&&body.error.message||''))))continue;
+    break;
+  }
+  throw new Error(last);
+}
 async function gemini(prompt,temp=.9,{systemInstruction,text=false}={}){
   const key=getKey();if(!key||!S.cfg.aiConsent)throw new Error('כדי להשתמש ב־Gemini יש להוסיף מפתח ולאשר שיתוף בהגדרות.');
   const epoch=aiEpoch,controller=new AbortController();aiControllers.add(controller);
   const timeout=setTimeout(()=>controller.abort(),20000);
   try{
-    const model=(S.cfg.model||DEF_CFG.model).trim();
-    const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',signal:controller.signal,headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],...(systemInstruction?{systemInstruction:{parts:[{text:systemInstruction}]}}:{}),generationConfig:{responseMimeType:text?'text/plain':'application/json',temperature:temp}})});
-    if(!r.ok)throw new Error('Gemini לא זמין כרגע ('+r.status+'). אפשר להשתמש בתוכן המובנה.');
+    const r=await geminiFetch(key,controller.signal,{contents:[{role:'user',parts:[{text:prompt}]}],...(systemInstruction?{systemInstruction:{parts:[{text:systemInstruction}]}}:{}),generationConfig:{responseMimeType:text?'text/plain':'application/json'}});
     const j=await r.json();if(epoch!==aiEpoch)throw new DOMException('Stale request','AbortError');
     const txt=(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('').replace(/^\s*```(json)?|```\s*$/g,'').trim();
     return text?txt:JSON.parse(txt);

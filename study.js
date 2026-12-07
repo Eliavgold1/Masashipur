@@ -53,11 +53,7 @@ async function geminiSearch(prompt){
   const epoch=aiEpoch,controller=new AbortController();aiControllers.add(controller);
   const timeout=setTimeout(()=>controller.abort(),30000);
   try{
-    const model=(S.cfg.model||DEF_CFG.model).trim();
-    const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',signal:controller.signal,
-      headers:{'Content-Type':'application/json','x-goog-api-key':key},
-      body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],tools:[{google_search:{}}],generationConfig:{temperature:.4}})});
-    if(!r.ok)throw new Error('Gemini לא זמין כרגע ('+r.status+'). הכרטיס המובנה נשאר זמין.');
+    const r=await geminiFetch(key,controller.signal,{contents:[{role:'user',parts:[{text:prompt}]}],tools:[{google_search:{}}],generationConfig:{}});
     const j=await r.json();if(epoch!==aiEpoch)throw new DOMException('Stale request','AbortError');
     const cand=j.candidates?.[0],text=(cand?.content?.parts||[]).map(p=>p.text||'').join('');
     const sources=(cand?.groundingMetadata?.groundingChunks||[]).map(c=>({t:c.web?.title||'מקור',u:c.web?.uri||''})).filter(s=>/^https:\/\//i.test(s.u));

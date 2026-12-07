@@ -420,7 +420,7 @@ async function askVoyageMentor(){
     if(epoch===aiEpoch&&focus===S.voyage.mentorFocus)msgs.mentor={t:str(result?.advice,500).trim()||fallback};
   }catch(error){
     if(epoch===aiEpoch&&focus===S.voyage.mentorFocus&&error.name!=='AbortError'){
-      msgs.mentor={t:'Gemini לא זמין כרגע. '+fallback};
+      msgs.mentor={t:(error&&error.message?error.message+' ':'Gemini לא זמין כרגע. ')+fallback};
     }
   }finally{
     if(epoch===aiEpoch){
