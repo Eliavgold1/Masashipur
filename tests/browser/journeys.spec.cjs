@@ -21,7 +21,7 @@ async function room(page,id){
 }
 
 test('deck uses real stats, five RTL tabs and accessible mobile layout',async({page})=>{
-  await expect(page.locator('#captainsDeck')).toContainText('סיפון הקפטן');await expect(page.locator('.weekly-stat')).toHaveCount(8);await expect(page.locator('.bottom-nav button')).toHaveCount(5);
+  await expect(page.locator('#captainsDeck')).toContainText('הדירה של ג׳רי');await expect(page.locator('.weekly-stat')).toHaveCount(8);await expect(page.locator('.bottom-nav button')).toHaveCount(5);
   await expect(page.locator('[data-shot][data-visible]')).toHaveAttribute('src','assets/cinematic/duels/legacy-dusk.webp');
   await expect(page.locator('.deck-boss-hp progress')).toHaveAttribute('value','100');
   expect(await page.locator('.captains-deck + .deck-console > .next-quest').count()).toBe(1);
@@ -301,7 +301,7 @@ test('overnight rollover follows today and respects browsing history',async({pag
   await page.clock.fastForward(8*60*60*1000);await expect(page.locator('#today')).toContainText('2 בדצמבר');await page.locator('header [data-act=screen][data-v=tasks],.bottom-nav [data-act=screen][data-v=tasks]').first().click();await expect(page.locator('#dayLabel')).toContainText('2 בדצמבר');await page.locator('[data-act=nav][data-v="-1"]').click();await page.clock.fastForward(24*60*60*1000);await expect(page.locator('#dayLabel')).toContainText('1 בדצמבר');
 });
 test('offline PWA reloads a cached subpath and all tabs',async({page,context})=>{
-  await page.evaluate(()=>navigator.serviceWorker.ready);await page.reload();await page.waitForFunction(()=>!!navigator.serviceWorker.controller);await context.setOffline(true);await page.reload();await expect(page.locator('#captainsDeck')).toContainText('סיפון הקפטן');
+  await page.evaluate(()=>navigator.serviceWorker.ready);await page.reload();await page.waitForFunction(()=>!!navigator.serviceWorker.controller);await context.setOffline(true);await page.reload();await expect(page.locator('#captainsDeck')).toContainText('הדירה של ג׳רי');
   await page.evaluate(()=>{
     S.crew.unlocked.robin=S.crew.recruited.robin=true;
     switchMate('robin');renderDeck();chooseDeckScene(1);
