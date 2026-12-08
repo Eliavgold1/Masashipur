@@ -69,3 +69,31 @@ test('episode trivia is judged by Gemini and shows the answer',async({page})=>{
   await page.getByRole('button',{name:'פרק הבא'}).click();
   await expect(page.locator('#triviaAnswer')).toBeVisible();
 });
+
+test('book log: built-in book, manual add, Gemini summary, note and delete persist',async({page})=>{
+  await page.route('https://generativelanguage.googleapis.com/**',async route=>{
+    await route.fulfill({json:{candidates:[{content:{parts:[{text:'{"summary":"סיכום קצר","principles":["עיקרון א","עיקרון ב"],"apply":["צעד א"]}'}]}}]}});
+  });
+  await page.evaluate(()=>{localStorage.setItem('voyage-gemini-key','test-key')});
+  await page.reload();
+  await page.evaluate(()=>{S.cfg.aiConsent=true;save()});
+  await page.locator('[data-act=station][data-v=academy]').first().click();
+  await expect(page.locator('.book-row')).toHaveCount(1);
+  await page.locator('.book-title').first().click();
+  await expect(page.locator('.book-detail')).toContainText('תן להם');
+  await page.locator('#bookTitle').fill('Atomic Habits');
+  await page.getByRole('button',{name:'הוספה ליומן'}).click();
+  await expect(page.locator('.book-row')).toHaveCount(2);
+  await page.locator('#bookTitle').fill('Deep Work');
+  await page.getByRole('button',{name:/עם סיכום/}).click();
+  await expect(page.locator('.book-detail')).toContainText('עיקרון א');
+  await page.locator('.book-note').fill('הערה שלי');
+  await page.reload();
+  await page.locator('[data-act=station][data-v=academy]').first().click();
+  await expect(page.locator('.book-row')).toHaveCount(3);
+  expect(await page.evaluate(()=>S.books.find(b=>b.title==='Deep Work').myNote)).toBe('הערה שלי');
+  page.once('dialog',d=>d.accept());
+  await page.locator('.book-title',{hasText:'Deep Work'}).click();
+  await page.getByRole('button',{name:'מחיקה'}).click();
+  await expect(page.locator('.book-row')).toHaveCount(2);
+});

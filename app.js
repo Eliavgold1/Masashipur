@@ -161,7 +161,7 @@ let S=fresh(), DD={}, viewDate=new Date(), mode=minsNow()>=17*60?'debrief':'brie
 let busy={}, msgs={}, importData=null, shuffleN=0;
 let anchors=[], routeEl=null, wakeEl=null, shipEl=null, routeLen=0, shipSc=.5, shipFrac=0, tween=null;
 
-function fresh(){return{v:3,crew:newCrew(),voyage:normVoyage(),owned:{},eq:{hat:'tricorn',flag:'plain',hull:'drift',pet:'none'},set:{conflict:'asis'},cfg:{...DEF_CFG},sugg:{},learn:{},seen:{},anchorsBought:0,anchorUsed:{},read:{},goals:[]}}
+function fresh(){return{v:3,crew:newCrew(),voyage:normVoyage(),owned:{},eq:{hat:'tricorn',flag:'plain',hull:'drift',pet:'none'},set:{conflict:'asis'},cfg:{...DEF_CFG},sugg:{},learn:{},seen:{},anchorsBought:0,anchorUsed:{},read:{},goals:[],books:[],booksSeeded:false}}
 const str=(x,n)=>String(x??'').slice(0,n);
 const arr=(x,n,m)=>Array.isArray(x)?x.slice(0,n).map(s=>str(s,m)).filter(Boolean):[];
 function normPlan(p){if(!p||typeof p!=='object')return null;
@@ -178,7 +178,7 @@ function normProfile(v){const f=fresh();v=v||{};const sugg={};
   const eq={...f.eq};for(const slot in eq){const i=item(v.eq?.[slot]);if(i&&i.slot===slot&&(i.cost===0||owned[i.id]))eq[slot]=i.id}
   cfg.aiConsent=v.cfg?.aiConsent===true;
   cfg.deckAutoplay=v.cfg?.deckAutoplay!==false;
-  return{v:3,crew:normalizeCrew(v.crew),voyage:normVoyage(v.voyage),owned,eq,set:{conflict:['asis','early','late'].includes(v.set?.conflict)?v.set.conflict:'asis'},cfg,sugg,learn:normLearn(v.learn),seen:dates(v.seen),anchorsBought:Math.max(0,Math.min(999,parseInt(v.anchorsBought)||0)),anchorUsed:dates(v.anchorUsed),read:dates(v.read),goals:Array.isArray(v.goals)?v.goals.map(normGoal).filter(Boolean):[]}}
+  return{v:3,crew:normalizeCrew(v.crew),voyage:normVoyage(v.voyage),owned,eq,set:{conflict:['asis','early','late'].includes(v.set?.conflict)?v.set.conflict:'asis'},cfg,sugg,learn:normLearn(v.learn),seen:dates(v.seen),anchorsBought:Math.max(0,Math.min(999,parseInt(v.anchorsBought)||0)),anchorUsed:dates(v.anchorUsed),read:dates(v.read),goals:Array.isArray(v.goals)?v.goals.map(normGoal).filter(Boolean):[],books:typeof normBooks==='function'?normBooks(v.books):[],booksSeeded:!!v.booksSeeded}}
 function normDay(v){v=v||{};const acts=Array.isArray(v.acts)?v.acts.map(a=>{const i=normIdea(a);return i&&{...i,status:['planned','done','skipped'].includes(a.status)?a.status:'planned'}}).filter(Boolean):[];
   const done={};for(const id of ['arabic','quote','workout','work','studio','family'])if(v.done?.[id])done[id]=id==='workout'&&v.done[id]==='home'?'home':true;
   const refl={};for(const k of ['win','lesson','next'])refl[k]=str(v.refl?.[k],140);
@@ -708,7 +708,7 @@ function getKey(){try{return localStorage.getItem(KEYLS)||''}catch(e){return ''}
 let aiEpoch=0;const aiControllers=new Set();
 function cancelAI(){aiEpoch++;for(const c of aiControllers)c.abort();aiControllers.clear();busy={}}
 const GEM_MODELS=['gemini-3.5-flash-lite','gemini-3.8-flash','gemini-3.1-flash-lite'];
-const APP_VER='v49';
+const APP_VER='v50';
 function gemErrText(status,body){
   const m=String(body&&body.error&&body.error.message||'');
   return gemErrText0(status,body,m)+' ['+APP_VER+(m?'; '+status+': '+m.slice(0,160):'')+']';
@@ -938,7 +938,7 @@ document.addEventListener('click',e=>{
   if(a==='crewdetails'){openCrewDetails(v,t);return}
   if(a.startsWith('adventure')){adventureAction(a,t);return}
   if(a.startsWith('v3')){voyageAction(a,t);return}
-  if(a.startsWith('study')){studyAction(a,t);return}
+  if(a.startsWith('study')||a.startsWith('book')){studyAction(a,t);return}
   if(a==='importpick'){$('#importFile').click();return}
   if(a==='guide'){openCrewSpecialty(crewMember(S.crew.selected));return}
   if(a==='crewAI'){askCrew();return}
